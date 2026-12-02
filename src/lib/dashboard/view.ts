@@ -1,3 +1,4 @@
+import { isSpecializedOnly } from "../signals";
 import { readingPrefsRepo, watchesRepo } from "../repo";
 import type { Mute } from "../repo/reading-prefs";
 import { dashboardStore, runningZone } from "./scheduler";
@@ -61,7 +62,10 @@ export function dashboardView(zone: string, theme: string | null, seenSnapshotId
   const chronological = [...recent].reverse();
   const scores = store.scores(chronological.map((s) => s.id));
   const mutes = readingPrefsRepo().activeMutes();
-  const themed = store.topicsOf(current.id).filter((t) => !theme || theme === "tout" || t.theme === theme);
+  // « Tout » : l'actualité ; un sujet né seulement de GitHub, Steam… ne se voit que sous son thème.
+  const themed = store
+    .topicsOf(current.id)
+    .filter((t) => (!theme || theme === "tout" ? !isSpecializedOnly(t.evidence.map((e) => e.signal)) : t.theme === theme));
   const topics = themed.filter((t) => !isMuted(t, mutes));
   const firstSeen = store.firstSeen(topics.map((t) => t.key));
   const watches = watchesRepo().list().filter((w) => w.enabled);

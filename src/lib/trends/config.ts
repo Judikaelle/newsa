@@ -27,6 +27,8 @@ const DashboardZoneSchema = z.object({
   mastodon: z.string().url().nullable().default(null),
   bluesky: z.boolean().default(false),
   communautes: z.boolean().default(true),
+  /** Sources spécialisées à interroger (github, huggingface, lobsters, devto, producthunt, steam). */
+  tech: z.array(z.enum(["github", "huggingface", "lobsters", "devto", "producthunt", "steam"])).default([]),
   /** Subreddits du tableau (sinon ceux de « zone/tout ») ; r/all et r/popular ne sont pas lisibles via ScrapeCreators. */
   reddit: z.array(z.string()).optional(),
 });

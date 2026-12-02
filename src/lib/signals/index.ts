@@ -6,7 +6,18 @@ import { decodeEntities } from "../presse/rss";
  * ce qui circule sur les réseaux ouverts (Bluesky, Mastodon).
  */
 
-export type SignalId = "presse" | "communautes" | "reddit" | "hackernews" | "gtrends" | "gnews" | "wiki" | "bluesky" | "mastodon";
+export type SignalId =
+  | "presse" | "communautes" | "reddit" | "hackernews" | "gtrends" | "gnews" | "wiki" | "bluesky" | "mastodon"
+  | TechSignalId;
+
+/** Sources spécialisées (développeurs, applications, jeux) : elles nourrissent Tech et Jeux vidéo. */
+export const TECH_SIGNALS = ["github", "huggingface", "lobsters", "devto", "producthunt", "steam"] as const;
+export type TechSignalId = (typeof TECH_SIGNALS)[number];
+
+/** Un sujet qui ne vient que de sources spécialisées reste hors de « Tout ». Pure, testée. */
+export function isSpecializedOnly(signals: readonly SignalId[]): boolean {
+  return signals.length > 0 && signals.every((s) => (TECH_SIGNALS as readonly string[]).includes(s));
+}
 
 export const SIGNAL_LABELS: Readonly<Record<SignalId, string>> = {
   presse: "Presse",
@@ -18,6 +29,12 @@ export const SIGNAL_LABELS: Readonly<Record<SignalId, string>> = {
   wiki: "Wikipédia",
   bluesky: "Bluesky",
   mastodon: "Mastodon",
+  github: "GitHub",
+  huggingface: "Hugging Face",
+  lobsters: "Lobsters",
+  devto: "dev.to",
+  producthunt: "Product Hunt",
+  steam: "Steam",
 };
 
 export interface SignalItem {

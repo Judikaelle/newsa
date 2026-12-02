@@ -20,6 +20,12 @@ export const FAMILY: Readonly<Record<SignalId, SignalFamily>> = {
   gnews: "presse",
   gtrends: "attention",
   wiki: "attention",
+  github: "reseaux",
+  huggingface: "reseaux",
+  lobsters: "reseaux",
+  devto: "reseaux",
+  producthunt: "reseaux",
+  steam: "attention",
 };
 
 export interface Propagation {

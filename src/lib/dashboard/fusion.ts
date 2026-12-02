@@ -67,6 +67,18 @@ export function itemWeight(item: Pick<SignalItem, "signal" | "magnitude" | "risi
       return 6 + 4 * log10(m + 1); // 15 000 posts → 23
     case "mastodon":
       return 4 + 3 * log10(m + 1);
+    // Sources spécialisées : poids modéré, elles comptent surtout quand elles recoupent l'actualité.
+    case "github":
+      return 4 + 3 * log10(m + 1); // m = étoiles ; 5 000 → 15
+    case "huggingface":
+      return 4 + 3 * log10(m + 1); // m = j'aime
+    case "lobsters":
+    case "devto":
+      return 4 + 3 * log10(m + 1); // m = points, réactions
+    case "producthunt":
+      return 4 + m / 2; // m = rang inversé (pas de votes)
+    case "steam":
+      return 3 * log10(Math.max(10, m)); // m = joueurs ; 80 000 → 15
   }
 }
 
@@ -124,6 +136,12 @@ const PREFIX: Readonly<Record<SignalId, string>> = {
   wiki: "W",
   bluesky: "B",
   mastodon: "M",
+  github: "GH",
+  huggingface: "HF",
+  lobsters: "L",
+  devto: "DV",
+  producthunt: "PH",
+  steam: "S",
 };
 
 const SECTION: Readonly<Record<SignalId, string>> = {
@@ -136,6 +154,12 @@ const SECTION: Readonly<Record<SignalId, string>> = {
   wiki: "Wikipédia : pages dont les vues explosent",
   bluesky: "Bluesky : sujets tendance",
   mastodon: "Mastodon : liens qui circulent",
+  github: "GitHub : dépôts récents qui gagnent le plus d'étoiles (spécialisé)",
+  huggingface: "Hugging Face : modèles d'IA en tendance (spécialisé)",
+  lobsters: "Lobsters : une des développeurs (spécialisé)",
+  devto: "dev.to : articles de développeurs les plus appréciés (spécialisé)",
+  producthunt: "Product Hunt : lancements d'applications (spécialisé)",
+  steam: "Steam : jeux qui grimpent et meilleures ventes (spécialisé)",
 };
 
 export function referenceItems(items: readonly FusionItem[]): Map<string, FusionItem> {
@@ -194,7 +218,8 @@ export function buildFusionPrompt(input: {
     `- « nom » : 2 à 7 mots en ${input.language}, factuel, noms propres d'abord.`,
     `- « resume » : une phrase en ${input.language}, fondée uniquement sur les éléments fournis.`,
     `- « theme » : un seul parmi ${themes}.`,
-    "- Au plus 30 sujets, les plus importants d'abord.",
+    "- Au plus 30 sujets d'actualité, les plus importants d'abord.",
+    "- Sources marquées (spécialisé) : rattache-les à un sujet d'actualité quand c'est la même histoire. Sinon, fais-en au plus 15 sujets à part, les plus marquants (theme « tech », ou « jeux » pour Steam), en plus des 30 ; ignore le reste.",
     "",
     'Format : {"sujets": [{"cle": null, "nom": "…", "resume": "…", "theme": "politique", "refs": ["P1", "G3", "W2"]}]}',
   ]

@@ -1,5 +1,5 @@
 {
-  "_aide": "Configuration des Tendances de Newsa. Modifiable à la main : elle est relue à chaque balayage, sans redémarrer. « presse » : un flux RSS par ligne (zone, thème ; le thème « tout » sert au thème Tout). « reddit » : les subreddits par « zone/thème ». « hackernews » : les combinaisons où Hacker News est interrogé (il est anglophone et très tech). « ecarter » : rubriques de l'éditeur à ignorer (bons plans…).",
+  "_aide": "Configuration des Tendances de Newsa. Modifiable à la main : elle est relue à chaque balayage, sans redémarrer. « presse » : un flux RSS par ligne (zone, thème ; le thème « tout » sert au thème Tout). « reddit » : les subreddits par « zone/thème ». « hackernews » : les combinaisons où Hacker News est interrogé (il est anglophone et très tech). « ecarter » : rubriques de l'éditeur à ignorer (bons plans…). « tableau.zones.*.tech » : sources spécialisées (github, huggingface, lobsters, devto, producthunt, steam) ; un sujet qui ne vient que d'elles s'affiche sous Tech ou Jeux vidéo, pas dans Tout.",
   "_aide_tableau": "« tableau » : le tableau de bord des tendances, relevé au clic sur « Lancer le relevé » ; « intervalle_heures » > 0 ajouterait des relevés automatiques (0 = au clic seulement, réglage actuel). Par zone : les pays Google Trends, l'édition Google News, la langue Wikipédia, l'instance Mastodon, Bluesky (anglophone, donc Monde) et les communautés Reddit/Hacker News (« communautes »).",
   "zones": {
     "monde": "Monde",
@@ -53,6 +53,14 @@
           "worldnews",
           "news",
           "technology"
+        ],
+        "tech": [
+          "github",
+          "huggingface",
+          "lobsters",
+          "devto",
+          "producthunt",
+          "steam"
         ]
       }
     }

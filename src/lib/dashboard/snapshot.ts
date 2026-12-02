@@ -2,6 +2,7 @@ import { config } from "../config";
 import { groupArticles } from "../presse/regroupement";
 import { collectPress, mockPress } from "../presse/releve";
 import { hackerNewsFront, redditHot } from "../signals/reddit";
+import { devtoTop, githubTrending, huggingFaceTrending, lobstersHottest, productHunt, steam } from "../signals/tech";
 import { bluesky, googleNews, googleTrends, mastodon, settleSignal, wikipedia, type SignalItem, type SignalResult } from "../signals";
 import { loadTrendsConfig, selectionFor } from "../trends/config";
 import { watchesRepo } from "../repo";
@@ -75,6 +76,15 @@ export async function runSnapshot(store: DashboardStore, zone: string): Promise<
     if (zcfg.wikipedia) jobs.push(settleSignal("wiki", () => wikipedia(zcfg.wikipedia!, signal)));
     if (zcfg.bluesky) jobs.push(settleSignal("bluesky", () => bluesky(signal)));
     if (zcfg.mastodon) jobs.push(settleSignal("mastodon", () => mastodon(zcfg.mastodon!, signal)));
+    const tech = {
+      github: githubTrending,
+      huggingface: huggingFaceTrending,
+      lobsters: lobstersHottest,
+      devto: devtoTop,
+      producthunt: productHunt,
+      steam,
+    } as const;
+    for (const id of zcfg.tech) jobs.push(settleSignal(id, () => tech[id](signal)));
     const results = await Promise.all(jobs);
 
     for (const r of results) log(`[${r.signal}] ${r.ok ? `${r.items.length} éléments` : `échec : ${r.error}`}`);
