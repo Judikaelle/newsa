@@ -1,0 +1,363 @@
+import { config } from "./config";
+import { decodeEntities } from "./presse/rss";
+
+/**
+ * Radar : les listes brutes de GitHub, Hugging Face, Product Hunt, Lobsters et Steam,
+ * sans fusion ni IA. Appels publics et gratuits, faits à l'ouverture de la page et
+ * gardés 30 minutes en mémoire.
+ */
+
+export type RadarSource = "github" | "huggingface" | "producthunt" | "lobsters" | "steam";
+
+export const RADAR_SOURCES: ReadonlyArray<{ id: RadarSource; label: string; hint: string }> = [
+  { id: "github", label: "GitHub", hint: "Dépôts récents qui gagnent le plus d'étoiles" },
+  { id: "huggingface", label: "Hugging Face", hint: "Modèles et démos d'IA en tendance" },
+  { id: "producthunt", label: "Product Hunt", hint: "Lancements d'applications des derniers jours" },
+  { id: "lobsters", label: "Lobsters", hint: "Les liens qui font discuter les développeurs" },
+  { id: "steam", label: "Steam", hint: "Jeux qui grimpent, plus joués, ventes, sorties" },
+];
+
+export const STEAM_VIEWS = {
+  grimpe: "Qui grimpent",
+  joues: "Les plus joués",
+  ventes: "Meilleures ventes",
+  nouveautes: "Nouveautés",
+  avenir: "À venir",
+} as const;
+export type SteamView = keyof typeof STEAM_VIEWS;
+
+export const GITHUB_PERIODS = { jour: 1, semaine: 7, mois: 30 } as const;
+export type GithubPeriod = keyof typeof GITHUB_PERIODS;
+export const GITHUB_LANGUAGES = ["Python", "TypeScript", "JavaScript", "Rust", "Go", "C++", "C", "Java", "Kotlin", "Swift", "C#", "Zig"] as const;
+
+export const HF_KINDS = { modeles: "Modèles", spaces: "Démos (Spaces)" } as const;
+export type HfKind = keyof typeof HF_KINDS;
+export const HF_TASKS: Readonly<Record<string, string>> = {
+  "text-generation": "Texte (LLM)",
+  "image-text-to-text": "Vision et texte",
+  "text-to-image": "Génération d'images",
+  "image-to-image": "Retouche d'images",
+  "text-to-video": "Vidéo",
+  "text-to-speech": "Synthèse vocale",
+  "automatic-speech-recognition": "Transcription",
+  "feature-extraction": "Embeddings",
+};
+
+export const LOBSTERS_TAGS = ["ai", "programming", "security", "linux", "rust", "python", "web", "devops", "hardware", "release", "privacy"] as const;
+
+export interface RadarItem {
+  readonly title: string;
+  readonly url: string;
+  readonly description: string | null;
+  /** Chiffre principal, déjà formulé (« 4 780 étoiles »). */
+  readonly metric: string;
+  /** Petites étiquettes : langage, tâche, tags… */
+  readonly chips: readonly string[];
+  /** Détails secondaires (« 618 forks », « 3 488 téléchargements »). */
+  readonly extra: readonly string[];
+  readonly createdAt: string | null;
+  /** Lien vers la discussion, s'il diffère du lien principal. */
+  readonly discussionUrl?: string | null;
+  readonly image?: string | null;
+}
+
+export interface RadarFilters {
+  readonly period: GithubPeriod;
+  readonly language: string | null;
+  readonly kind: HfKind;
+  readonly task: string | null;
+  readonly tag: string | null;
+  readonly steam: SteamView;
+}
+
+const has = <T extends object>(o: T, k: string | undefined): k is Extract<keyof T, string> => typeof k === "string" && Object.hasOwn(o, k);
+
+/** Filtres lus dans l'URL, ramenés à des valeurs connues. Pure, testée. */
+export function radarFilters(p: Partial<Record<string, string>>): RadarFilters {
+  return {
+    period: has(GITHUB_PERIODS, p.periode) ? p.periode : "semaine",
+    language: GITHUB_LANGUAGES.find((l) => l.toLowerCase() === p.langage?.toLowerCase()) ?? null,
+    kind: has(HF_KINDS, p.type) ? p.type : "modeles",
+    task: has(HF_TASKS, p.tache) ? p.tache : null,
+    tag: LOBSTERS_TAGS.find((t) => t === p.tag) ?? null,
+    steam: has(STEAM_VIEWS, p.vue) ? p.vue : "grimpe",
+  };
+}
+
+const nf = new Intl.NumberFormat("fr-FR");
+const plural = (n: number, one: string, many = `${one}s`) => `${nf.format(n)} ${n > 1 ? many : one}`;
+const strip = (s: string) => decodeEntities(s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+const UA = "Mozilla/5.0 (X11; Linux x86_64) Newsa/0.1 (veille personnelle)";
+
+async function get(url: string): Promise<Response> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(15_000), headers: { "user-agent": UA } });
+  if (res.status === 403 || res.status === 429) throw new Error("limite de requêtes atteinte, réessaie dans quelques minutes");
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res;
+}
+
+// --- GitHub ---------------------------------------------------------------------------
+
+interface GhRepo {
+  full_name?: string;
+  html_url?: string;
+  description?: string | null;
+  language?: string | null;
+  stargazers_count?: number;
+  forks_count?: number;
+  created_at?: string;
+  topics?: string[];
+  owner?: { avatar_url?: string };
+}
+
+export function githubQuery(f: Pick<RadarFilters, "period" | "language">, now: Date = new Date()): string {
+  const since = new Date(now.getTime() - GITHUB_PERIODS[f.period] * 86_400_000).toISOString().slice(0, 10);
+  const q = [`created:>${since}`, ...(f.language ? [`language:"${f.language}"`] : [])].join(" ");
+  return `https://api.github.com/search/repositories?q=${encodeURIComponent(q)}&sort=stars&order=desc&per_page=30`;
+}
+
+export function parseGithubRepos(data: { items?: GhRepo[] }): RadarItem[] {
+  return (data.items ?? [])
+    .filter((r) => r.full_name && r.html_url)
+    .map((r) => ({
+      title: r.full_name!,
+      url: r.html_url!,
+      description: r.description?.trim() || null,
+      metric: plural(r.stargazers_count ?? 0, "étoile"),
+      chips: [...(r.language ? [r.language] : []), ...(r.topics ?? []).slice(0, 3)],
+      extra: [plural(r.forks_count ?? 0, "fork")],
+      createdAt: r.created_at ?? null,
+      image: r.owner?.avatar_url ?? null,
+    }));
+}
+
+// --- Hugging Face ---------------------------------------------------------------------
+
+interface HfEntry {
+  id?: string;
+  likes?: number;
+  downloads?: number;
+  trendingScore?: number;
+  pipeline_tag?: string;
+  library_name?: string;
+  sdk?: string;
+  createdAt?: string;
+}
+
+export function huggingFaceQuery(f: Pick<RadarFilters, "kind" | "task">): string {
+  if (f.kind === "spaces") return "https://huggingface.co/api/spaces?sort=trendingScore&limit=30";
+  return `https://huggingface.co/api/models?sort=trendingScore&limit=30${f.task ? `&pipeline_tag=${encodeURIComponent(f.task)}` : ""}`;
+}
+
+export function parseHuggingFace(data: HfEntry[], kind: HfKind): RadarItem[] {
+  return (Array.isArray(data) ? data : [])
+    .filter((m) => m.id)
+    .map((m) => ({
+      title: m.id!,
+      url: `https://huggingface.co/${kind === "spaces" ? "spaces/" : ""}${m.id}`,
+      description: null,
+      metric: plural(m.likes ?? 0, "j'aime", "j'aime"),
+      chips: kind === "spaces"
+        ? (m.sdk ? [m.sdk] : [])
+        : [...(m.pipeline_tag ? [HF_TASKS[m.pipeline_tag] ?? m.pipeline_tag] : []), ...(m.library_name ? [m.library_name] : [])],
+      extra: [
+        ...(kind === "modeles" ? [plural(m.downloads ?? 0, "téléchargement")] : []),
+        `tendance ${nf.format(m.trendingScore ?? 0)}`,
+      ],
+      createdAt: m.createdAt ?? null,
+    }));
+}
+
+// --- Product Hunt -----------------------------------------------------------------------
+
+export function parseProductHuntFeed(xml: string, now: Date = new Date(), days = 7): RadarItem[] {
+  const out: RadarItem[] = [];
+  for (const m of xml.matchAll(/<entry>([\s\S]*?)<\/entry>/gi)) {
+    const block = m[1] ?? "";
+    const title = strip(block.match(/<title>([\s\S]*?)<\/title>/i)?.[1] ?? "");
+    const url = block.match(/<link[^>]*href="(https:\/\/www\.producthunt\.com\/[^"]+)"/i)?.[1];
+    const published = block.match(/<published>([^<]+)<\/published>/i)?.[1] ?? "";
+    const t = new Date(published).getTime();
+    if (!title || !url || Number.isNaN(t) || now.getTime() - t > days * 86_400_000) continue;
+    const pitch = strip(strip(block.match(/<content[^>]*>([\s\S]*?)<\/content>/i)?.[1] ?? "")).replace(/\s*Discussion\s*\|\s*Link\s*$/, "");
+    const maker = strip(block.match(/<author>\s*<name>([\s\S]*?)<\/name>/i)?.[1] ?? "");
+    out.push({ title, url, description: pitch || null, metric: "", chips: [], extra: maker ? [`par ${maker}`] : [], createdAt: new Date(t).toISOString() });
+  }
+  // Le flux n'est pas trié : les plus récents d'abord.
+  return out.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
+}
+
+// --- Lobsters ---------------------------------------------------------------------------
+
+interface LobstersStory {
+  title?: string;
+  url?: string;
+  comments_url?: string;
+  score?: number;
+  comment_count?: number;
+  tags?: string[];
+  created_at?: string;
+}
+
+export function lobstersQuery(f: Pick<RadarFilters, "tag">): string {
+  return f.tag ? `https://lobste.rs/t/${f.tag}.json` : "https://lobste.rs/hottest.json";
+}
+
+export function parseLobstersStories(data: LobstersStory[]): RadarItem[] {
+  return (Array.isArray(data) ? data : [])
+    .filter((s) => s.title && (s.url || s.comments_url))
+    .map((s) => {
+      let domain: string | null = null;
+      try {
+        domain = s.url ? new URL(s.url).hostname.replace(/^www\./, "") : null;
+      } catch {
+        /* lien invalide */
+      }
+      return {
+        title: s.title!,
+        url: s.url || s.comments_url!,
+        description: null,
+        metric: plural(s.score ?? 0, "point"),
+        chips: s.tags ?? [],
+        extra: [plural(s.comment_count ?? 0, "commentaire"), ...(domain ? [domain] : [])],
+        createdAt: s.created_at ? new Date(s.created_at).toISOString() : null,
+        discussionUrl: s.url && s.comments_url ? s.comments_url : null,
+      };
+    });
+}
+
+// --- Steam ---------------------------------------------------------------------------------
+
+interface SteamRank {
+  rank: number;
+  appid: number;
+  last_week_rank?: number;
+  peak_in_game?: number;
+}
+
+interface SteamStoreItem {
+  id?: number;
+  name?: string;
+  discount_percent?: number;
+  final_price?: number;
+  currency?: string;
+  header_image?: string;
+  linux_available?: boolean;
+}
+
+const steamUrl = (id: number) => `https://store.steampowered.com/app/${id}/`;
+const isHardware = (name: string) => /^steam (deck|machine|controller|frame)\b/i.test(name);
+
+/** Classement des plus joués, pour « Qui grimpent » ou « Les plus joués ». Pure, testée. */
+export function steamRanking(ranks: readonly SteamRank[], view: "grimpe" | "joues", limit = 25): SteamRank[] {
+  if (view === "joues") return ranks.slice(0, limit);
+  const gain = (r: SteamRank) => (r.last_week_rank ? r.last_week_rank - r.rank : 100);
+  return ranks.filter((r) => gain(r) >= 3).sort((a, b) => gain(b) - gain(a)).slice(0, limit);
+}
+
+export function steamRankItem(r: SteamRank, name: string): RadarItem {
+  const move = !r.last_week_rank ? "nouveau dans le top 100" : r.last_week_rank === r.rank ? "stable" : r.last_week_rank > r.rank ? `+${r.last_week_rank - r.rank} places` : `${r.last_week_rank - r.rank} places`;
+  return {
+    title: name,
+    url: steamUrl(r.appid),
+    description: null,
+    metric: `${nf.format(r.peak_in_game ?? 0)} joueurs`,
+    chips: [`${r.rank}e`, move],
+    extra: ["pic quotidien de joueurs simultanés"],
+    createdAt: null,
+    image: `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${r.appid}/header.jpg`,
+  };
+}
+
+/** Une liste de la vitrine Steam (ventes, nouveautés, à venir), sans matériel ni doublons. Pure, testée. */
+export function steamStoreItems(items: readonly SteamStoreItem[]): RadarItem[] {
+  const seen = new Set<number>();
+  const out: RadarItem[] = [];
+  for (const it of items) {
+    if (!it.id || !it.name || isHardware(it.name) || seen.has(it.id)) continue;
+    seen.add(it.id);
+    const price = it.final_price ? new Intl.NumberFormat("fr-FR", { style: "currency", currency: it.currency || "EUR" }).format(it.final_price / 100) : it.final_price === 0 ? "Gratuit" : "";
+    out.push({
+      title: it.name,
+      url: steamUrl(it.id),
+      description: null,
+      metric: price,
+      chips: [...(it.discount_percent ? [`−${it.discount_percent} %`] : []), ...(it.linux_available ? ["Linux"] : [])],
+      extra: [],
+      createdAt: null,
+      image: it.header_image ?? null,
+    });
+  }
+  return out;
+}
+
+const gNames = globalThis as unknown as { __newsaSteamNames?: Map<number, string | null> };
+const steamNames = () => (gNames.__newsaSteamNames ??= new Map());
+
+async function steamName(appid: number): Promise<string | null> {
+  if (steamNames().has(appid)) return steamNames().get(appid)!;
+  try {
+    const d = (await (await get(`https://store.steampowered.com/api/appdetails?appids=${appid}&filters=basic&l=french`)).json()) as Record<string, { data?: { name?: string } }>;
+    const name = d[String(appid)]?.data?.name ?? null;
+    steamNames().set(appid, name);
+    return name;
+  } catch {
+    return null;
+  }
+}
+
+async function steamList(view: SteamView): Promise<RadarItem[]> {
+  if (view === "grimpe" || view === "joues") {
+    const data = (await (await get("https://api.steampowered.com/ISteamChartsService/GetMostPlayedGames/v1/")).json()) as { response?: { ranks?: SteamRank[] } };
+    const ranks = steamRanking(data.response?.ranks ?? [], view);
+    const names = await Promise.all(ranks.map((r) => steamName(r.appid)));
+    return ranks.flatMap((r, i) => (names[i] ? [steamRankItem(r, names[i]!)] : []));
+  }
+  const d = (await (await get("https://store.steampowered.com/api/featuredcategories?cc=fr&l=french")).json()) as Record<string, { items?: SteamStoreItem[] }>;
+  const key = view === "ventes" ? "top_sellers" : view === "nouveautes" ? "new_releases" : "coming_soon";
+  return steamStoreItems(d[key]?.items ?? []);
+}
+
+// --- Chargement avec cache ------------------------------------------------------------
+
+const TTL_MS = 30 * 60_000;
+const g = globalThis as unknown as { __newsaRadar?: Map<string, { at: number; items: RadarItem[] }> };
+const cache = () => (g.__newsaRadar ??= new Map());
+
+export interface RadarResult {
+  readonly items: RadarItem[];
+  readonly fetchedAt: string | null;
+  readonly error: string | null;
+}
+
+async function fetchSource(source: RadarSource, f: RadarFilters): Promise<RadarItem[]> {
+  switch (source) {
+    case "github":
+      return parseGithubRepos((await (await get(githubQuery(f))).json()) as { items?: GhRepo[] });
+    case "huggingface":
+      return parseHuggingFace((await (await get(huggingFaceQuery(f))).json()) as HfEntry[], f.kind);
+    case "producthunt":
+      return parseProductHuntFeed(await (await get("https://www.producthunt.com/feed")).text());
+    case "lobsters":
+      return parseLobstersStories((await (await get(lobstersQuery(f))).json()) as LobstersStory[]);
+    case "steam":
+      return steamList(f.steam);
+  }
+}
+
+/** Liste d'une source, depuis le cache si elle a moins de 30 minutes. Ne lève jamais. */
+export async function loadRadar(source: RadarSource, f: RadarFilters, fresh = false): Promise<RadarResult> {
+  const relevant = { github: [f.period, f.language], huggingface: [f.kind, f.task], producthunt: [], lobsters: [f.tag], steam: [f.steam] }[source];
+  const key = JSON.stringify([source, ...relevant]);
+  if (config().mock) return { items: [], fetchedAt: null, error: "mode démo, pas d'appel réseau" };
+  const hit = cache().get(key);
+  if (hit && !fresh && Date.now() - hit.at < TTL_MS) return { items: hit.items, fetchedAt: new Date(hit.at).toISOString(), error: null };
+  try {
+    const items = await fetchSource(source, f);
+    cache().set(key, { at: Date.now(), items });
+    return { items, fetchedAt: new Date().toISOString(), error: null };
+  } catch (e) {
+    const error = e instanceof Error ? (e.name === "TimeoutError" ? "délai dépassé" : e.message) : String(e);
+    return hit ? { items: hit.items, fetchedAt: new Date(hit.at).toISOString(), error } : { items: [], fetchedAt: null, error };
+  }
+}

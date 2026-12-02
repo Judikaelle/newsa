@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/", label: "Accueil", hint: "Recherche, point du jour, ce qui monte, tes briefs" },
   { href: "/actu", label: "Actu", hint: "Ce qui s'est passé : la presse par zone et par thème" },
   { href: "/tendances", label: "Tendances", hint: "Ce qui monte : presse, recherches et réseaux croisés" },
+  { href: "/radar", label: "Radar", hint: "GitHub, Hugging Face, Product Hunt, Lobsters, Steam : les listes brutes" },
   { href: "/veille", label: "Veille", hint: "Tes sujets suivis, relancés chaque jour ou semaine" },
   { href: "/historique", label: "Historique", hint: "Tous tes briefs et balayages, avec recherche" },
   { href: "/reglages", label: "Réglages", hint: "Sources, lecture, sauvegardes" },
