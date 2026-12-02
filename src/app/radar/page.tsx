@@ -7,10 +7,13 @@ import {
   GITHUB_LANGUAGES,
   GITHUB_MODES,
   GITHUB_PERIODS,
+  HF_PERIODS,
+  LOBSTERS_PERIODS,
   HF_KINDS,
   HF_TASKS,
   LOBSTERS_TAGS,
   PH_CATEGORIES,
+  PH_PERIODS,
   RADAR_SOURCES,
   STEAM_VIEWS,
   loadRadar,
@@ -26,7 +29,12 @@ export const dynamic = "force-dynamic";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-const PERIOD_LABELS: Record<keyof typeof GITHUB_PERIODS, string> = { jour: "Aujourd'hui", semaine: "Cette semaine", mois: "Ce mois-ci" };
+const PERIOD_LABELS: Record<keyof typeof GITHUB_PERIODS, string> = { jour: "Aujourd'hui", semaine: "Cette semaine", mois: "Ce mois-ci", annee: "Cette année" };
+const HF_PERIOD_LABELS: Record<keyof typeof HF_PERIODS, string> = { tendance: "Tendance", semaine: "7 jours", mois: "30 jours", tout: "Depuis toujours" };
+const LB_PERIOD_LABELS: Record<keyof typeof LOBSTERS_PERIODS, string> = { maintenant: "À la une", jour: "24 h", semaine: "7 jours", mois: "30 jours", annee: "12 mois" };
+
+const PH_PERIOD_LABELS: Record<keyof typeof PH_PERIODS, string> = { jour: "Aujourd'hui", semaine: "7 jours", mois: "30 jours", annee: "12 mois" };
+const PH_PERIOD_TITLE: Record<keyof typeof PH_PERIODS, string> = { jour: "du jour", semaine: "des 7 derniers jours", mois: "des 30 derniers jours", annee: "des 12 derniers mois" };
 
 const tabCls =
   "rounded-lg border border-line px-4 py-1.5 text-sm font-medium text-muted hover:text-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-paper";
@@ -39,6 +47,7 @@ function hrefWith(source: RadarSource, f: RadarFilters, change: Record<string, s
     periode: f.period,
     classement: f.mode,
     categorie: f.category,
+    duree: source === "huggingface" ? f.hfPeriod : source === "lobsters" ? f.lbPeriod : f.phPeriod,
     langage: f.language,
     type: f.kind,
     tache: f.task,
@@ -70,7 +79,12 @@ function Filters({ source, f }: { source: RadarSource; f: RadarFilters }) {
       return (
         <>
           <Pills label="Classement" options={Object.entries(GITHUB_MODES)} current={f.mode} href={(v) => go({ classement: v })} />
-          <Pills label={f.mode === "nouveaux" ? "Créés" : "Période"} options={Object.entries(PERIOD_LABELS)} current={f.period} href={(v) => go({ periode: v })} />
+          <Pills
+            label={f.mode === "nouveaux" ? "Créés" : "Période"}
+            options={Object.entries(PERIOD_LABELS).filter(([k]) => f.mode === "nouveaux" || k !== "annee")}
+            current={f.period}
+            href={(v) => go({ periode: v })}
+          />
           <Pills label="Langage" options={[[null, "Tous"], ...GITHUB_LANGUAGES.map((l) => [l, l] as [string, string])]} current={f.language} href={(v) => go({ langage: v })} />
         </>
       );
@@ -78,15 +92,26 @@ function Filters({ source, f }: { source: RadarSource; f: RadarFilters }) {
       return (
         <>
           <Pills label="Type" options={Object.entries(HF_KINDS)} current={f.kind} href={(v) => go({ type: v, tache: null })} />
+          <Pills label="Classement" options={Object.entries(HF_PERIOD_LABELS)} current={f.hfPeriod} href={(v) => go({ duree: v })} />
           {f.kind === "modeles" && <Pills label="Tâche" options={[[null, "Toutes"], ...Object.entries(HF_TASKS)]} current={f.task} href={(v) => go({ tache: v })} />}
         </>
       );
     case "lobsters":
-      return <Pills label="Sujet" options={[[null, "À la une"], ...LOBSTERS_TAGS.map((t) => [t, t] as [string, string])]} current={f.tag} href={(v) => go({ tag: v })} />;
+      return (
+        <>
+          <Pills label="Meilleurs" options={Object.entries(LB_PERIOD_LABELS)} current={f.tag ? null : f.lbPeriod} href={(v) => go({ duree: v, tag: null })} />
+          <Pills label="Sujet" options={[[null, "Tous"], ...LOBSTERS_TAGS.map((t) => [t, t] as [string, string])]} current={f.tag} href={(v) => go({ tag: v, duree: null })} />
+        </>
+      );
     case "steam":
       return <Pills label="Liste" options={Object.entries(STEAM_VIEWS)} current={f.steam} href={(v) => go({ vue: v })} />;
     case "producthunt":
-      return <Pills label="Catégorie" options={[[null, "Toutes"], ...Object.entries(PH_CATEGORIES)]} current={f.category} href={(v) => go({ categorie: v })} />;
+      return (
+        <>
+          <Pills label="Période" options={Object.entries(PH_PERIOD_LABELS)} current={f.phPeriod} href={(v) => go({ duree: v })} />
+          <Pills label="Catégorie" options={[[null, "Toutes"], ...Object.entries(PH_CATEGORIES)]} current={f.category} href={(v) => go({ categorie: v })} />
+        </>
+      );
   }
 }
 
@@ -95,14 +120,20 @@ function listTitle(source: RadarSource, f: RadarFilters): string {
   switch (source) {
     case "github":
       return f.mode === "tendances"
-        ? `Dépôts qui gagnent le plus d'étoiles ${{ jour: "aujourd'hui", semaine: "cette semaine", mois: "ce mois-ci" }[f.period]}${f.language ? ` · ${f.language}` : ""}`
-        : `Nouveaux projets ${{ jour: "du jour", semaine: "de la semaine", mois: "du mois" }[f.period]}${f.language ? ` · ${f.language}` : ""}`;
-    case "huggingface":
-      return f.kind === "spaces" ? "Démos (Spaces) en tendance" : `Modèles en tendance${f.task ? ` · ${HF_TASKS[f.task]}` : ""}`;
+        ? `Dépôts qui gagnent le plus d'étoiles ${{ jour: "aujourd'hui", semaine: "cette semaine", mois: "ce mois-ci", annee: "ce mois-ci" }[f.period]}${f.language ? ` · ${f.language}` : ""}`
+        : `Nouveaux projets ${{ jour: "du jour", semaine: "de la semaine", mois: "du mois", annee: "de l'année" }[f.period]}${f.language ? ` · ${f.language}` : ""}`;
+    case "huggingface": {
+      const what = f.kind === "spaces" ? "Démos (Spaces)" : "Modèles";
+      const e = f.kind === "spaces" ? "es" : "s";
+      const how = { tendance: "en tendance", semaine: `les plus aimé${e} sur 7 jours`, mois: `les plus aimé${e} sur 30 jours`, tout: `les plus aimé${e} depuis toujours` }[f.hfPeriod];
+      return `${what} ${how}${f.kind === "modeles" && f.task ? ` · ${HF_TASKS[f.task]}` : ""}`;
+    }
     case "producthunt":
-      return `Lancements${f.category ? ` · ${PH_CATEGORIES[f.category]}` : " de la semaine"}`;
+      return `Lancements ${PH_PERIOD_TITLE[f.phPeriod]}${f.category ? ` · ${PH_CATEGORIES[f.category]}` : ""}`;
     case "lobsters":
-      return f.tag ? `Lobsters · ${f.tag}` : "À la une de Lobsters";
+      return f.tag
+        ? `Lobsters · ${f.tag}`
+        : { maintenant: "À la une de Lobsters", jour: "Meilleurs liens des 24 dernières heures", semaine: "Meilleurs liens de la semaine", mois: "Meilleurs liens du mois", annee: "Meilleurs liens de l'année" }[f.lbPeriod];
     case "steam":
       return STEAM_VIEWS[f.steam];
   }
@@ -202,8 +233,10 @@ export default async function RadarPage({ searchParams }: Props) {
               : "Dépôts créés sur la période, classés par étoiles totales (API de recherche GitHub).")}
           {source === "producthunt" &&
             (productHuntToken()
-              ? `Classés par votes (API Product Hunt), sur les ${f.category ? "trente" : "sept"} derniers jours.`
-              : `Le flux public de Product Hunt ne donne ni votes ni icônes : lancements des ${f.category ? "trente" : "sept"} derniers jours, du plus récent au plus ancien. Un jeton Product Hunt (gratuit) les ajoute : voir Réglages → Sources.`)}
+              ? f.phPeriod === "jour"
+                ? "Lancements mis en avant aujourd'hui. Product Hunt masque les votes pendant le jour du lancement : le classement par votes commence avec « 7 jours »."
+                : "Classés par votes (API Product Hunt), jusqu'à 40 produits."
+              : "Le flux public de Product Hunt ne donne ni votes ni icônes, et ne couvre que les derniers lancements, du plus récent au plus ancien. Un jeton Product Hunt (gratuit) les ajoute : voir Réglages → Sources.")}
           {source === "steam" &&
             {
               grimpe: "Jeux qui gagnent au moins 3 places parmi les 100 plus joués, d'une semaine sur l'autre (Steam ne publie que ce top 100).",
@@ -212,7 +245,12 @@ export default async function RadarPage({ searchParams }: Props) {
               nouveautes: "Les 30 nouveautés mises en avant par la boutique Steam.",
               avenir: "Les 50 sorties à venir les plus attendues ; prix pour les 10 premières seulement.",
             }[f.steam]}
-          {source === "huggingface" && "Classement « tendance » de Hugging Face (j'aime récents)."}
+          {source === "huggingface" &&
+            (f.hfPeriod === "tendance"
+              ? "Classement « tendance » de Hugging Face (j'aime récents, pondérés)."
+              : f.hfPeriod === "tout"
+                ? "Classés par j'aime cumulés depuis la création."
+                : `Classés par j'aime gagnés sur les ${f.hfPeriod === "semaine" ? "7" : "30"} derniers jours ; le chiffre affiché reste le total.`)}
           {source === "lobsters" && "Lobsters : communauté de développeurs sur invitation, plus pointue que Hacker News."}
           {" "}Listes gardées 30 minutes.
         </p>

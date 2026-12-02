@@ -26,11 +26,22 @@ export const STEAM_VIEWS = {
 } as const;
 export type SteamView = keyof typeof STEAM_VIEWS;
 
-export const GITHUB_PERIODS = { jour: 1, semaine: 7, mois: 30 } as const;
+export const GITHUB_PERIODS = { jour: 1, semaine: 7, mois: 30, annee: 365 } as const;
 export type GithubPeriod = keyof typeof GITHUB_PERIODS;
 /** « tendances » : étoiles gagnées sur la période (page github.com/trending) ; « nouveaux » : créés sur la période. */
 export const GITHUB_MODES = { tendances: "Étoiles gagnées", nouveaux: "Nouveaux projets" } as const;
 export type GithubMode = keyof typeof GITHUB_MODES;
+
+/** Hugging Face : tri « tendance », ou j'aime gagnés sur 7 / 30 jours, ou depuis toujours. */
+export const HF_PERIODS = { tendance: "trendingScore", semaine: "likes7d", mois: "likes30d", tout: "likes" } as const;
+export type HfPeriod = keyof typeof HF_PERIODS;
+
+/** Lobsters : « à la une » (maintenant) ou meilleurs liens du jour, de la semaine, du mois, de l'année. */
+export const LOBSTERS_PERIODS = { maintenant: null, jour: "1d", semaine: "1w", mois: "1m", annee: "1y" } as const;
+export type LobstersPeriod = keyof typeof LOBSTERS_PERIODS;
+
+export const PH_PERIODS = { jour: 1, semaine: 7, mois: 30, annee: 365 } as const;
+export type PhPeriod = keyof typeof PH_PERIODS;
 
 export const PH_CATEGORIES: Readonly<Record<string, string>> = {
   "artificial-intelligence": "IA",
@@ -82,6 +93,9 @@ export interface RadarFilters {
   readonly period: GithubPeriod;
   readonly mode: GithubMode;
   readonly category: string | null;
+  readonly phPeriod: PhPeriod;
+  readonly hfPeriod: HfPeriod;
+  readonly lbPeriod: LobstersPeriod;
   readonly language: string | null;
   readonly kind: HfKind;
   readonly task: string | null;
@@ -94,9 +108,14 @@ const has = <T extends object>(o: T, k: string | undefined): k is Extract<keyof 
 /** Filtres lus dans l'URL, ramenés à des valeurs connues. Pure, testée. */
 export function radarFilters(p: Partial<Record<string, string>>): RadarFilters {
   return {
-    period: has(GITHUB_PERIODS, p.periode) ? p.periode : "semaine",
+    // La page Trending de GitHub s'arrête au mois : l'année n'existe qu'en « nouveaux projets ».
+    period: has(GITHUB_PERIODS, p.periode) && !(p.periode === "annee" && p.classement !== "nouveaux") ? p.periode : p.periode === "annee" ? "mois" : "semaine",
     mode: has(GITHUB_MODES, p.classement) ? p.classement : "tendances",
     category: has(PH_CATEGORIES, p.categorie) ? p.categorie : null,
+    phPeriod: has(PH_PERIODS, p.duree) ? p.duree : "semaine",
+    hfPeriod: has(HF_PERIODS, p.duree) ? p.duree : "tendance",
+    // Un sujet Lobsters n'a pas de classement par période : le sujet l'emporte.
+    lbPeriod: has(LOBSTERS_PERIODS, p.duree) && !p.tag ? p.duree : "maintenant",
     language: GITHUB_LANGUAGES.find((l) => l.toLowerCase() === p.langage?.toLowerCase()) ?? null,
     kind: has(HF_KINDS, p.type) ? p.type : "modeles",
     task: has(HF_TASKS, p.tache) ? p.tache : null,
@@ -152,8 +171,8 @@ export function parseGithubRepos(data: { items?: GhRepo[] }): RadarItem[] {
     }));
 }
 
-const TRENDING_SINCE: Readonly<Record<GithubPeriod, string>> = { jour: "daily", semaine: "weekly", mois: "monthly" };
-const GAINED_LABEL: Readonly<Record<GithubPeriod, string>> = { jour: "aujourd'hui", semaine: "cette semaine", mois: "ce mois-ci" };
+const TRENDING_SINCE: Readonly<Record<GithubPeriod, string>> = { jour: "daily", semaine: "weekly", mois: "monthly", annee: "monthly" };
+const GAINED_LABEL: Readonly<Record<GithubPeriod, string>> = { jour: "aujourd'hui", semaine: "cette semaine", mois: "ce mois-ci", annee: "ce mois-ci" };
 
 export function githubTrendingUrl(f: Pick<RadarFilters, "period" | "language">): string {
   const lang = f.language ? `/${encodeURIComponent(f.language.toLowerCase())}` : "";
@@ -219,9 +238,10 @@ interface HfEntry {
   createdAt?: string;
 }
 
-export function huggingFaceQuery(f: Pick<RadarFilters, "kind" | "task">): string {
-  if (f.kind === "spaces") return "https://huggingface.co/api/spaces?sort=trendingScore&limit=30";
-  return `https://huggingface.co/api/models?sort=trendingScore&limit=30${f.task ? `&pipeline_tag=${encodeURIComponent(f.task)}` : ""}`;
+export function huggingFaceQuery(f: Pick<RadarFilters, "kind" | "task" | "hfPeriod">): string {
+  const sort = HF_PERIODS[f.hfPeriod];
+  if (f.kind === "spaces") return `https://huggingface.co/api/spaces?sort=${sort}&limit=30`;
+  return `https://huggingface.co/api/models?sort=${sort}&limit=30${f.task ? `&pipeline_tag=${encodeURIComponent(f.task)}` : ""}`;
 }
 
 export function parseHuggingFace(data: HfEntry[], kind: HfKind): RadarItem[] {
@@ -309,14 +329,15 @@ interface PhNode {
   topics?: { edges?: Array<{ node?: { name?: string } }> };
 }
 
-const PH_QUERY = `query($after: DateTime!, $topic: String) {
-  posts(first: 30, order: VOTES, postedAfter: $after, topic: $topic) {
+const PH_QUERY = `query($postedAfter: DateTime!, $topic: String, $cursor: String, $order: PostsOrder) {
+  posts(first: 20, order: $order, postedAfter: $postedAfter, topic: $topic, after: $cursor) {
     edges { node { name tagline url votesCount commentsCount createdAt thumbnail { url } topics(first: 3) { edges { node { name } } } } }
+    pageInfo { endCursor hasNextPage }
   }
 }`;
 
 /** Réponse de l'API Product Hunt : produits classés par votes, avec icône. Pure, testée. */
-export function parseProductHuntApi(data: { data?: { posts?: { edges?: Array<{ node?: PhNode }> } } }): RadarItem[] {
+export function parseProductHuntApi(data: { data?: { posts?: { edges?: Array<{ node?: PhNode }> } | null } }): RadarItem[] {
   return (data.data?.posts?.edges ?? [])
     .map((e) => e.node)
     .filter((n): n is PhNode => !!n?.name && !!n.url)
@@ -324,7 +345,8 @@ export function parseProductHuntApi(data: { data?: { posts?: { edges?: Array<{ n
       title: n.name!,
       url: n.url!.split("?")[0]!,
       description: n.tagline?.trim() || null,
-      metric: plural(n.votesCount ?? 0, "vote"),
+      // Product Hunt masque les votes le jour du lancement (0 renvoyé) : on n'affiche rien plutôt que « 0 vote ».
+      metric: n.votesCount ? plural(n.votesCount, "vote") : "",
       chips: (n.topics?.edges ?? []).flatMap((t) => (t.node?.name ? [t.node.name] : [])),
       extra: [plural(n.commentsCount ?? 0, "commentaire")],
       createdAt: n.createdAt ?? null,
@@ -332,17 +354,32 @@ export function parseProductHuntApi(data: { data?: { posts?: { edges?: Array<{ n
     }));
 }
 
+/** Début de la période : N jours glissants (24 h pour « jour »). Pure, testée. */
+export function phPostedAfter(period: PhPeriod, now: Date = new Date()): string {
+  return new Date(now.getTime() - PH_PERIODS[period] * 86_400_000).toISOString();
+}
+
+/** Deux pages de 20 (le maximum de l'API par page) : jusqu'à 40 produits. */
 async function productHuntApi(f: RadarFilters, token: string): Promise<RadarItem[]> {
-  const after = new Date(Date.now() - (f.category ? 30 : 7) * 86_400_000).toISOString();
-  const res = await fetch("https://api.producthunt.com/v2/api/graphql", {
-    method: "POST",
-    signal: AbortSignal.timeout(15_000),
-    headers: { "content-type": "application/json", accept: "application/json", authorization: `Bearer ${token}`, "user-agent": UA },
-    body: JSON.stringify({ query: PH_QUERY, variables: { after, topic: f.category } }),
-  });
-  if (res.status === 401) throw new Error("jeton refusé");
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return parseProductHuntApi(await res.json());
+  const items: RadarItem[] = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < 2; page++) {
+    const res = await fetch("https://api.producthunt.com/v2/api/graphql", {
+      method: "POST",
+      signal: AbortSignal.timeout(15_000),
+      headers: { "content-type": "application/json", accept: "application/json", authorization: `Bearer ${token}`, "user-agent": UA },
+      body: JSON.stringify({ query: PH_QUERY, variables: { postedAfter: phPostedAfter(f.phPeriod), topic: f.category, cursor, order: f.phPeriod === "jour" ? "FEATURED_AT" : "VOTES" } }),
+    });
+    if (res.status === 401) throw new Error("jeton refusé");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = (await res.json()) as { data?: { posts?: { pageInfo?: { endCursor?: string; hasNextPage?: boolean } } | null }; errors?: Array<{ message?: string }> };
+    if (data.errors?.length && !items.length) throw new Error(data.errors[0]?.message ?? "erreur de l'API");
+    items.push(...parseProductHuntApi(data as Parameters<typeof parseProductHuntApi>[0]));
+    const info = data.data?.posts?.pageInfo;
+    if (!info?.hasNextPage || !info.endCursor) break;
+    cursor = info.endCursor;
+  }
+  return items;
 }
 
 async function productHuntList(f: RadarFilters): Promise<{ items: RadarItem[]; notice?: string }> {
@@ -357,8 +394,8 @@ async function productHuntList(f: RadarFilters): Promise<{ items: RadarItem[]; n
       notice = `API Product Hunt indisponible (${e instanceof Error ? e.message : e}) : voici le flux public (sans votes).`;
     }
   }
-  // Les catégories publient moins souvent : on remonte sur 30 jours.
-  const items = parseProductHuntFeed(await (await get(productHuntUrl(f))).text(), new Date(), f.category ? 30 : 7);
+  // Le flux public ne couvre que les derniers lancements : la période ne fait que filtrer.
+  const items = parseProductHuntFeed(await (await get(productHuntUrl(f))).text(), new Date(), PH_PERIODS[f.phPeriod]);
   return notice ? { items, notice } : { items };
 }
 
@@ -374,8 +411,31 @@ interface LobstersStory {
   created_at?: string;
 }
 
-export function lobstersQuery(f: Pick<RadarFilters, "tag">): string {
+export function lobstersQuery(f: Pick<RadarFilters, "tag" | "lbPeriod">): string {
+  const top = LOBSTERS_PERIODS[f.lbPeriod];
+  if (top) return `https://lobste.rs/top/${top}`;
   return f.tag ? `https://lobste.rs/t/${f.tag}.json` : "https://lobste.rs/hottest.json";
+}
+
+/** Page « top » de Lobsters (pas de JSON pour les périodes) : mêmes champs que l'API. Pure, testée. */
+export function parseLobstersTop(page: string): RadarItem[] {
+  const stories: LobstersStory[] = [];
+  for (const b of page.split('<li id="story_').slice(1)) {
+    const link = b.match(/<a class="u-url" href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/);
+    if (!link) continue;
+    const comments = b.match(/<a href="(\/s\/[^"]+)">\s*(\d+)\s+comments?/);
+    const discussion = b.match(/href="(\/s\/[^"]+)"/)?.[1];
+    stories.push({
+      title: strip(link[2] ?? ""),
+      url: decodeEntities(link[1] ?? "").startsWith("/") ? `https://lobste.rs${decodeEntities(link[1]!)}` : decodeEntities(link[1] ?? ""),
+      comments_url: discussion ? `https://lobste.rs${discussion}` : undefined,
+      score: Number(b.match(/class="upvoter"[^>]*>\s*(\d+)/)?.[1] ?? 0),
+      comment_count: Number(comments?.[2] ?? 0),
+      tags: [...b.matchAll(/class="tag tag_[^"]*"[^>]*>([^<]+)<\/a>/g)].map((m) => m[1]!.trim()),
+      created_at: b.match(/datetime="([^"]+)"/)?.[1]?.replace(" ", "T").concat("Z"),
+    });
+  }
+  return parseLobstersStories(stories);
 }
 
 export function parseLobstersStories(data: LobstersStory[]): RadarItem[] {
@@ -571,7 +631,9 @@ async function fetchSource(source: RadarSource, f: RadarFilters): Promise<{ item
     case "producthunt":
       return productHuntList(f);
     case "lobsters":
-      return { items: parseLobstersStories((await (await get(lobstersQuery(f))).json()) as LobstersStory[]) };
+      return LOBSTERS_PERIODS[f.lbPeriod]
+        ? { items: parseLobstersTop(await (await get(lobstersQuery(f))).text()) }
+        : { items: parseLobstersStories((await (await get(lobstersQuery(f))).json()) as LobstersStory[]) };
     case "steam":
       return { items: await steamList(f.steam) };
   }
@@ -579,7 +641,7 @@ async function fetchSource(source: RadarSource, f: RadarFilters): Promise<{ item
 
 /** Liste d'une source, depuis le cache si elle a moins de 30 minutes. Ne lève jamais. */
 export async function loadRadar(source: RadarSource, f: RadarFilters, fresh = false): Promise<RadarResult> {
-  const relevant = { github: [f.mode, f.period, f.language], huggingface: [f.kind, f.task], producthunt: [f.category], lobsters: [f.tag], steam: [f.steam] }[source];
+  const relevant = { github: [f.mode, f.period, f.language], huggingface: [f.kind, f.task, f.hfPeriod], producthunt: [f.category, f.phPeriod], lobsters: [f.tag, f.lbPeriod], steam: [f.steam] }[source];
   const key = JSON.stringify([source, ...relevant]);
   if (config().mock) return { items: [], fetchedAt: null, error: "mode démo, pas d'appel réseau" };
   const hit = cache().get(key);
