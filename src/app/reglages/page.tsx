@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import path from "node:path";
-import { muteWord, saveHighlights, unmute } from "@/app/actions";
+import { muteWord, refreshClaudeLimits, saveHighlights, unmute } from "@/app/actions";
+import { SubmitButton } from "@/components/submit-button";
+import { readRateLimits } from "@/lib/claude-limits";
+import type { RateWindow } from "@/lib/synth/claude-code";
 import { inputCls, quietBtn, selectCls } from "@/components/ui";
 import { listBackups } from "@/lib/backup";
 import { config } from "@/lib/config";
@@ -112,6 +115,28 @@ function DaysChart({ days }: { days: UsageSummary["days"] }) {
   );
 }
 
+/** Jauge d'une fenêtre d'usage de l'abonnement (session 5 h ou semaine). */
+function LimitBar({ label, w }: { label: string; w: RateWindow | null }) {
+  if (!w) return null;
+  const pct = Math.round(w.utilization * 100);
+  const tone = pct >= 90 ? "bg-warn" : pct >= 70 ? "bg-signal" : "bg-link";
+  const reset = w.resetsAt
+    ? new Intl.DateTimeFormat("fr-FR", { weekday: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(w.resetsAt))
+    : null;
+  return (
+    <div className="space-y-1">
+      <div className="flex items-baseline justify-between gap-3 text-sm">
+        <span>{label}</span>
+        <span className="tabular-nums font-semibold">{pct} %</span>
+      </div>
+      <div className="h-2 rounded-full bg-line" role="img" aria-label={`${label} : ${pct} % utilisé`}>
+        <div className={`h-full rounded-full ${tone}`} style={{ width: `${Math.min(100, pct)}%` }} />
+      </div>
+      {reset && <p className="text-xs text-muted">réinitialisation {reset}</p>}
+    </div>
+  );
+}
+
 function SourceChips({ list, tone }: { list: SourceDoctor[]; tone: string }) {
   return (
     <ul className="flex flex-wrap gap-1.5">
@@ -128,6 +153,7 @@ export default async function SettingsPage() {
   const cfg = config();
   const [d, doc] = await Promise.all([diagnose(), doctor()]);
   const usage = usageSummary();
+  const limits = readRateLimits();
   const credits = readCredits();
   const hasScKey = Boolean(scrapeCreatorsKey());
   const prefs = readingPrefsRepo();
@@ -163,6 +189,23 @@ export default async function SettingsPage() {
           <div className="grid gap-8 md:grid-cols-2 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)]">
             <div className="space-y-4">
               <h3 className="text-sm font-semibold">Claude (ton abonnement)</h3>
+              {limits ? (
+                <div className="space-y-3 rounded-lg border border-line p-3">
+                  <LimitBar label="Session (5 h)" w={limits.fiveHour} />
+                  <LimitBar label="Cette semaine" w={limits.sevenDay} />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs text-muted">Mesuré {relativeTime(limits.at)}, lors d&apos;un appel de Newsa</p>
+                    <form action={refreshClaudeLimits}>
+                      <SubmitButton label="Actualiser" pending="Mesure…" className="text-xs text-link hover:underline disabled:opacity-60" />
+                    </form>
+                  </div>
+                </div>
+              ) : (
+                <form action={refreshClaudeLimits} className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                  <span>Limites de session et de semaine : pas encore mesurées.</span>
+                  <SubmitButton label="Mesurer" pending="Mesure…" className="text-link hover:underline disabled:opacity-60" />
+                </form>
+              )}
               <div className="grid grid-cols-3 gap-4">
                 <Stat value={String(usage.claude.today)} label="appels aujourd'hui" />
                 <Stat value={String(usage.claude.week)} label="sur 7 jours" />

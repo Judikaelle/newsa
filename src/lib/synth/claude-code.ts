@@ -4,6 +4,7 @@ import { RunCancelledError } from "../cancel";
 import { config } from "../config";
 import { runProcess } from "../proc";
 import { recordUsage } from "../usage";
+import { saveRateLimits } from "../claude-limits";
 import { buildSynthesisPrompt, SYSTEM_PROMPT } from "./prompt";
 import type { Synthesizer } from "./index";
 
@@ -24,8 +25,10 @@ export class SynthesisError extends Error {
 export function claudeArgs(model: string | undefined, systemPrompt: string = SYSTEM_PROMPT): string[] {
   const args = [
     "-p",
+    // Flux détaillé : le résultat, plus les limites d'usage de l'abonnement (session 5 h, semaine).
     "--output-format",
-    "json",
+    "stream-json",
+    "--verbose",
     "--tools",
     "",
     "--no-session-persistence",
@@ -36,13 +39,59 @@ export function claudeArgs(model: string | undefined, systemPrompt: string = SYS
   return args;
 }
 
-export function parseClaudeOutput(stdout: string): string {
-  let data: unknown;
-  try {
-    data = JSON.parse(stdout.trim());
-  } catch {
-    throw new SynthesisError("Réponse de Claude Code illisible (JSON attendu).");
+/** Les objets JSON d'une sortie : une ligne par événement (flux) ou un seul objet. */
+function jsonEvents(stdout: string): Array<Record<string, unknown>> {
+  const out: Array<Record<string, unknown>> = [];
+  for (const line of stdout.split("\n")) {
+    const t = line.trim();
+    if (!t.startsWith("{")) continue;
+    try {
+      out.push(JSON.parse(t) as Record<string, unknown>);
+    } catch {
+      /* ligne partielle */
+    }
   }
+  if (!out.length) {
+    try {
+      out.push(JSON.parse(stdout.trim()) as Record<string, unknown>);
+    } catch {
+      /* rien de lisible */
+    }
+  }
+  return out;
+}
+
+/** L'événement « result » du flux (ou l'objet unique de l'ancien format). */
+function resultEvent(stdout: string): Record<string, unknown> | undefined {
+  const events = jsonEvents(stdout);
+  return [...events].reverse().find((e) => e.type === "result") ?? (events.length === 1 ? events[0] : undefined);
+}
+
+export interface RateWindow {
+  /** Part utilisée, de 0 à 1. */
+  readonly utilization: number;
+  /** Réinitialisation (ISO). */
+  readonly resetsAt: string | null;
+}
+
+export interface RateLimits {
+  readonly fiveHour: RateWindow | null;
+  readonly sevenDay: RateWindow | null;
+}
+
+/** Limites d'usage de l'abonnement annoncées dans le flux (événement rate_limit_event). Pure, testée. */
+export function parseRateLimits(stdout: string): RateLimits | null {
+  const ev = [...jsonEvents(stdout)].reverse().find((e) => e.type === "rate_limit_event");
+  const windows = (ev?.rate_limit_info as { unifiedWindows?: Record<string, { utilization?: number; resetsAt?: number }> } | undefined)?.unifiedWindows;
+  if (!windows) return null;
+  const win = (w?: { utilization?: number; resetsAt?: number }): RateWindow | null =>
+    w && typeof w.utilization === "number" ? { utilization: w.utilization, resetsAt: typeof w.resetsAt === "number" ? new Date(w.resetsAt * 1000).toISOString() : null } : null;
+  return { fiveHour: win(windows.five_hour), sevenDay: win(windows.seven_day) };
+}
+
+export function parseClaudeOutput(stdout: string): string {
+  const data = resultEvent(stdout);
+  if (!data) throw new SynthesisError("Réponse de Claude Code illisible (JSON attendu).");
   const parsed = ClaudeJsonResult.safeParse(data);
   if (!parsed.success) throw new SynthesisError("Réponse de Claude Code inattendue.");
   if (parsed.data.is_error || !parsed.data.result.trim()) {
@@ -68,7 +117,7 @@ export interface AskClaudeInput {
 /** Volume et durée annoncés par Claude Code dans sa réponse JSON (si présents). Pure, testée. */
 export function claudeMeta(stdout: string): { inputTokens?: number; outputTokens?: number; durationMs?: number } {
   try {
-    const d = JSON.parse(stdout.trim()) as {
+    const d = (resultEvent(stdout) ?? {}) as {
       usage?: { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number };
       duration_ms?: number;
     };
@@ -92,6 +141,8 @@ export async function askClaude(input: AskClaudeInput): Promise<string> {
     ok = true;
     return out;
   } finally {
+    const limits = parseRateLimits(stdout);
+    if (limits) saveRateLimits(limits);
     recordUsage({
       service: "claude",
       purpose: input.purpose ?? "autre",

@@ -245,3 +245,15 @@ export async function writeWeekReview(): Promise<void> {
   revalidatePath("/");
   redirect(`/${failed ? "?semaine=echec" : ""}#ta-semaine`);
 }
+
+/** Actualise les limites de l'abonnement Claude par un appel minuscule. */
+export async function refreshClaudeLimits(): Promise<void> {
+  const { askClaude } = await import("@/lib/synth/claude-code");
+  try {
+    await askClaude({ purpose: "mesure des limites", system: "Réponds par un seul mot.", prompt: "Réponds : ok", timeoutMs: 60_000 });
+  } catch {
+    /* la page affichera la dernière mesure connue */
+  }
+  revalidatePath("/reglages");
+  redirect("/reglages#consommation");
+}
