@@ -1,4 +1,6 @@
+import { firstParams, hasKey } from "@/lib/params";
 import type { Metadata } from "next";
+import { CostHint } from "@/components/cost-hint";
 import { startDiscover } from "@/app/actions";
 import { Dashboard } from "@/components/dashboard";
 import { RunList } from "@/components/run-list";
@@ -50,6 +52,7 @@ function ScanForm({ cfg }: { cfg: TrendsConfig }) {
       </label>
       <div className="sm:col-span-2">
         <button className={primaryBtn}>Lancer le balayage</button>
+        <CostHint cost={{ kind: "balayage", zone: "france", theme: "tout" }} className="mt-1" />
       </div>
       <p className="text-xs text-muted sm:col-span-2">
         Sources modifiables dans <code>config/tendances.json</code> : {cfg.presse.length} flux de presse, {Object.keys(cfg.reddit).length} sélections de subreddits.
@@ -59,7 +62,7 @@ function ScanForm({ cfg }: { cfg: TrendsConfig }) {
 }
 
 export default async function TrendsPage({ searchParams }: Props) {
-  const params = await searchParams;
+  const params = firstParams(await searchParams);
   let cfg: TrendsConfig | null = null;
   let cfgError: string | null = null;
   try {
@@ -70,7 +73,7 @@ export default async function TrendsPage({ searchParams }: Props) {
 
   const dashZones = cfg ? Object.fromEntries(Object.keys(cfg.tableau.zones).map((z) => [z, cfg!.zones[z] ?? z])) : {};
   const zone = params.zone && params.zone in dashZones ? params.zone : (Object.keys(dashZones)[0] ?? "france");
-  const theme = cfg && params.theme && params.theme in cfg.themes ? params.theme : "tout";
+  const theme = cfg && hasKey(cfg.themes, params.theme) ? params.theme : "tout";
   const runs = runsRepo().list({ kind: "discover", limit: 15 });
 
   return (

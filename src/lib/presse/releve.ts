@@ -60,7 +60,7 @@ async function fetchFeed(feed: PressFeed, since: Date, signal?: AbortSignal): Pr
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const xml = decode(new Uint8Array(await res.arrayBuffer()), res.headers.get("content-type"));
     const excluded = feed.ecarter.map((c) => c.toLowerCase());
-    const articles = parseFeed(xml)
+    const articles = parseFeed(xml, feed.url)
       .filter((e) => e.published && e.published >= since && e.published.getTime() <= Date.now() + 3600_000)
       .filter((e) => !e.categories.some((c) => excluded.includes(c.toLowerCase())))
       .sort((a, b) => (b.published?.getTime() ?? 0) - (a.published?.getTime() ?? 0))

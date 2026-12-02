@@ -1,4 +1,6 @@
+import { firstParams, hasKey } from "@/lib/params";
 import Link from "next/link";
+import { CostHint } from "@/components/cost-hint";
 import { Intensity, MomentumBadge, NewForYou, SignalPills } from "@/components/dashboard";
 import { ResearchForm } from "@/components/research-form";
 import { RunList } from "@/components/run-list";
@@ -47,6 +49,7 @@ function MorningPoint({ zones }: { zones: Record<string, string> }) {
               pending="Lancement…"
               className={briefs.length ? quietBtn : primaryBtn}
             />
+            <CostHint cost={{ kind: "matin" }} className="mt-1 text-right" />
           </form>
         )}
       </div>
@@ -93,6 +96,7 @@ function WeekReview({ failed }: { failed: boolean }) {
         </h2>
         <form action={writeWeekReview}>
           <SubmitButton label={week ? "Refaire le bilan" : "Faire le bilan de ma semaine"} pending="Claude fait le bilan…" className={quietBtn} />
+          <CostHint cost={{ kind: "semaine" }} className="mt-1 text-right" />
         </form>
       </div>
       {week ? (
@@ -182,7 +186,7 @@ function TrendsTeaser({ view, zones }: { view: DashboardView; zones: Record<stri
 }
 
 export default async function Home({ searchParams }: Props) {
-  const params = await searchParams;
+  const params = firstParams(await searchParams);
   const runs = runsRepo().list({ kind: "research", limit: 8 });
   const watches = watchesRepo().list().filter((w) => w.enabled);
   let zones: Record<string, string> = {};
@@ -192,7 +196,7 @@ export default async function Home({ searchParams }: Props) {
   } catch {
     /* configuration illisible : signalée sur la page Tendances */
   }
-  const zone = params.zone && params.zone in zones ? params.zone : (Object.keys(zones)[0] ?? null);
+  const zone = hasKey(zones, params.zone) ? params.zone : (Object.keys(zones)[0] ?? null);
   const jar = await cookies();
   const view = zone ? dashboardView(zone, "tout", jar.get(seenCookie(zone))?.value ?? null) : null;
 

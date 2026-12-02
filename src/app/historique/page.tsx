@@ -1,3 +1,4 @@
+import { firstParams } from "@/lib/params";
 import type { Metadata } from "next";
 import { RunList } from "@/components/run-list";
 import { inputCls, primaryBtn } from "@/components/ui";
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "Historique" };
 type Props = { searchParams: Promise<{ q?: string; type?: string }> };
 
 export default async function HistoryPage({ searchParams }: Props) {
-  const { q = "", type = "research" } = await searchParams;
+  const { q = "", type = "research" } = firstParams(await searchParams);
   const kind = type === "discover" ? "discover" : type === "all" ? undefined : "research";
   const query = q.trim().slice(0, 100);
   const runs = query ? runsRepo().search(query, { kind, limit: 200 }) : runsRepo().list({ kind, limit: 200 });

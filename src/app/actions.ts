@@ -64,7 +64,7 @@ export async function cancelRun(form: FormData): Promise<void> {
 
 export async function deleteRun(form: FormData): Promise<void> {
   const id = Id.parse(form.get("id"));
-  const back = z.string().startsWith("/").catch("/").parse(form.get("back"));
+  const back = z.string().regex(/^\/(?![/\\])/).catch("/").parse(form.get("back"));
   runsRepo().delete(id);
   revalidatePath("/");
   redirect(back);
@@ -199,7 +199,7 @@ export async function muteTopic(form: FormData): Promise<void> {
   const key = z.string().regex(/^[a-f0-9]{6,20}$/).parse(form.get("key"));
   const label = z.string().trim().min(1).max(120).parse(form.get("label"));
   const days = MuteDays.parse(form.get("days"));
-  const back = z.string().startsWith("/").catch("/tendances").parse(form.get("back"));
+  const back = z.string().regex(/^\/(?![/\\])/).catch("/tendances").parse(form.get("back"));
   const { readingPrefsRepo } = await import("@/lib/repo");
   readingPrefsRepo().mute("sujet", key, label, days === "toujours" ? null : Number(days));
   revalidatePath("/");
@@ -220,7 +220,7 @@ export async function unmute(form: FormData): Promise<void> {
   const { readingPrefsRepo } = await import("@/lib/repo");
   readingPrefsRepo().unmute(z.string().uuid().parse(form.get("id")));
   revalidatePath("/reglages");
-  redirect(z.string().startsWith("/").catch("/reglages#lecture").parse(form.get("back")));
+  redirect(z.string().regex(/^\/(?![/\\])/).catch("/reglages#lecture").parse(form.get("back")));
 }
 
 export async function saveHighlights(form: FormData): Promise<void> {
@@ -256,4 +256,19 @@ export async function refreshClaudeLimits(): Promise<void> {
   }
   revalidatePath("/reglages");
   redirect("/reglages#consommation");
+}
+
+export async function checkEngineUpdate(): Promise<void> {
+  const { checkEngine } = await import("@/lib/engine/update");
+  await checkEngine();
+  revalidatePath("/reglages");
+  redirect("/reglages#systeme");
+}
+
+export async function installEngineUpdate(form: FormData): Promise<void> {
+  const tag = z.string().regex(/^v\d+\.\d+\.\d+$/).parse(form.get("tag"));
+  const { updateEngine } = await import("@/lib/engine/update");
+  const r = await updateEngine(tag);
+  revalidatePath("/reglages");
+  redirect(`/reglages?moteur=${r.ok ? "ok" : "echec"}&message=${encodeURIComponent(r.message.slice(0, 300))}#systeme`);
 }

@@ -38,6 +38,8 @@ describe("Claude Code", () => {
     const a = claudeArgs(undefined);
     expect(a[a.indexOf("--tools") + 1]).toBe("");
     expect(a).toContain("--no-session-persistence");
+    expect(a).toContain("--strict-mcp-config");
+    expect(a[a.indexOf("--setting-sources") + 1]).toBe("user");
     expect(a).not.toContain("--model");
     expect(claudeArgs("opus")).toEqual(expect.arrayContaining(["--model", "opus"]));
   });

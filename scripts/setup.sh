@@ -23,7 +23,10 @@ fi
 echo "OK : $PY ($("$PY" --version))"
 
 say "2/4 Moteur last30days ($ENGINE_TAG)"
-if [ -d engine/.git ]; then
+if [ -d engine/.git ] && [ -z "${NEWSA_ENGINE_TAG:-}" ]; then
+  # Moteur déjà installé (peut-être mis à jour depuis Réglages) : on le garde tel quel.
+  echo "Moteur déjà installé : $(git -C engine describe --tags 2>/dev/null || echo 'version inconnue'), conservé."
+elif [ -d engine/.git ]; then
   git -C engine fetch --depth 1 origin "refs/tags/$ENGINE_TAG:refs/tags/$ENGINE_TAG"
   git -C engine -c advice.detachedHead=false checkout -q "$ENGINE_TAG"
 elif [ -e engine ]; then

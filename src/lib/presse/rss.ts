@@ -75,14 +75,25 @@ function tag(block: string, ...names: string[]): string | null {
   return null;
 }
 
-function link(block: string): string | null {
+/** Lien absolu en http(s), résolu par rapport à l'adresse du flux ; sinon null. */
+function webUrl(href: string, base?: string): string | null {
+  try {
+    const u = new URL(href, base);
+    return u.protocol === "http:" || u.protocol === "https:" ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function link(block: string, base?: string): string | null {
   const text = tag(block, "link");
   if (text && /^https?:\/\//i.test(text)) return text;
   for (const m of block.matchAll(/<link\b([^>]*)\/?>/gi)) {
     const attrs = m[1] ?? "";
     if (/rel\s*=\s*["'](?!alternate)/i.test(attrs)) continue;
     const href = attrs.match(/href\s*=\s*["']([^"']+)["']/i)?.[1];
-    if (href) return decodeEntities(href);
+    const url = href ? webUrl(decodeEntities(href), base) : null;
+    if (url) return url;
   }
   const guid = tag(block, "guid");
   return guid && /^https?:\/\//i.test(guid) ? guid : null;
@@ -124,12 +135,12 @@ function image(block: string): string | null {
 
 const SUMMARY_MAX = 300;
 
-export function parseFeed(xml: string): FeedEntry[] {
+export function parseFeed(xml: string, feedUrl?: string): FeedEntry[] {
   const blocks = [...xml.matchAll(/<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi)].map((m) => m[2] ?? "");
   const out: FeedEntry[] = [];
   for (const block of blocks) {
     const title = tag(block, "title");
-    const url = link(block);
+    const url = link(block, feedUrl);
     if (!title || !url) continue;
     const summary = tag(block, "description", "summary", "content");
     out.push({

@@ -33,7 +33,7 @@ read -r RUN DISC KEY <<<"$IDS"
 ROUTES=(
   "/" "/actu" "/actu?zone=monde&theme=sante" "/actu?q=test"
   "/tendances" "/tendances?zone=monde&theme=sante" "/tendances/sujet/$KEY"
-  "/veille" "/historique" "/historique?q=godot&type=all" "/reglages"
+  "/veille" "/historique" "/historique?q=godot&type=all" "/historique?q=a&q=b" "/actu?zone=toString&theme=constructor" "/reglages"
   "/runs/$RUN" "/runs/$DISC"
   "/api/runs/$RUN" "/api/runs/$RUN/export" "/api/tableau?zone=france" "/api/matin"
 )

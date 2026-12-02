@@ -117,7 +117,7 @@ function createWindow(background) {
     }
     if (items.length) items.push({ type: "separator" });
     if (p.linkURL && !isInternal(p.linkURL)) {
-      items.push({ label: "Ouvrir dans le navigateur", click: () => shell.openExternal(p.linkURL) });
+      if (/^https?:/i.test(p.linkURL)) items.push({ label: "Ouvrir dans le navigateur", click: () => shell.openExternal(p.linkURL) });
       items.push({ label: "Copier le lien", click: () => require("electron").clipboard.writeText(p.linkURL) });
       items.push({ type: "separator" });
     }

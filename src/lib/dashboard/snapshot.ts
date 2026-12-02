@@ -49,14 +49,15 @@ const SNAPSHOT_TIMEOUT_MS = 12 * 60_000;
  * Un signal en panne est noté et n'empêche pas le relevé. Ne lève jamais.
  */
 export async function runSnapshot(store: DashboardStore, zone: string): Promise<Snapshot> {
-  const cfg = config();
-  const trends = loadTrendsConfig();
-  const zcfg = trends.tableau.zones[zone];
-  const zoneLabel = trends.zones[zone] ?? zone;
   const snap = store.create(zone);
   const log = (line: string) => store.appendLog(snap.id, line);
   const signal = AbortSignal.timeout(SNAPSHOT_TIMEOUT_MS);
   try {
+    // Dans le try : une configuration invalide marque le relevé en échec au lieu de lever.
+    const cfg = config();
+    const trends = loadTrendsConfig();
+    const zcfg = trends.tableau.zones[zone];
+    const zoneLabel = trends.zones[zone] ?? zone;
     if (!zcfg) throw new Error(`Zone « ${zone} » absente de la section tableau de config/tendances.json.`);
     log(`[Tableau] Relevé ${zoneLabel}${cfg.mock ? " (mode démo : presse factice, autres signaux réels)" : ""}…`);
 

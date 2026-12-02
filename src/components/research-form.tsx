@@ -1,4 +1,5 @@
 import { startResearch } from "@/app/actions";
+import { CostHint } from "./cost-hint";
 import { primaryBtn, selectCls } from "./ui";
 
 export function ResearchForm({ defaultTopic = "" }: { defaultTopic?: string }) {
@@ -36,9 +37,12 @@ export function ResearchForm({ defaultTopic = "" }: { defaultTopic?: string }) {
             <option value="60">60 jours</option>
           </select>
         </label>
-        <button type="submit" className={`${primaryBtn} ml-auto`}>
-          Lancer la recherche
-        </button>
+        <span className="ml-auto flex flex-col items-end gap-1">
+          <button type="submit" className={primaryBtn}>
+            Lancer la recherche
+          </button>
+          <CostHint cost={{ kind: "brief" }} className="text-right" />
+        </span>
       </div>
       <p className="mt-3 text-sm text-muted">Astuce : « A vs B » produit un comparatif côte à côte.</p>
     </form>

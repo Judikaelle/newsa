@@ -89,3 +89,13 @@ export function usageSummary(db: DB = getDb(), now: Date = new Date()): UsageSum
     days,
   };
 }
+
+/** Efface les événements de plus de `days` jours (le journal ne grossit pas sans fin). */
+export function pruneUsage(days = 90, db?: DB, now: Date = new Date()): number {
+  try {
+    const before = new Date(now.getTime() - days * 86400_000).toISOString();
+    return (db ?? getDb()).prepare(`DELETE FROM usage_events WHERE at < ?`).run(before).changes as number;
+  } catch {
+    return 0;
+  }
+}

@@ -197,3 +197,6 @@ html {
   transform-origin: left;
   animation: pulse-bar 1.6s ease-in-out infinite;
 }
+
+/* Mots surlignés (Réglages → Lecture) : API CSS Highlight, sans toucher au DOM. */
+::highlight(newsa-mots) { background-color: var(--signal-soft); color: var(--ink); }

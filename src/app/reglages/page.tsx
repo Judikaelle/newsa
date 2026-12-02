@@ -1,6 +1,8 @@
+import { firstParams } from "@/lib/params";
 import type { Metadata } from "next";
 import path from "node:path";
-import { muteWord, refreshClaudeLimits, saveHighlights, unmute } from "@/app/actions";
+import { checkEngineUpdate, installEngineUpdate, muteWord, refreshClaudeLimits, saveHighlights, unmute } from "@/app/actions";
+import { compareTags, installedTag, lastEngineCheck } from "@/lib/engine/update";
 import { SubmitButton } from "@/components/submit-button";
 import { readRateLimits } from "@/lib/claude-limits";
 import type { RateWindow } from "@/lib/synth/claude-code";
@@ -149,8 +151,13 @@ function SourceChips({ list, tone }: { list: SourceDoctor[]; tone: string }) {
   );
 }
 
-export default async function SettingsPage() {
+type Props = { searchParams: Promise<{ moteur?: string; message?: string }> };
+
+export default async function SettingsPage({ searchParams }: Props) {
+  const params = firstParams(await searchParams);
   const cfg = config();
+  const engineCheck = lastEngineCheck();
+  const engineInstalled = await installedTag();
   const [d, doc] = await Promise.all([diagnose(), doctor()]);
   const usage = usageSummary();
   const limits = readRateLimits();
@@ -399,7 +406,7 @@ export default async function SettingsPage() {
                 ["Rédaction des briefs", cfg.synthProvider === "claude-code" ? `Claude Code${cfg.claudeModel ? ` (${cfg.claudeModel})` : ""}` : "Sans IA (brief brut)"],
                 ["Langue des briefs", cfg.briefLanguage],
                 ["Python", cfg.python],
-                ["Moteur last30days", cfg.engineDir],
+                ["Moteur last30days", `${engineInstalled ?? "version inconnue"} · ${cfg.engineDir}`],
                 ["Base de données", cfg.dbPath],
                 ["Sauvegardes", backups.length ? `${backups.length} copie(s), la dernière : ${backups[0]}` : "aucune pour l'instant"],
               ] as const
@@ -416,6 +423,33 @@ export default async function SettingsPage() {
               </div>
             )}
           </dl>
+          <div className="space-y-2 border-t border-line pt-4">
+            <h3 className="text-sm font-semibold">Mise à jour du moteur</h3>
+            {params.moteur && params.message && (
+              <p className={`text-sm ${params.moteur === "ok" ? "text-ok" : "text-warn"}`}>{params.message}</p>
+            )}
+            {engineCheck && !engineCheck.error && engineCheck.latest && engineInstalled && compareTags(engineCheck.latest, engineInstalled) > 0 ? (
+              <form action={installEngineUpdate} className="flex flex-wrap items-center gap-3 text-sm">
+                <input type="hidden" name="tag" value={engineCheck.latest} />
+                <span>
+                  Version <strong>{engineCheck.latest}</strong> disponible (installée : {engineInstalled}).
+                </span>
+                <SubmitButton label={`Mettre à jour vers ${engineCheck.latest}`} pending="Installation et test…" className={quietBtn} />
+              </form>
+            ) : (
+              <p className="text-sm text-muted">
+                {engineCheck?.error
+                  ? `Vérification impossible : ${engineCheck.error}`
+                  : engineCheck
+                    ? `À jour (${engineInstalled ?? "?"}), vérifié ${relativeTime(engineCheck.at)}.`
+                    : "Pas encore vérifié."}
+              </p>
+            )}
+            <form action={checkEngineUpdate}>
+              <SubmitButton label="Vérifier les mises à jour" pending="Vérification…" className="text-sm text-link hover:underline disabled:opacity-60" />
+            </form>
+            <p className="text-xs text-muted">Une nouvelle version est testée en mode démo juste après l&apos;installation ; en cas d&apos;échec, Newsa revient à la précédente.</p>
+          </div>
           <p className="text-xs text-muted">Ces valeurs se changent dans .env.local, puis en relançant Newsa.</p>
         </Card>
       </div>

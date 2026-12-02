@@ -231,7 +231,7 @@ export function applyFusion(
       .map((r) => refs.get(r)!);
     const key = s.cle && known.has(s.cle) && !usedKeys.has(s.cle) ? s.cle : newKey();
     usedKeys.add(key);
-    return { key, name: s.nom, summary: s.resume, theme: s.theme && s.theme in themes && s.theme !== "tout" ? s.theme : null, items };
+    return { key, name: s.nom, summary: s.resume, theme: s.theme && Object.hasOwn(themes, s.theme) && s.theme !== "tout" ? s.theme : null, items };
   });
   return finish(groups);
 }

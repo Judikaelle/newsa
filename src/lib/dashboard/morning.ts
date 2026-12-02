@@ -1,6 +1,6 @@
 import { config } from "../config";
 import { loadTrendsConfig } from "../trends/config";
-import { dashboardStore, runningZone, runZone } from "./scheduler";
+import { dashboardHeld, dashboardStore, holdDashboard, runningZone, runZone } from "./scheduler";
 import { summarizeSnapshot } from "./summary";
 import { dashboardView } from "./view";
 
@@ -38,10 +38,11 @@ export function morningSteps(zones: ReadonlyArray<[string, string]>): MorningSte
 /** Lance le point du matin ; false s'il tourne déjà ou si un relevé est en cours. */
 export function startMorning(): boolean {
   const s = state();
-  if (s.running || runningZone()) return false;
+  if (s.running || runningZone() || dashboardHeld()) return false;
   const cfg = loadTrendsConfig();
   const zones = Object.keys(cfg.tableau.zones).map((z) => [z, cfg.zones[z] ?? z] as [string, string]);
   s.running = true;
+  holdDashboard(true);
   s.finishedAt = null;
   s.steps = morningSteps(zones);
   const set = (i: number, st: MorningStep["state"]) => {
@@ -51,7 +52,7 @@ export function startMorning(): boolean {
     try {
       for (const [i, [zone, label]] of zones.entries()) {
         set(i * 2, "active");
-        await runZone(zone);
+        await runZone(zone, { fromMorning: true });
         const view = dashboardView(zone, "tout");
         const fresh = view.snapshot && Date.now() - new Date(view.snapshot.createdAt).getTime() < 15 * 60_000;
         set(i * 2, fresh ? "done" : "failed");
@@ -65,9 +66,10 @@ export function startMorning(): boolean {
         }
       }
     } finally {
+      holdDashboard(false);
       s.running = false;
       s.finishedAt = new Date().toISOString();
     }
-  })();
+  })().catch((e) => console.error("[newsa] point du matin :", e));
   return true;
 }

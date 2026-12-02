@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CostHint } from "./cost-hint";
 import { muteTopic, refreshDashboard, startResearch, summarizeDashboard } from "@/app/actions";
 import { Markdown } from "./markdown";
 import { SubmitButton } from "./submit-button";
@@ -359,6 +360,7 @@ export function Dashboard({
             <input type="hidden" name="zone" value={view.zone} />
             <input type="hidden" name="theme" value={theme} />
             <button className={primaryBtn}>Lancer le relevé {zones[view.zone] ? `(${zones[view.zone]})` : ""}</button>
+            <CostHint cost={{ kind: "releve", zone: view.zone }} className="mt-1" />
           </form>
         )}
       </div>
@@ -388,6 +390,7 @@ export function Dashboard({
               <input type="hidden" name="zone" value={view.zone} />
               <input type="hidden" name="theme" value={theme} />
               <SubmitButton label="Résumer ce relevé" pending="Claude rédige le brief…" className={quietBtn} />
+              <CostHint cost={{ kind: "resume" }} />
               <span className="text-sm text-muted">Un brief de deux minutes : ce qui monte, ce qui est nouveau, ce qui retombe.</span>
             </form>
           )}

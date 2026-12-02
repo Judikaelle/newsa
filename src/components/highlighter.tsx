@@ -4,53 +4,48 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { highlightPattern } from "@/lib/highlight";
 
-const SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA", "INPUT", "SELECT", "MARK", "CODE", "KBD", "BUTTON"]);
+const SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA", "INPUT", "SELECT", "CODE", "KBD", "BUTTON"]);
+const NAME = "newsa-mots";
 
-function apply(root: HTMLElement, re: RegExp) {
+/** Plages de texte à surligner. Ne touche pas au DOM : React garde la main sur ses nœuds. */
+function ranges(root: HTMLElement, re: RegExp): Range[] {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode: (n) => {
       for (let p = n.parentElement; p && p !== root; p = p.parentElement) if (SKIP.has(p.tagName)) return NodeFilter.FILTER_REJECT;
-      re.lastIndex = 0;
-      return re.test(n.nodeValue ?? "") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
     },
   });
-  const nodes: Text[] = [];
-  while (walker.nextNode()) nodes.push(walker.currentNode as Text);
-  for (const node of nodes) {
-    const text = node.nodeValue ?? "";
-    const frag = document.createDocumentFragment();
-    let last = 0;
+  const out: Range[] = [];
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text;
     re.lastIndex = 0;
-    for (const m of text.matchAll(re)) {
-      const i = m.index ?? 0;
-      if (i > last) frag.append(text.slice(last, i));
-      const mark = document.createElement("mark");
-      mark.dataset.hl = "1";
-      mark.className = "rounded-sm bg-signal-soft px-0.5 text-ink";
-      mark.textContent = m[0];
-      frag.append(mark);
-      last = i + m[0].length;
+    for (const m of (node.nodeValue ?? "").matchAll(re)) {
+      const r = document.createRange();
+      r.setStart(node, m.index ?? 0);
+      r.setEnd(node, (m.index ?? 0) + m[0].length);
+      out.push(r);
     }
-    if (last < text.length) frag.append(text.slice(last));
-    node.replaceWith(frag);
   }
+  return out;
 }
 
-/** Surligne les mots choisis dans Réglages, dans tout le contenu principal. */
+/** Surligne les mots choisis dans Réglages, dans tout le contenu principal (API CSS Highlight). */
 export function Highlighter({ terms }: { terms: string[] }) {
   const pathname = usePathname();
   useEffect(() => {
+    const registry = typeof CSS !== "undefined" && "highlights" in CSS ? CSS.highlights : null;
     const re = highlightPattern(terms);
     const main = document.querySelector("main");
-    if (!re || !main) return;
+    if (!registry || !re || !main) {
+      registry?.delete(NAME);
+      return;
+    }
     let scheduled = false;
     const run = () => {
       scheduled = false;
-      observer.disconnect();
-      apply(main, re);
-      observer.observe(main, { childList: true, subtree: true, characterData: true });
+      registry.set(NAME, new Highlight(...ranges(main, re)));
     };
-    // Le contenu change sans rechargement (navigation, actualisation) : on resurligne.
+    // Le contenu change sans rechargement (navigation, actualisation) : on recalcule.
     const observer = new MutationObserver(() => {
       if (!scheduled) {
         scheduled = true;
@@ -58,7 +53,11 @@ export function Highlighter({ terms }: { terms: string[] }) {
       }
     });
     run();
-    return () => observer.disconnect();
+    observer.observe(main, { childList: true, subtree: true, characterData: true });
+    return () => {
+      observer.disconnect();
+      registry.delete(NAME);
+    };
   }, [terms, pathname]);
   return null;
 }

@@ -1,3 +1,4 @@
+import { firstParams } from "@/lib/params";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createWatch, deleteWatch, runWatchNow, toggleWatch, updateWatch } from "@/app/actions";
@@ -56,7 +57,7 @@ function ScheduleFields({ w }: { w?: Watch }) {
 }
 
 export default async function WatchPage({ searchParams }: { searchParams: Promise<{ topic?: string }> }) {
-  const { topic = "" } = await searchParams;
+  const { topic = "" } = firstParams(await searchParams);
   const watches = watchesRepo().list();
   const runs = runsRepo();
   const watched = new Set(watches.map((w) => w.topic.toLowerCase()));

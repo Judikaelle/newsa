@@ -69,3 +69,14 @@ describe("diagnostic détaillé", async () => {
     ]);
   });
 });
+
+describe("mise à jour du moteur", async () => {
+  const { compareTags, latestTag } = await import("@/lib/engine/update");
+  it("compare les versions et trouve la dernière stable", () => {
+    expect(compareTags("v4.10.0", "v4.9.9")).toBeGreaterThan(0);
+    expect(compareTags("v4.8.1", "v4.8.1")).toBe(0);
+    const ls = "a\trefs/tags/v4.8.1\nb\trefs/tags/v4.10.0\nc\trefs/tags/v5.0.0-beta\nd\trefs/tags/v4.9.0\n";
+    expect(latestTag(ls)).toBe("v4.10.0");
+    expect(latestTag("")).toBeNull();
+  });
+});

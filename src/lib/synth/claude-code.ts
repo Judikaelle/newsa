@@ -1,4 +1,5 @@
-import os from "node:os";
+import fs from "node:fs";
+import path from "node:path";
 import { z } from "zod";
 import { RunCancelledError } from "../cancel";
 import { config } from "../config";
@@ -32,6 +33,10 @@ export function claudeArgs(model: string | undefined, systemPrompt: string = SYS
     "--tools",
     "",
     "--no-session-persistence",
+    // Isolation : aucun serveur MCP, seuls les réglages utilisateur (pas ceux d'un projet ni d'un dossier partagé).
+    "--strict-mcp-config",
+    "--setting-sources",
+    "user",
     "--system-prompt",
     systemPrompt,
   ];
@@ -153,12 +158,20 @@ export async function askClaude(input: AskClaudeInput): Promise<string> {
   }
 }
 
+/** Dossier de travail privé (0700) : jamais /tmp, où un CLAUDE.md ou des hooks pourraient être déposés. */
+function privateCwd(): string {
+  const dir = path.join(config().dataDir, "claude-cwd");
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  fs.chmodSync(dir, 0o700);
+  return dir;
+}
+
 async function askClaudeOnce({ system, prompt, signal, timeoutMs = TIMEOUT_MS }: AskClaudeInput, keepStdout: (s: string) => void): Promise<string> {
   const cfg = config();
   let res;
   try {
     res = await runProcess(cfg.claudeBin, claudeArgs(cfg.claudeModel, system), {
-      cwd: os.tmpdir(),
+      cwd: privateCwd(),
       stdin: prompt,
       timeoutMs,
       signal,

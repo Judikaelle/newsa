@@ -74,7 +74,14 @@ export const QUESTION_SYSTEM = [
 export function buildQuestionPrompt(run: Pick<Run, "topic" | "briefMd" | "reportJson"> & { pressJson?: string | null }, previous: readonly BriefQuestion[], question: string, language: string): string {
   const parts = [`Sujet du brief : ${run.topic}`, "", "<brief>", truncate(run.briefMd ?? "", 4000), "</brief>", ""];
   if (run.reportJson) {
-    for (const { label, report } of reportsOf(parseResearchJson(run.reportJson))) {
+    // Un rapport d'un ancien format ne doit pas empêcher de répondre : on continue sans ces preuves.
+    let reports: ReturnType<typeof reportsOf> = [];
+    try {
+      reports = reportsOf(parseResearchJson(run.reportJson));
+    } catch {
+      /* format illisible */
+    }
+    for (const { label, report } of reports) {
       if (label) parts.push(`=== ${label} ===`);
       parts.push("<preuves>", evidenceBlock(report, { pressFound: Boolean(run.pressJson && run.pressJson !== "[]") }), "</preuves>", "");
     }

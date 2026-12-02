@@ -1,4 +1,6 @@
+import { firstParams } from "@/lib/params";
 import type { Metadata } from "next";
+import { CostHint } from "@/components/cost-hint";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { startResearch, writeTopicSheet } from "@/app/actions";
@@ -62,7 +64,7 @@ function ScoreChart({ timeline }: { timeline: Array<{ at: string; topic: { score
 
 export default async function TopicPage({ params, searchParams }: Props) {
   const key = (await params).key;
-  const sheetFailed = (await searchParams).fiche === "echec";
+  const sheetFailed = firstParams(await searchParams).fiche === "echec";
   const h = topicHistory(key);
   if (!h) notFound();
   const { last, appearances, timeline } = h;
@@ -145,6 +147,7 @@ export default async function TopicPage({ params, searchParams }: Props) {
         )}
         <form action={writeTopicSheet}>
           <input type="hidden" name="key" value={key} />
+          <CostHint cost={{ kind: "fiche" }} className="mb-2" />
           <SubmitButton label={sheet ? "Mettre à jour la fiche" : "Rédiger la fiche"} pending="Claude rédige la fiche…" className={sheet ? quietBtn : primaryBtn} />
         </form>
         {sheetFailed && <p className="text-sm text-warn">La fiche n&apos;a pas pu être rédigée (Claude indisponible ?). Réessaie dans un instant.</p>}

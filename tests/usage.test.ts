@@ -58,3 +58,30 @@ describe("limites de l'abonnement Claude", async () => {
     expect(a).toContain("--verbose");
   });
 });
+
+describe("coûts estimés et avertissement", async () => {
+  const { estimateCost, costText, budgetWarning } = await import("@/lib/costs");
+  const { loadTrendsConfig } = await import("@/lib/trends/config");
+  const { pruneUsage } = await import("@/lib/usage");
+  const cfg = loadTrendsConfig("config/tendances.json");
+  it("d'après la configuration : relevé, point du matin, brief", () => {
+    expect(costText(estimateCost({ kind: "releve", zone: "monde" }, cfg))).toBe("≈ 2 appels Claude · 3 crédits");
+    expect(costText(estimateCost({ kind: "matin" }, cfg))).toBe("≈ 6 appels Claude · 6 crédits");
+    expect(costText(estimateCost({ kind: "brief" }, cfg))).toBe("≈ 1 appel Claude · 0 à 10 crédits");
+    expect(costText(estimateCost({ kind: "fiche" }, cfg))).toBe("≈ 1 appel Claude");
+  });
+  it("avertit au-delà de 90 %, ignore une mesure périmée", () => {
+    const now = new Date("2026-12-02T10:00:00Z");
+    const w = (u: number, reset: string) => ({ utilization: u, resetsAt: reset });
+    expect(budgetWarning({ fiveHour: w(0.92, "2026-12-02T11:40:00Z"), sevenDay: w(0.3, "2026-12-06T23:00:00Z"), at: "" }, now)).toMatch(/^Ta session Claude est à 92 % : l'action risque d'échouer \(brief sans IA\), réinitialisation à \d\d:40\.$/);
+    expect(budgetWarning({ fiveHour: w(0.95, "2026-12-02T09:00:00Z"), sevenDay: w(0.3, "2026-12-06T23:00:00Z"), at: "" }, now)).toBeNull(); // déjà réinitialisée
+    expect(budgetWarning({ fiveHour: w(0.5, "2026-12-02T11:40:00Z"), sevenDay: w(0.93, "2026-12-06T23:00:00Z"), at: "" }, now)).toMatch(/^Ta semaine Claude est à 93 %/);
+    expect(budgetWarning(null, now)).toBeNull();
+  });
+  it("le journal de consommation est élagué au-delà de 90 jours", () => {
+    const db = openDatabase(":memory:");
+    recordUsage({ service: "claude", purpose: "x", units: 1, ok: true }, db, new Date("2026-08-01T00:00:00Z"));
+    recordUsage({ service: "claude", purpose: "x", units: 1, ok: true }, db, new Date("2026-11-30T00:00:00Z"));
+    expect(pruneUsage(90, db, new Date("2026-12-02T00:00:00Z"))).toBe(1);
+  });
+});
