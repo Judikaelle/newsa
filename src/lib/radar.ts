@@ -243,6 +243,37 @@ export function parseHuggingFace(data: HfEntry[], kind: HfKind): RadarItem[] {
     }));
 }
 
+const gAvatars = globalThis as unknown as { __newsaHfAvatars?: Map<string, string | null> };
+const hfAvatars = () => (gAvatars.__newsaHfAvatars ??= new Map());
+
+/** Avatar d'une organisation ou d'un compte Hugging Face (gardé en mémoire). */
+async function hfAvatar(author: string): Promise<string | null> {
+  if (hfAvatars().has(author)) return hfAvatars().get(author)!;
+  let url: string | null = null;
+  for (const kind of ["organizations", "users"]) {
+    try {
+      const res = await fetch(`https://huggingface.co/api/${kind}/${encodeURIComponent(author)}/avatar`, { signal: AbortSignal.timeout(8_000), headers: { "user-agent": UA } });
+      if (!res.ok) continue;
+      const u = ((await res.json()) as { avatarUrl?: string }).avatarUrl;
+      if (u && /^https:\/\//.test(u)) {
+        url = u;
+        break;
+      }
+    } catch {
+      /* avatar facultatif */
+    }
+  }
+  hfAvatars().set(author, url);
+  return url;
+}
+
+async function withHfAvatars(items: RadarItem[]): Promise<RadarItem[]> {
+  const authors = [...new Set(items.map((i) => i.title.split("/")[0]!))];
+  const urls = await pooled(authors, 8, hfAvatar);
+  const byAuthor = new Map(authors.map((a, i) => [a, urls[i] ?? null]));
+  return items.map((i) => ({ ...i, image: byAuthor.get(i.title.split("/")[0]!) ?? null }));
+}
+
 // --- Product Hunt -----------------------------------------------------------------------
 
 export function parseProductHuntFeed(xml: string, now: Date = new Date(), days = 7): RadarItem[] {
@@ -260,6 +291,75 @@ export function parseProductHuntFeed(xml: string, now: Date = new Date(), days =
   }
   // Le flux n'est pas trié : les plus récents d'abord.
   return out.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
+}
+
+/** Jeton développeur Product Hunt (facultatif) : votes et icônes. Jamais journalisé. */
+export function productHuntToken(): string | null {
+  return process.env.PRODUCTHUNT_TOKEN?.trim() || null;
+}
+
+interface PhNode {
+  name?: string;
+  tagline?: string;
+  url?: string;
+  votesCount?: number;
+  commentsCount?: number;
+  createdAt?: string;
+  thumbnail?: { url?: string } | null;
+  topics?: { edges?: Array<{ node?: { name?: string } }> };
+}
+
+const PH_QUERY = `query($after: DateTime!, $topic: String) {
+  posts(first: 30, order: VOTES, postedAfter: $after, topic: $topic) {
+    edges { node { name tagline url votesCount commentsCount createdAt thumbnail { url } topics(first: 3) { edges { node { name } } } } }
+  }
+}`;
+
+/** Réponse de l'API Product Hunt : produits classés par votes, avec icône. Pure, testée. */
+export function parseProductHuntApi(data: { data?: { posts?: { edges?: Array<{ node?: PhNode }> } } }): RadarItem[] {
+  return (data.data?.posts?.edges ?? [])
+    .map((e) => e.node)
+    .filter((n): n is PhNode => !!n?.name && !!n.url)
+    .map((n) => ({
+      title: n.name!,
+      url: n.url!.split("?")[0]!,
+      description: n.tagline?.trim() || null,
+      metric: plural(n.votesCount ?? 0, "vote"),
+      chips: (n.topics?.edges ?? []).flatMap((t) => (t.node?.name ? [t.node.name] : [])),
+      extra: [plural(n.commentsCount ?? 0, "commentaire")],
+      createdAt: n.createdAt ?? null,
+      image: n.thumbnail?.url ?? null,
+    }));
+}
+
+async function productHuntApi(f: RadarFilters, token: string): Promise<RadarItem[]> {
+  const after = new Date(Date.now() - (f.category ? 30 : 7) * 86_400_000).toISOString();
+  const res = await fetch("https://api.producthunt.com/v2/api/graphql", {
+    method: "POST",
+    signal: AbortSignal.timeout(15_000),
+    headers: { "content-type": "application/json", accept: "application/json", authorization: `Bearer ${token}`, "user-agent": UA },
+    body: JSON.stringify({ query: PH_QUERY, variables: { after, topic: f.category } }),
+  });
+  if (res.status === 401) throw new Error("jeton refusé");
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return parseProductHuntApi(await res.json());
+}
+
+async function productHuntList(f: RadarFilters): Promise<{ items: RadarItem[]; notice?: string }> {
+  const token = productHuntToken();
+  let notice: string | undefined;
+  if (token) {
+    try {
+      const items = await productHuntApi(f, token);
+      if (items.length) return { items };
+      notice = "L'API Product Hunt n'a rien renvoyé pour ce filtre : voici le flux public (sans votes).";
+    } catch (e) {
+      notice = `API Product Hunt indisponible (${e instanceof Error ? e.message : e}) : voici le flux public (sans votes).`;
+    }
+  }
+  // Les catégories publient moins souvent : on remonte sur 30 jours.
+  const items = parseProductHuntFeed(await (await get(productHuntUrl(f))).text(), new Date(), f.category ? 30 : 7);
+  return notice ? { items, notice } : { items };
 }
 
 // --- Lobsters ---------------------------------------------------------------------------
@@ -467,10 +567,9 @@ async function fetchSource(source: RadarSource, f: RadarFilters): Promise<{ item
     case "github":
       return githubList(f);
     case "huggingface":
-      return { items: parseHuggingFace((await (await get(huggingFaceQuery(f))).json()) as HfEntry[], f.kind) };
+      return { items: await withHfAvatars(parseHuggingFace((await (await get(huggingFaceQuery(f))).json()) as HfEntry[], f.kind)) };
     case "producthunt":
-      // Les catégories publient moins souvent : on remonte sur 30 jours.
-      return { items: parseProductHuntFeed(await (await get(productHuntUrl(f))).text(), new Date(), f.category ? 30 : 7) };
+      return productHuntList(f);
     case "lobsters":
       return { items: parseLobstersStories((await (await get(lobstersQuery(f))).json()) as LobstersStory[]) };
     case "steam":

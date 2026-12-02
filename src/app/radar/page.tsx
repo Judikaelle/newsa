@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SafeImage } from "@/components/safe-image";
+import { RadarThumb } from "@/components/radar-thumb";
 import { relativeTime } from "@/lib/format";
 import { firstParams } from "@/lib/params";
 import {
@@ -14,6 +14,7 @@ import {
   RADAR_SOURCES,
   STEAM_VIEWS,
   loadRadar,
+  productHuntToken,
   radarFilters,
   type RadarFilters,
   type RadarItem,
@@ -89,19 +90,31 @@ function Filters({ source, f }: { source: RadarSource; f: RadarFilters }) {
   }
 }
 
+/** Titre de la liste, d'après la source et le filtre choisis. */
+function listTitle(source: RadarSource, f: RadarFilters): string {
+  switch (source) {
+    case "github":
+      return f.mode === "tendances"
+        ? `Dépôts qui gagnent le plus d'étoiles ${{ jour: "aujourd'hui", semaine: "cette semaine", mois: "ce mois-ci" }[f.period]}${f.language ? ` · ${f.language}` : ""}`
+        : `Nouveaux projets ${{ jour: "du jour", semaine: "de la semaine", mois: "du mois" }[f.period]}${f.language ? ` · ${f.language}` : ""}`;
+    case "huggingface":
+      return f.kind === "spaces" ? "Démos (Spaces) en tendance" : `Modèles en tendance${f.task ? ` · ${HF_TASKS[f.task]}` : ""}`;
+    case "producthunt":
+      return `Lancements${f.category ? ` · ${PH_CATEGORIES[f.category]}` : " de la semaine"}`;
+    case "lobsters":
+      return f.tag ? `Lobsters · ${f.tag}` : "À la une de Lobsters";
+    case "steam":
+      return STEAM_VIEWS[f.steam];
+  }
+}
+
 function Row({ item, rank, source }: { item: RadarItem; rank: number; source: RadarSource }) {
   const wide = source === "steam";
   return (
     <li className="flex gap-4 border-b border-line py-4 last:border-b-0">
       <span className="w-6 shrink-0 pt-0.5 text-right font-mono text-sm text-muted">{rank}</span>
-      {item.image && (
-        <SafeImage
-          src={item.image}
-          alt=""
-          wrapperClassName={`shrink-0 overflow-hidden rounded-md bg-surface ${wide ? "h-12 w-[104px]" : "size-10"}`}
-          className="h-full w-full object-cover"
-        />
-      )}
+      {/* Lobsters : des liens d'articles, pas des produits ; pas de vignette. */}
+      {source !== "lobsters" && <RadarThumb src={item.image} name={item.title} wide={wide} />}
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <a href={item.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink [overflow-wrap:anywhere] hover:text-link hover:underline">
@@ -134,7 +147,6 @@ function Row({ item, rank, source }: { item: RadarItem; rank: number; source: Ra
 export default async function RadarPage({ searchParams }: Props) {
   const p = firstParams(await searchParams);
   const source = RADAR_SOURCES.find((s) => s.id === p.source)?.id ?? "github";
-  const meta = RADAR_SOURCES.find((s) => s.id === source)!;
   const f = radarFilters(p);
   const { items, fetchedAt, error, notice } = await loadRadar(source, f, p.frais === "1");
 
@@ -163,7 +175,7 @@ export default async function RadarPage({ searchParams }: Props) {
       <section aria-labelledby="liste" className="max-w-4xl space-y-2">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h2 id="liste" className="text-xl font-semibold">
-            {meta.hint}
+            {listTitle(source, f)}
           </h2>
           <span className="text-sm text-muted">
             {fetchedAt && <>Mis à jour {relativeTime(fetchedAt)} · </>}
@@ -189,7 +201,9 @@ export default async function RadarPage({ searchParams }: Props) {
               ? "Étoiles gagnées sur la période, d'après la page Trending de GitHub (une quinzaine à vingt-cinq dépôts)."
               : "Dépôts créés sur la période, classés par étoiles totales (API de recherche GitHub).")}
           {source === "producthunt" &&
-            `Le flux public de Product Hunt ne donne pas les votes : lancements des ${f.category ? "trente" : "sept"} derniers jours, du plus récent au plus ancien.`}
+            (productHuntToken()
+              ? `Classés par votes (API Product Hunt), sur les ${f.category ? "trente" : "sept"} derniers jours.`
+              : `Le flux public de Product Hunt ne donne ni votes ni icônes : lancements des ${f.category ? "trente" : "sept"} derniers jours, du plus récent au plus ancien. Un jeton Product Hunt (gratuit) les ajoute : voir Réglages → Sources.`)}
           {source === "steam" &&
             {
               grimpe: "Jeux qui gagnent au moins 3 places parmi les 100 plus joués, d'une semaine sur l'autre (Steam ne publie que ce top 100).",

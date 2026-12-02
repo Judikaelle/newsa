@@ -1,3 +1,4 @@
+import { productHuntToken } from "@/lib/radar";
 import { firstParams } from "@/lib/params";
 import type { Metadata } from "next";
 import path from "node:path";
@@ -325,6 +326,22 @@ export default async function SettingsPage({ searchParams }: Props) {
               )}
             </div>
           )}
+          <div className="space-y-1 border-t border-line pt-4 text-sm">
+            <h3 className="font-semibold">Radar : Product Hunt</h3>
+            {productHuntToken() ? (
+              <p className="text-ok">Jeton présent : votes et icônes des applications.</p>
+            ) : (
+              <>
+                <p className="text-muted">
+                  Sans jeton, le Radar lit le flux public : ni votes ni icônes. Pour les ajouter (gratuit) : sur producthunt.com, menu de ton compte → API Dashboard →
+                  « Add an application » (nom et adresse au choix, par exemple http://localhost), puis « Create Token » en bas de la page.
+                </p>
+                <p className="text-muted">
+                  Colle-le dans <code>.env.local</code> sur une ligne <code>PRODUCTHUNT_TOKEN=…</code>, puis relance Newsa.
+                </p>
+              </>
+            )}
+          </div>
         </Card>
 
         <Card id="lecture" title="Lecture">

@@ -9,6 +9,7 @@ import {
   parseGithubRepos,
   parseHuggingFace,
   parseLobstersStories,
+  parseProductHuntApi,
   parseProductHuntFeed,
   radarFilters,
   steamRankItem,
@@ -103,5 +104,11 @@ describe("Radar", () => {
     expect(items.map((i) => i.title)).toEqual(["Jeu", "Autre"]);
     expect(items[0]?.metric).toMatch(/19,99/);
     expect(items[1]).toMatchObject({ url: "https://store.steampowered.com/app/3/", metric: "", image: logo(3) });
+  });
+  it("Product Hunt (API) : votes, icône et sujets", () => {
+    const [p] = parseProductHuntApi({
+      data: { posts: { edges: [{ node: { name: "Ergo", tagline: "Modèle ouvert", url: "https://www.producthunt.com/products/ergo?utm=x", votesCount: 512, commentsCount: 3, thumbnail: { url: "https://ph-files.imgix.net/a.png" }, topics: { edges: [{ node: { name: "AI" } }] } } }, { node: { name: "" } }] } },
+    });
+    expect(p).toMatchObject({ title: "Ergo", url: "https://www.producthunt.com/products/ergo", metric: "512 votes", chips: ["AI"], image: "https://ph-files.imgix.net/a.png" });
   });
 });
