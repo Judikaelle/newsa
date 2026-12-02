@@ -14,6 +14,7 @@ import { formatDateTime, hostOf, relativeTime, truncate } from "@/lib/format";
 import { SIGNAL_LABELS } from "@/lib/signals";
 import { loadTrendsConfig } from "@/lib/trends/config";
 import { lifecycle } from "@/lib/dashboard/lifecycle";
+import { PATH_LABELS, propagationOf, sameStory } from "@/lib/dashboard/propagation";
 
 export const dynamic = "force-dynamic";
 
@@ -80,6 +81,21 @@ export default async function TopicPage({ params, searchParams }: Props) {
   const best = appearances.reduce((b, a) => (a.rank < b.rank ? a : b), appearances[0]!);
   const life = lifecycle(timeline);
   const sheet = readingPrefsRepo().sheet(key);
+  const prop = propagationOf(appearances.map((a) => ({ at: a.createdAt, signals: [...new Set(a.evidence.map((e) => e.signal))] })));
+  const store = dashboardStore();
+  let zoneLabels: Record<string, string> = {};
+  let otherZoneIds: string[] = [];
+  try {
+    const cfg = loadTrendsConfig();
+    zoneLabels = cfg.zones;
+    otherZoneIds = Object.keys(cfg.tableau.zones).filter((z) => z !== last.zone);
+  } catch {
+    /* sans configuration : pas de comparaison entre zones */
+  }
+  const alsoIn = otherZoneIds.filter((z) => {
+    const s = store.recentDone(z, 1)[0];
+    return s ? store.topicsOf(s.id).some((x) => sameStory(last, x)) : false;
+  });
 
   return (
     <article className="space-y-10">
@@ -150,7 +166,23 @@ export default async function TopicPage({ params, searchParams }: Props) {
           {names.length > 1 && <p className="text-xs text-muted">Aussi nommé : {names.filter((n) => n !== last.name).join(" · ")}</p>}
         </section>
 
-        <section aria-label="Attention" className="space-y-3">
+        <section aria-label="Attention et propagation" className="space-y-6">
+          <div className="space-y-2">
+            <h2 className="text-lg font-semibold">Propagation</h2>
+            {prop.path && <p className="text-sm font-medium">↗ {PATH_LABELS[prop.path]}</p>}
+            <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+              {prop.entries.map((e, i) => (
+                <li key={e.signal} className="flex items-center gap-2">
+                  {i > 0 && <span aria-hidden className="text-muted">→</span>}
+                  <span title={formatDateTime(e.at)}>
+                    {SIGNAL_LABELS[e.signal]} <span className="text-xs text-muted">({formatDateTime(e.at)})</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+            {alsoIn.length > 0 && <p className="text-sm">⇄ Aussi dans les tendances {alsoIn.map((z) => zoneLabels[z] ?? z).join(", ")}.</p>}
+            <p className="text-xs text-muted">Ordre d&apos;arrivée des signaux au fil des relevés (presse, réseaux, recherches, Wikipédia).</p>
+          </div>
           <AttentionChart
             query={last.name}
             langs={WIKI_LANG[last.zone] ?? ["fr", "en"]}

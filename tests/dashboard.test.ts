@@ -304,3 +304,28 @@ describe("surlignage et masquage", async () => {
     expect(isMuted(t, [])).toBe(false);
   });
 });
+
+describe("propagation", async () => {
+  const { propagationOf, sameStory } = await import("@/lib/dashboard/propagation");
+  it("des réseaux vers la presse, signaux gagnés dans l'ordre", () => {
+    const p = propagationOf([
+      { at: "t1", signals: ["reddit", "wiki"] },
+      { at: "t2", signals: ["reddit", "presse"] },
+      { at: "t3", signals: ["presse", "gnews", "bluesky"] },
+    ]);
+    expect(p.path).toBe("reseaux-presse");
+    expect(p.gained).toBe(3);
+    expect(p.entries.map((e) => `${e.signal}@${e.at}`)).toEqual(["reddit@t1", "wiki@t1", "presse@t2", "gnews@t3", "bluesky@t3"]);
+  });
+  it("de la presse vers les réseaux ; rien de net sinon", () => {
+    expect(propagationOf([{ at: "a", signals: ["presse"] }, { at: "b", signals: ["presse", "reddit"] }]).path).toBe("presse-reseaux");
+    expect(propagationOf([{ at: "a", signals: ["presse", "reddit"] }, { at: "b", signals: ["presse"] }]).path).toBeNull();
+    expect(propagationOf([{ at: "a", signals: ["reddit"] }]).path).toBeNull(); // un seul relevé : pas de chemin
+  });
+  it("même histoire dans une autre zone : lien commun ou deux mots communs", () => {
+    const ev = (url: string) => [{ signal: "presse" as const, title: "t", url, detail: "", magnitude: 1 }];
+    expect(sameStory({ name: "Warren Buffett meurt à 96 ans", evidence: [] }, { name: "Mort de Warren Buffett", evidence: [] })).toBe(true);
+    expect(sameStory({ name: "Sujet A", evidence: ev("https://x.org/a?utm=1") }, { name: "Autre", evidence: ev("https://x.org/a") })).toBe(true);
+    expect(sameStory({ name: "Grève SNCF", evidence: [] }, { name: "Grève des dockers", evidence: [] })).toBe(false);
+  });
+});

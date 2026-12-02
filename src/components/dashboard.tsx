@@ -7,6 +7,7 @@ import { MOMENTUM_LABELS, type Momentum } from "@/lib/dashboard/store";
 import { hostOf, relativeTime, truncate } from "@/lib/format";
 import { SIGNAL_LABELS } from "@/lib/signals";
 import { intensity, signalPills } from "@/lib/dashboard/labels";
+import { PATH_LABELS } from "@/lib/dashboard/propagation";
 import { DashboardPoller } from "./dashboard-poller";
 import { MarkSeen } from "./mark-seen";
 import { seenCookie } from "@/lib/dashboard/view";
@@ -59,6 +60,25 @@ function topicLinks(t: TopicView): Link_[] {
 }
 
 const topicImage = (t: TopicView) => t.evidence.find((e) => e.image)?.image ?? null;
+
+/** Badges de propagation : chemin réseaux ↔ presse, signaux gagnés, autres zones. */
+export function PropagationBadges({ t, zones }: { t: Pick<TopicView, "propagation" | "alsoIn">; zones: Readonly<Record<string, string>> }) {
+  const p = t.propagation;
+  const items: Array<{ text: string; title: string }> = [];
+  if (p.path) items.push({ text: `↗ ${PATH_LABELS[p.path]}`, title: "Ordre d'arrivée des signaux au fil des relevés" });
+  if (p.gained >= 2) items.push({ text: `+${p.gained} signaux`, title: `Signaux apparus depuis le premier relevé : ${p.entries.slice(-p.gained).map((e) => SIGNAL_LABELS[e.signal]).join(", ")}` });
+  for (const z of t.alsoIn) items.push({ text: `⇄ Aussi ${zones[z] ?? z}`, title: `La même histoire est dans les tendances ${zones[z] ?? z}` });
+  if (!items.length) return null;
+  return (
+    <span className="inline-flex flex-wrap gap-1.5">
+      {items.map((i) => (
+        <span key={i.text} title={i.title} className="rounded-full px-2 py-0.5 text-xs text-ink ring-1 ring-signal/60">
+          {i.text}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 export function NewForYou() {
   return (
@@ -168,7 +188,7 @@ function ArticleList({ links, limit }: { links: Link_[]; limit?: number }) {
 }
 
 /** La une : les trois premiers sujets en grand. */
-function HeroCard({ t, rank, back }: { t: TopicView; rank: number; back: string }) {
+function HeroCard({ t, rank, back, zones }: { t: TopicView; rank: number; back: string; zones: Readonly<Record<string, string>> }) {
   const links = topicLinks(t);
   const image = topicImage(t);
   const lead = links[0];
@@ -196,6 +216,7 @@ function HeroCard({ t, rank, back }: { t: TopicView; rank: number; back: string 
           </Link>
         </h3>
         {t.summary && <p className="line-clamp-4 font-serif leading-relaxed">{t.summary}</p>}
+        <PropagationBadges t={t} zones={zones} />
         <SignalPills t={t} max={4} />
         <div className="mt-auto space-y-3 pt-2">
           {lead && (
@@ -224,7 +245,7 @@ function HeroCard({ t, rank, back }: { t: TopicView; rank: number; back: string 
 }
 
 /** La suite : liste compacte. */
-function TopicRow({ t, rank, back }: { t: TopicView; rank: number; back: string }) {
+function TopicRow({ t, rank, back, zones }: { t: TopicView; rank: number; back: string; zones: Readonly<Record<string, string>> }) {
   const links = topicLinks(t);
   const image = topicImage(t);
   return (
@@ -243,6 +264,7 @@ function TopicRow({ t, rank, back }: { t: TopicView; rank: number; back: string 
           {t.newForYou && <NewForYou />}
         </div>
         {t.summary && <p className="line-clamp-2 max-w-[70ch] text-[0.95rem] leading-relaxed text-muted">{t.summary}</p>}
+        <PropagationBadges t={t} zones={zones} />
         <SignalPills t={t} />
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
           {links.length > 0 && (
@@ -390,13 +412,13 @@ export function Dashboard({
         <div className="space-y-8">
           <ol className="grid gap-5 lg:grid-cols-3" aria-label="À la une">
             {view.topics.slice(0, 3).map((t, i) => (
-              <HeroCard key={t.key} t={t} rank={i + 1} back={`/tendances?zone=${view.zone}&theme=${theme}`} />
+              <HeroCard key={t.key} t={t} rank={i + 1} back={`/tendances?zone=${view.zone}&theme=${theme}`} zones={zones} />
             ))}
           </ol>
           {view.topics.length > 3 && (
             <ol start={4} className="divide-y divide-line border-y border-line" aria-label="Autres sujets">
               {view.topics.slice(3).map((t, i) => (
-                <TopicRow key={t.key} t={t} rank={i + 4} back={`/tendances?zone=${view.zone}&theme=${theme}`} />
+                <TopicRow key={t.key} t={t} rank={i + 4} back={`/tendances?zone=${view.zone}&theme=${theme}`} zones={zones} />
               ))}
             </ol>
           )}

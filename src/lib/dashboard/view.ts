@@ -2,6 +2,16 @@ import { readingPrefsRepo, watchesRepo } from "../repo";
 import type { Mute } from "../repo/reading-prefs";
 import { dashboardStore, runningZone } from "./scheduler";
 import { matchesWatch } from "./watches";
+import { propagationOf, sameStory, type Propagation } from "./propagation";
+import { loadTrendsConfig } from "../trends/config";
+
+function otherZones(zone: string): string[] {
+  try {
+    return Object.keys(loadTrendsConfig().tableau.zones).filter((z) => z !== zone);
+  } catch {
+    return [];
+  }
+}
 import { momentumOf, type Momentum, type Snapshot, type StoredTopic } from "./store";
 
 export interface TopicView extends StoredTopic {
@@ -13,6 +23,10 @@ export interface TopicView extends StoredTopic {
   readonly watchedAs: string | null;
   /** Apparu depuis le dernier relevé que l'utilisateur a vu dans cette zone. */
   readonly newForYou: boolean;
+  /** Chemin et élargissement du sujet au fil des relevés. */
+  readonly propagation: Propagation;
+  /** Autres zones où la même histoire est dans les tendances (identifiants). */
+  readonly alsoIn: string[];
 }
 
 export interface DashboardView {
@@ -55,6 +69,13 @@ export function dashboardView(zone: string, theme: string | null, seenSnapshotId
   const seen = seenSnapshotId && seenSnapshotId !== current.id ? store.get(seenSnapshotId) : undefined;
   const seenKeys = seen ? new Set(store.topicsOf(seen.id).map((t) => t.key)) : null;
 
+  const signals = store.signalsBySnapshot(chronological.map((s) => s.id));
+  // Les autres zones du tableau, à leur dernier relevé : la même histoire y est-elle ?
+  const others = otherZones(zone).map((z) => ({ zone: z, topics: (() => {
+    const last = store.recentDone(z, 1)[0];
+    return last ? store.topicsOf(last.id) : [];
+  })() }));
+
   const views = topics.map((t) => {
     const byShot = scores.get(t.key) ?? new Map<string, number>();
     const history = chronological.slice(0, -1).map((s) => byShot.get(s.id) ?? null);
@@ -65,6 +86,12 @@ export function dashboardView(zone: string, theme: string | null, seenSnapshotId
       firstSeen: firstSeen.get(t.key) ?? null,
       watchedAs: watches.find((w) => matchesWatch(w.topic, t))?.topic ?? null,
       newForYou: seenKeys ? !seenKeys.has(t.key) : false,
+      propagation: propagationOf(
+        chronological
+          .map((s) => ({ at: s.createdAt, signals: signals.get(t.key)?.get(s.id) ?? [] }))
+          .filter((a) => a.signals.length),
+      ),
+      alsoIn: others.filter((o) => o.topics.some((x) => sameStory(t, x))).map((o) => o.zone),
     };
   });
   return {

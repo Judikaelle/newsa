@@ -159,6 +159,21 @@ export function createDashboardStore(db: DB) {
       return out;
     },
 
+    /** Signaux présents pour chaque sujet, par relevé (pour la propagation). */
+    signalsBySnapshot(snapshotIds: readonly string[]): Map<string, Map<string, SignalId[]>> {
+      const out = new Map<string, Map<string, SignalId[]>>();
+      if (!snapshotIds.length) return out;
+      const rows = db
+        .prepare(`SELECT snapshot_id, key, evidence FROM trend_topics WHERE snapshot_id IN (${snapshotIds.map(() => "?").join(",")})`)
+        .all(...snapshotIds) as unknown as Array<{ snapshot_id: string; key: string; evidence: string }>;
+      for (const r of rows) {
+        const m = out.get(r.key) ?? new Map<string, SignalId[]>();
+        m.set(r.snapshot_id, [...new Set((JSON.parse(r.evidence) as Evidence[]).map((e) => e.signal))]);
+        out.set(r.key, m);
+      }
+      return out;
+    },
+
     /** Sujets vus récemment (dernier nom connu), pour que la fusion reprenne leurs clés. */
     previousTopics(zone: string, sinceHours = 48, limit = 60, now: Date = new Date()): PreviousTopic[] {
       const since = new Date(now.getTime() - sinceHours * 3600_000).toISOString();
