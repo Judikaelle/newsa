@@ -334,7 +334,7 @@ export default async function SettingsPage({ searchParams }: Props) {
               <>
                 <p className="text-muted">
                   Sans jeton, le Radar lit le flux public : ni votes ni icônes. Pour les ajouter (gratuit) : sur producthunt.com, menu de ton compte → API Dashboard →
-                  « Add an application » (nom et adresse au choix, par exemple http://localhost), puis « Create Token » en bas de la page.
+                  « Add an application » (nom au choix, adresse https://localhost : elle ne sert pas), puis « Create Token » en bas de la page.
                 </p>
                 <p className="text-muted">
                   Colle-le dans <code>.env.local</code> sur une ligne <code>PRODUCTHUNT_TOKEN=…</code>, puis relance Newsa.
