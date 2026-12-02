@@ -1,12 +1,18 @@
 import Link from "next/link";
-import { refreshDashboard, startResearch } from "@/app/actions";
+import { refreshDashboard, startResearch, summarizeDashboard } from "@/app/actions";
+import { Markdown } from "./markdown";
+import { SubmitButton } from "./submit-button";
 import type { DashboardView, TopicView } from "@/lib/dashboard/view";
 import { MOMENTUM_LABELS, type Momentum } from "@/lib/dashboard/store";
 import { hostOf, relativeTime, truncate } from "@/lib/format";
 import { SIGNAL_LABELS } from "@/lib/signals";
 import { intensity, signalPills } from "@/lib/dashboard/labels";
 import { DashboardPoller } from "./dashboard-poller";
+import { MarkSeen } from "./mark-seen";
+import { seenCookie } from "@/lib/dashboard/view";
 import { SafeImage } from "./safe-image";
+import { ReliabilityBadge } from "./reliability-badge";
+import { lookupReliability } from "@/lib/reliability";
 import { primaryBtn, quietBtn } from "./ui";
 
 const MOMENTUM_STYLE: Readonly<Record<Momentum, string>> = {
@@ -52,6 +58,14 @@ function topicLinks(t: TopicView): Link_[] {
 }
 
 const topicImage = (t: TopicView) => t.evidence.find((e) => e.image)?.image ?? null;
+
+export function NewForYou() {
+  return (
+    <span className="inline-flex shrink-0 items-center rounded-full bg-link/15 px-2 py-0.5 text-xs font-medium text-link" title="Apparu depuis ton dernier passage">
+      Nouveau pour toi
+    </span>
+  );
+}
 
 export function MomentumBadge({ m }: { m: Momentum }) {
   return (
@@ -120,6 +134,7 @@ function ArticleList({ links, limit }: { links: Link_[]; limit?: number }) {
             {truncate(l.title, 120)}
           </a>
           <span className="text-xs text-muted"> — {l.source}</span>
+          <ReliabilityBadge url={l.url} />
         </li>
       ))}
     </ul>
@@ -143,7 +158,8 @@ function HeroCard({ t, rank }: { t: TopicView; rank: number }) {
           <span className="display text-3xl text-muted" aria-label={`Rang ${rank}`}>
             {rank}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {t.newForYou && <NewForYou />}
             <Intensity score={t.score} />
             <MomentumBadge m={t.momentum} />
           </div>
@@ -156,6 +172,11 @@ function HeroCard({ t, rank }: { t: TopicView; rank: number }) {
             <a href={lead.url} target="_blank" rel="noopener noreferrer" className="block text-sm leading-snug text-link hover:underline">
               Lire : {truncate(lead.title, 90)} <span className="text-muted">({lead.source})</span>
             </a>
+          )}
+          {lead && lookupReliability(lead.url) && (
+            <p className="-mt-2">
+              <ReliabilityBadge url={lead.url} />
+            </p>
           )}
           {links.length > 1 && (
             <details className="text-sm">
@@ -185,6 +206,7 @@ function TopicRow({ t, rank }: { t: TopicView; rank: number }) {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h3 className="text-lg font-semibold leading-tight">{t.name}</h3>
           <MomentumBadge m={t.momentum} />
+          {t.newForYou && <NewForYou />}
         </div>
         {t.summary && <p className="line-clamp-2 max-w-[70ch] text-[0.95rem] leading-relaxed text-muted">{t.summary}</p>}
         <SignalPills t={t} />
@@ -220,12 +242,14 @@ export function Dashboard({
   themes,
   theme,
   intervalHours,
+  summaryFailed = false,
 }: {
   view: DashboardView;
   zones: Readonly<Record<string, string>>;
   themes: Readonly<Record<string, string>>;
   theme: string;
   intervalHours: number;
+  summaryFailed?: boolean;
 }) {
   const snap = view.snapshot;
   const next = snap && intervalHours > 0 ? new Date(new Date(snap.createdAt).getTime() + intervalHours * 3600_000).toISOString() : null;
@@ -268,6 +292,12 @@ export function Dashboard({
             Relevé {relativeTime(snap.finishedAt ?? snap.createdAt)}
             {next && !view.running ? `, prochain ${relativeTime(next)}` : ""}
             {snap.method === "mots" ? " (regroupement sans IA)" : ""}
+            {view.newForYouCount > 0 && (
+              <span className="font-medium text-link">
+                {" "}
+                · {view.newForYouCount} nouveau{view.newForYouCount > 1 ? "x" : ""} depuis ton dernier passage
+              </span>
+            )}
           </span>
         ) : (
           !view.running && <span>Aucun relevé pour l&apos;instant : lance le premier.</span>
@@ -281,9 +311,36 @@ export function Dashboard({
         )}
       </div>
       <DashboardPoller zone={view.zone} lastDoneId={snap?.id ?? null} initialRunning={view.running} />
+      {snap && <MarkSeen cookie={seenCookie(view.zone)} snapshotId={snap.id} />}
       {failedLast && <p className="text-sm text-warn">Le dernier relevé a échoué : {truncate(failedLast.error ?? "erreur inconnue", 200)}</p>}
       {down.length > 0 && (
         <p className="text-sm text-warn">Signaux indisponibles : {down.map((s) => `${SIGNAL_LABELS[s.signal]} (${s.error ?? "erreur"})`).join(", ")}</p>
+      )}
+
+      {snap && !view.running && (
+        <section id="brief-tendances" aria-label="Brief des tendances" className="space-y-3">
+          {snap.summary ? (
+            <details open className="rounded-xl border border-line bg-surface p-5">
+              <summary className="cursor-pointer text-lg font-semibold">Le brief des tendances</summary>
+              <div className="mt-3">
+                <Markdown>{snap.summary}</Markdown>
+              </div>
+              <form action={summarizeDashboard} className="mt-3">
+                <input type="hidden" name="zone" value={view.zone} />
+                <input type="hidden" name="theme" value={theme} />
+                <SubmitButton label="Réécrire" pending="Claude réécrit…" className="text-sm text-link hover:underline disabled:opacity-60" />
+              </form>
+            </details>
+          ) : (
+            <form action={summarizeDashboard} className="flex flex-wrap items-center gap-3">
+              <input type="hidden" name="zone" value={view.zone} />
+              <input type="hidden" name="theme" value={theme} />
+              <SubmitButton label="Résumer ce relevé" pending="Claude rédige le brief…" className={quietBtn} />
+              <span className="text-sm text-muted">Un brief de deux minutes : ce qui monte, ce qui est nouveau, ce qui retombe.</span>
+            </form>
+          )}
+          {summaryFailed && <p className="text-sm text-warn">Le résumé n&apos;a pas pu être rédigé (Claude indisponible ?). Réessaie dans un instant.</p>}
+        </section>
       )}
 
       {snap && view.topics.length === 0 && <p className="text-muted">Aucun sujet pour ce thème dans le dernier relevé.</p>}

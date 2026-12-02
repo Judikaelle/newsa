@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cancelRun, deleteRun, rerun } from "@/app/actions";
+import { cancelRun, deleteRun, rerun, startResearch } from "@/app/actions";
 import { EvidenceRail } from "@/components/evidence";
 import { Markdown } from "@/components/markdown";
 import { RunProgress } from "@/components/run-progress";
@@ -10,7 +10,7 @@ import { PrintButton } from "@/components/print-button";
 import { ReadingTools } from "@/components/reading-tools";
 import { cookies } from "next/headers";
 import { parseScale, SCALE_COOKIE } from "@/lib/prefs";
-import { readingMinutes, tableOfContents } from "@/lib/reading";
+import { readingMinutes, splitFollowups, tableOfContents } from "@/lib/reading";
 import { config } from "@/lib/config";
 import { questionsRepo } from "@/lib/questions";
 import { researchProgress } from "@/lib/progress";
@@ -134,6 +134,30 @@ export default async function RunPage({ params }: Props) {
   );
 }
 
+function Followups({ queries }: { queries: string[] }) {
+  if (!queries.length) return null;
+  return (
+    <section aria-labelledby="plus-loin" className="max-w-[68ch] space-y-3 print:hidden">
+      <h2 id="plus-loin" className="text-lg font-semibold">
+        Pour aller plus loin
+      </h2>
+      <ul className="flex flex-wrap gap-2">
+        {queries.map((q) => (
+          <li key={q}>
+            <form action={startResearch}>
+              <input type="hidden" name="topic" value={q} />
+              <input type="hidden" name="depth" value="default" />
+              <button className="rounded-full px-3 py-1 text-sm ring-1 ring-line hover:ring-ink" title="Lancer cette recherche">
+                {q} →
+              </button>
+            </form>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 async function ReadingBar({ run, md }: { run: Run; md: string }) {
   const toc = tableOfContents(md);
   const scale = parseScale((await cookies()).get(SCALE_COOKIE)?.value);
@@ -166,8 +190,9 @@ function ResearchBody({ run, reportJson }: { run: Run; reportJson: string }) {
             <span className="font-semibold">Brief brut affiché.</span> {run.error}
           </p>
         )}
-        {run.briefMd && <ReadingBar run={run} md={run.briefMd} />}
-        {run.briefMd && <Markdown>{run.briefMd}</Markdown>}
+        {run.briefMd && <ReadingBar run={run} md={splitFollowups(run.briefMd).body} />}
+        {run.briefMd && <Markdown>{splitFollowups(run.briefMd).body}</Markdown>}
+        {run.briefMd && <Followups queries={splitFollowups(run.briefMd).queries} />}
         <Actions run={run} />
         <div className="print:hidden"><BriefQuestions runId={run.id} questions={questionsRepo().list(run.id)} enabled={config().synthProvider === "claude-code"} /></div>
       </div>

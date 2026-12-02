@@ -1,8 +1,12 @@
 import { engagementParts, formatDate, sourceLabel, truncate } from "../format";
 import type { ParsedResearch, ResearchReport } from "../engine/schema";
 import { FAILURE_STATES, reportsOf } from "../engine/schema";
+import { lookupReliability, reliabilityText } from "../reliability";
 
 export const MAX_EVIDENCE_PER_REPORT = 40;
+
+/** Dernière section des briefs : recherches proposées, affichées en boutons. */
+export const FOLLOWUPS_HEADING = "Pour aller plus loin";
 
 export const SYSTEM_PROMPT = [
   "Tu es le rédacteur en chef de Newsa, une app de veille personnelle.",
@@ -13,8 +17,14 @@ export const SYSTEM_PROMPT = [
   "- N'affirme rien qui ne soit pas appuyé par une preuve. Cite avec des liens Markdown vers l'URL de la preuve, ex. ([Reddit](https://…)).",
   "- Distingue ce qui est largement repris (plusieurs sources, fort engagement) de ce qui est anecdotique.",
   "- Si une source a échoué (rate-limited, auth-failed…), ne conclus pas qu'elle n'en parlait pas.",
+  "- Les preuves marquées « registre » viennent de rédactions reconnues (registre de presse Vera) : donne-leur plus de poids et signale quand une affirmation importante ne repose que sur des sources hors registre ou anonymes. L'absence du registre n'est pas une preuve de non-fiabilité.",
   "- Pas de préambule ni de conclusion polie : commence directement par le titre.",
 ].join("\n");
+
+function registryNote(url: string): string {
+  const e = lookupReliability(url);
+  return e ? `registre : ${reliabilityText(e)}` : "";
+}
 
 export function evidenceBlock(report: ResearchReport): string {
   const lines: string[] = [];
@@ -33,6 +43,7 @@ export function evidenceBlock(report: ResearchReport): string {
       engagementParts(r.engagement).join(", "),
       r.cluster !== undefined ? `groupe C${r.cluster}` : "",
       `pertinence ${r.relevance_score.toFixed(2)}`,
+      registryNote(r.url),
     ].filter(Boolean);
     lines.push(`[${i + 1}] ${truncate(r.title, 200)}`);
     lines.push(`    ${meta.join(" · ")}`);
@@ -88,6 +99,7 @@ export function buildSynthesisPrompt(input: PromptInput): string {
   }
   if (previousBrief) sections.push("## Nouveau depuis le dernier brief — ce qui a changé, ou « Rien de notable ».");
   sections.push("## À surveiller — 2 ou 3 signaux faibles ou questions ouvertes.");
+  sections.push(`## ${FOLLOWUPS_HEADING} — exactement 3 puces, chacune une recherche courte (2 à 6 mots, sans lien ni commentaire) qui approfondirait le sujet.`);
 
   parts.push(
     `Écris le brief en ${language}, en Markdown, avec exactement cette structure :`,

@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { Intensity, MomentumBadge, SignalPills } from "@/components/dashboard";
+import { Intensity, MomentumBadge, NewForYou, SignalPills } from "@/components/dashboard";
 import { ResearchForm } from "@/components/research-form";
 import { RunList } from "@/components/run-list";
 import { StatusTag } from "@/components/ui";
-import { dashboardView, type DashboardView } from "@/lib/dashboard/view";
+import { cookies } from "next/headers";
+import { dashboardView, seenCookie, type DashboardView } from "@/lib/dashboard/view";
+import { MarkSeen } from "@/components/mark-seen";
 import { relativeTime } from "@/lib/format";
 import { isCancelled } from "@/lib/cancel";
 import { runsRepo, watchesRepo } from "@/lib/repo";
@@ -54,6 +56,7 @@ function TrendsTeaser({ view, zones }: { view: DashboardView; zones: Record<stri
                       {t.name}
                     </Link>
                     <MomentumBadge m={t.momentum} />
+                    {t.newForYou && <NewForYou />}
                     <Intensity score={t.score} />
                   </div>
                   <SignalPills t={t} max={3} />
@@ -61,8 +64,14 @@ function TrendsTeaser({ view, zones }: { view: DashboardView; zones: Record<stri
               </li>
             ))}
           </ol>
+          <MarkSeen cookie={seenCookie(view.zone)} snapshotId={view.snapshot.id} />
           <p className="text-sm text-muted">
             Relevé {relativeTime(view.snapshot.finishedAt ?? view.snapshot.createdAt)} ·{" "}
+            {view.newForYouCount > 0 && (
+              <span className="font-medium text-link">
+                {view.newForYouCount} nouveau{view.newForYouCount > 1 ? "x" : ""} pour toi ·{" "}
+              </span>
+            )}
             <Link href={`/tendances?zone=${view.zone}`} className="text-link hover:underline">
               Tout le tableau ({view.topics.length} sujets)
             </Link>
@@ -85,7 +94,8 @@ export default async function Home({ searchParams }: Props) {
     /* configuration illisible : signalée sur la page Tendances */
   }
   const zone = params.zone && params.zone in zones ? params.zone : (Object.keys(zones)[0] ?? null);
-  const view = zone ? dashboardView(zone, "tout") : null;
+  const jar = await cookies();
+  const view = zone ? dashboardView(zone, "tout", jar.get(seenCookie(zone))?.value ?? null) : null;
 
   return (
     <div className="space-y-14">

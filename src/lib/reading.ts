@@ -26,3 +26,25 @@ export function readingMinutes(md: string): number {
   const words = md.replace(/\]\([^)]*\)/g, "]").split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.round(words / 230));
 }
+
+const FOLLOWUPS = /^##\s+Pour aller plus loin\b.*$/im;
+
+/**
+ * Sépare la section « Pour aller plus loin » du brief : le texte sans elle, et ses
+ * recherches proposées (3 au plus, nettoyées). Pure, testée.
+ */
+export function splitFollowups(md: string): { body: string; queries: string[] } {
+  const m = FOLLOWUPS.exec(md);
+  if (!m) return { body: md, queries: [] };
+  const after = md.slice(m.index + m[0].length);
+  const end = after.search(/^#{1,2}\s/m);
+  const section = end < 0 ? after : after.slice(0, end);
+  const queries = section
+    .split("\n")
+    .map((l) => l.match(/^\s*[-*\d.)]+\s+(.+)$/)?.[1] ?? "")
+    .map((q) => q.replace(/[*_`"«»]/g, "").replace(/\s+/g, " ").trim())
+    .filter((q) => q.length >= 2 && q.length <= 80)
+    .slice(0, 3);
+  const body = (md.slice(0, m.index) + (end < 0 ? "" : after.slice(end))).trimEnd();
+  return { body, queries };
+}

@@ -140,3 +140,25 @@ export async function deleteQuestion(form: FormData): Promise<void> {
   revalidatePath(`/runs/${run}`);
   redirect(`/runs/${run}#questions`);
 }
+
+export async function summarizeDashboard(form: FormData): Promise<void> {
+  const zone = Key.parse(form.get("zone"));
+  const theme = Key.catch("tout").parse(form.get("theme"));
+  const { dashboardView } = await import("@/lib/dashboard/view");
+  const { dashboardStore } = await import("@/lib/dashboard/scheduler");
+  const { summarizeSnapshot } = await import("@/lib/dashboard/summary");
+  const { loadTrendsConfig } = await import("@/lib/trends/config");
+  const { config } = await import("@/lib/config");
+  const view = dashboardView(zone, "tout");
+  let failed = false;
+  if (view.snapshot) {
+    try {
+      const zoneLabel = loadTrendsConfig().zones[zone] ?? zone;
+      await summarizeSnapshot({ store: dashboardStore(), snapshotId: view.snapshot.id, zoneLabel, topics: view.topics, language: config().briefLanguage });
+    } catch {
+      failed = true;
+    }
+  }
+  revalidatePath("/tendances");
+  redirect(`/tendances?zone=${zone}&theme=${theme}${failed ? "&resume=echec" : ""}#brief-tendances`);
+}

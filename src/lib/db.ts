@@ -76,6 +76,8 @@ const MIGRATIONS: readonly string[] = [
      created_at TEXT NOT NULL
    );
    CREATE INDEX brief_questions_run ON brief_questions(run_id, created_at);`,
+  // 4 — brief rédigé d'un relevé de tendances (bouton « Résumer »).
+  `ALTER TABLE trend_snapshots ADD COLUMN summary TEXT;`,
 ];
 
 /** Exécute `fn` dans une transaction (BEGIN IMMEDIATE … COMMIT / ROLLBACK). */

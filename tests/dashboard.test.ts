@@ -201,3 +201,41 @@ describe("libellés du tableau", async () => {
     expect([10, 45, 80, 120, 220].map(intensity)).toEqual([1, 2, 3, 4, 5]);
   });
 });
+
+describe("nouveau pour toi", async () => {
+  const { createDashboardStore } = await import("@/lib/dashboard/store");
+  it("compare au dernier relevé vu, rien au premier passage", () => {
+    const store = createDashboardStore(openDatabase(":memory:"));
+    const topic = (key: string) => ({ key, name: key, summary: "", theme: null, score: 50, evidence: [] });
+    const a = store.create("france", new Date("2026-12-01T08:00:00Z"));
+    store.finish(a.id, [topic("k1"), topic("k2")], [], "claude");
+    const b = store.create("france", new Date("2026-12-01T12:00:00Z"));
+    store.finish(b.id, [topic("k1"), topic("k3")], [], "claude");
+    const seenKeys = new Set(store.topicsOf(a.id).map((t) => t.key));
+    expect(store.topicsOf(b.id).filter((t) => !seenKeys.has(t.key)).map((t) => t.key)).toEqual(["k3"]);
+  });
+});
+
+describe("brief des tendances", async () => {
+  const { buildSummaryPrompt } = await import("@/lib/dashboard/summary");
+  it("tendances, dynamique, liens et sujets qui retombent", () => {
+    const p = buildSummaryPrompt({
+      zoneLabel: "France",
+      at: "2 décembre, 09:00",
+      topics: [
+        {
+          name: "Sarkozy condamné",
+          summary: "Cinq ans.",
+          momentum: "hausse",
+          evidence: [{ signal: "presse", title: "t", url: null, detail: "5 rédactions", magnitude: 5, links: [{ title: "Article", url: "https://www.lemonde.fr/a", source: "Le Monde" }] }],
+        },
+      ],
+      dropped: [{ name: "Tempête Ciarán" }],
+      language: "français",
+    });
+    expect(p).toContain("1. Sarkozy condamné — En hausse");
+    expect(p).toContain("Lien : Article — Le Monde (registre) — https://www.lemonde.fr/a");
+    expect(p).toContain("absents de celui-ci : Tempête Ciarán");
+    expect(p).toContain("## Ce qui retombe");
+  });
+});

@@ -6,6 +6,7 @@ import type { PressReport } from "@/lib/presse/report";
 import type { Signal, TrendsReport } from "@/lib/trends/report";
 import { copiesText } from "@/lib/dashboard/snapshot";
 import { quietBtn, SignalBar } from "./ui";
+import { ReliabilityBadge } from "./reliability-badge";
 
 function BriefButton({ topic, days }: { topic: string; days?: number }) {
   return (
@@ -79,6 +80,7 @@ function PressSection({ signal }: { signal: Signal<PressReport> }) {
                           <span className="block text-xs text-muted">
                             {a.source}
                             {a.published ? `, ${relativeTime(a.published)}` : ""}
+                            <ReliabilityBadge url={a.url} />
                           </span>
                         </li>
                       ))}

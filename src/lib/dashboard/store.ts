@@ -22,6 +22,7 @@ export interface Snapshot {
   readonly signals: SignalStatus[];
   readonly error: string | null;
   readonly log: string;
+  readonly summary: string | null;
 }
 
 export interface StoredTopic extends DashboardTopic {
@@ -39,6 +40,7 @@ interface SnapshotRow {
   signals: string;
   error: string | null;
   log: string;
+  summary: string | null;
 }
 
 interface TopicRow {
@@ -62,6 +64,7 @@ const toSnapshot = (r: SnapshotRow): Snapshot => ({
   signals: JSON.parse(r.signals) as SignalStatus[],
   error: r.error,
   log: r.log,
+  summary: r.summary ?? null,
 });
 
 const toTopic = (r: TopicRow): StoredTopic => ({
@@ -107,6 +110,10 @@ export function createDashboardStore(db: DB) {
           id,
         );
       });
+    },
+
+    setSummary(id: string, summary: string): void {
+      db.prepare(`UPDATE trend_snapshots SET summary = ? WHERE id = ?`).run(summary, id);
     },
 
     fail(id: string, error: string, now: Date = new Date()): void {

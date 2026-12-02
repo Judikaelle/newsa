@@ -1,0 +1,2126 @@
+{
+  "_source": "Registre de presse de Hyphe (SOURCES-PRESSE.MD), issu du registre public de Vera. Ne dit pas qu'une source a raison ; l'absence n'est pas une preuve de non-fiabilité.",
+  "_importe_le": "2026-12-02",
+  "domaines": {
+    "africacheck.org": {
+      "nom": "Africa Check",
+      "pays": "Africa",
+      "famille": "fact-checking"
+    },
+    "altnews.in": {
+      "nom": "Alt News",
+      "pays": "Africa",
+      "famille": "fact-checking"
+    },
+    "disinfo.africa": {
+      "nom": "DisinfoAfrica",
+      "pays": "Africa",
+      "famille": "fact-checking"
+    },
+    "naturenews.africa": {
+      "nom": "NatureNews Africa - Fact-check",
+      "pays": "Africa",
+      "famille": "fact-checking"
+    },
+    "studiosifaka.org": {
+      "nom": "Studio Sifaka - I-Verify",
+      "pays": "Africa",
+      "famille": "fact-checking"
+    },
+    "congocheck.net": {
+      "nom": "CongoCheck",
+      "pays": "Afrique centrrale",
+      "famille": "fact-checking"
+    },
+    "civilnet.am": {
+      "nom": "CivilNet",
+      "pays": "Armenia",
+      "famille": "fact-checking"
+    },
+    "aap.com.au": {
+      "nom": "aap factcheck",
+      "pays": "Australie",
+      "famille": "fact-checking"
+    },
+    "mimikama.org": {
+      "nom": "Mimikama",
+      "pays": "Austria",
+      "famille": "fact-checking"
+    },
+    "fact-watch.org": {
+      "nom": "Fact Watch",
+      "pays": "Bangladesh",
+      "famille": "fact-checking"
+    },
+    "rumorscanner.com": {
+      "nom": "Rumor Scanner",
+      "pays": "Bangladesh",
+      "famille": "fact-checking"
+    },
+    "raskrinkavanje.ba": {
+      "nom": "Raskrinkavanje",
+      "pays": "Bosnie",
+      "famille": "fact-checking"
+    },
+    "agencialupa.org": {
+      "nom": "Agência Lupa",
+      "pays": "Brazil",
+      "famille": "fact-checking"
+    },
+    "apublica.org": {
+      "nom": "Agência Pública",
+      "pays": "Brazil",
+      "famille": "fact-checking"
+    },
+    "estadao.com.br": {
+      "nom": "Estadão Verifica",
+      "pays": "Brazil",
+      "famille": "fact-checking"
+    },
+    "badona.info": {
+      "nom": "Badona",
+      "pays": "Bénin",
+      "famille": "fact-checking"
+    },
+    "lanation.bj": {
+      "nom": "La Nation - Fact-checking",
+      "pays": "Bénin",
+      "famille": "fact-checking"
+    },
+    "237check.org": {
+      "nom": "237Check",
+      "pays": "Cameroun",
+      "famille": "fact-checking"
+    },
+    "data-check.org": {
+      "nom": "DataCheckOrg",
+      "pays": "Cameroun",
+      "famille": "fact-checking"
+    },
+    "ici.radio-canada.ca": {
+      "nom": "Décrypteurs Radio-Canada",
+      "pays": "Canada",
+      "famille": "fact-checking"
+    },
+    "sciencepresse.qc.ca": {
+      "nom": "SciencePresse-détecteur rumeurs",
+      "pays": "Canada",
+      "famille": "fact-checking"
+    },
+    "demagog.cz": {
+      "nom": "Demagog.cz",
+      "pays": "Czech Republic",
+      "famille": "fact-checking"
+    },
+    "abidjanfactcheck.org": {
+      "nom": "Abidjan Fact Check",
+      "pays": "Côte d'Ivoire",
+      "famille": "fact-checking"
+    },
+    "eburnietoday.com": {
+      "nom": "Eburnie Today",
+      "pays": "Côte d'Ivoire",
+      "famille": "fact-checking"
+    },
+    "ivoirecheck.com": {
+      "nom": "Ivoirecheck",
+      "pays": "Côte d'Ivoire",
+      "famille": "fact-checking"
+    },
+    "checkfirst.network": {
+      "nom": "CheckFirst",
+      "pays": "EU",
+      "famille": "fact-checking"
+    },
+    "edmo.eu": {
+      "nom": "EDMO (European Digital Media Observatory)",
+      "pays": "EU",
+      "famille": "fact-checking"
+    },
+    "euvsdisinfo.eu": {
+      "nom": "EUVSDESINFO",
+      "pays": "EU",
+      "famille": "fact-checking"
+    },
+    "20minutes.fr": {
+      "nom": "20 Minutes - Fake Off",
+      "pays": "France",
+      "famille": "fact-checking"
+    },
+    "cestvraica.com": {
+      "nom": "C'est vrai ça",
+      "pays": "France",
+      "famille": "fact-checking"
+    },
+    "conspiracywatch.info": {
+      "nom": "Conspiracy Watch",
+      "pays": "France",
+      "famille": "fact-checking"
+    },
+    "defacto-observatoire.fr": {
+      "nom": "DeFacto Fact-checks",
+      "pays": "France",
+      "famille": "fact-checking"
+    },
+    "desinfoxmigrations.fr": {
+      "nom": "Désinfox-Migrations",
+      "pays": "France",
+      "famille": "fact-checking"
+    },
+    "france24.com": {
+      "nom": "France 24 - Truth or Fake",
+      "pays": "France",
+      "famille": "fact-checking"
+    },
+    "francetvinfo.fr": {
+      "nom": "France Info - Vrai ou Fake",
+      "pays": "France",
+      "famille": "fact-checking"
+    },
+    "intox-detox.fr": {
+      "nom": "Intox-detox AxaPrevention",
+      "pays": "France",
+      "famille": "fact-checking"
+    },
+    "lanouvellerepublique.fr": {
+      "nom": "La Nouvelle République - Désinfox",
+      "pays": "France",
+      "famille": "fact-checking"
+    },
+    "lefigaro.fr": {
+      "nom": "Le Figaro - La Vérification",
+      "pays": "France",
+      "famille": "fact-checking"
+    },
+    "lemonde.fr": {
+      "nom": "Le Monde - Les Décodeurs",
+      "pays": "France",
+      "famille": "fact-checking"
+    },
+    "lessurligneurs.eu": {
+      "nom": "Les Surligneurs",
+      "pays": "France",
+      "famille": "fact-checking"
+    },
+    "liberation.fr": {
+      "nom": "Libération - CheckNews",
+      "pays": "France",
+      "famille": "fact-checking"
+    },
+    "pharmacomedicale.org": {
+      "nom": "Pharmacomedicale.org",
+      "pays": "France",
+      "famille": "fact-checking"
+    },
+    "presse.inserm.fr": {
+      "nom": "Inserm : Canal Detox",
+      "pays": "France",
+      "famille": "fact-checking"
+    },
+    "sfpt-fr.org": {
+      "nom": "SFPT (Pharmacologie et Thérapeutique)",
+      "pays": "France",
+      "famille": "fact-checking"
+    },
+    "tf1info.fr": {
+      "nom": "TF1 - Les Vérificateurs",
+      "pays": "France",
+      "famille": "fact-checking"
+    },
+    "factcheck.afp.com": {
+      "nom": "AFP Fact Check",
+      "pays": "France / International",
+      "famille": "fact-checking"
+    },
+    "factuel.afp.com": {
+      "nom": "AFP Factuel",
+      "pays": "France / International",
+      "famille": "fact-checking"
+    },
+    "science.feedback.org": {
+      "nom": "Science Feedback",
+      "pays": "France / International",
+      "famille": "fact-checking"
+    },
+    "factoscope.fr": {
+      "nom": "Factoscope",
+      "pays": "Francophonie",
+      "famille": "fact-checking"
+    },
+    "mythdetector.com": {
+      "nom": "Myth Detector",
+      "pays": "Georgia",
+      "famille": "fact-checking"
+    },
+    "br.de": {
+      "nom": "FaktenFuchs",
+      "pays": "Germany",
+      "famille": "fact-checking"
+    },
+    "dpa-factchecking.com": {
+      "nom": "Factchecking Deutsche Presse-Agentur",
+      "pays": "Germany",
+      "famille": "fact-checking"
+    },
+    "dfrlab.org": {
+      "nom": "Lab DFR",
+      "pays": "Global",
+      "famille": "fact-checking"
+    },
+    "boomlive.in": {
+      "nom": "BOOM",
+      "pays": "India",
+      "famille": "fact-checking"
+    },
+    "dubawa.org": {
+      "nom": "Dubawa",
+      "pays": "India",
+      "famille": "fact-checking"
+    },
+    "factly.in": {
+      "nom": "Factly",
+      "pays": "India",
+      "famille": "fact-checking"
+    },
+    "climatefeedback.org": {
+      "nom": "Climate Feedback",
+      "pays": "International",
+      "famille": "fact-checking"
+    },
+    "healthfeedback.org": {
+      "nom": "Health Feedback",
+      "pays": "International",
+      "famille": "fact-checking"
+    },
+    "infodemiology.com": {
+      "nom": "Infodemiology",
+      "pays": "International",
+      "famille": "fact-checking"
+    },
+    "reuters.com": {
+      "nom": "Reuters-FactCheck",
+      "pays": "International",
+      "famille": "fact-checking"
+    },
+    "un.org": {
+      "nom": "Nations Unies - Faits concernant le climat et l'énergie",
+      "pays": "International",
+      "famille": "fact-checking"
+    },
+    "who.int": {
+      "nom": "OMS / WHO",
+      "pays": "International",
+      "famille": "fact-checking"
+    },
+    "pagellapolitica.it": {
+      "nom": "Pagella Politica",
+      "pays": "Italy",
+      "famille": "fact-checking"
+    },
+    "factcheck.kz": {
+      "nom": "FactCheck.kz",
+      "pays": "Kazakhstan",
+      "famille": "fact-checking"
+    },
+    "pigafirimbi.africauncensored.online": {
+      "nom": "Piga Firimbi",
+      "pays": "Kenya",
+      "famille": "fact-checking"
+    },
+    "benbere.org": {
+      "nom": "Benbereverif",
+      "pays": "Mali",
+      "famille": "fact-checking"
+    },
+    "fatabyyano.net": {
+      "nom": "Fatabyyano",
+      "pays": "monde arabe",
+      "famille": "fact-checking"
+    },
+    "misbar.com": {
+      "nom": "Misbar",
+      "pays": "Monde arabe",
+      "famille": "fact-checking"
+    },
+    "factcheck.thecable.ng": {
+      "nom": "CableCheck",
+      "pays": "Nigeria",
+      "famille": "fact-checking"
+    },
+    "factcheckafrica.net": {
+      "nom": "FactCheck Africa",
+      "pays": "Nigeria",
+      "famille": "fact-checking"
+    },
+    "premiumtimesng.com": {
+      "nom": "Premium Times Nigeria",
+      "pays": "Nigeria",
+      "famille": "fact-checking"
+    },
+    "factcheckni.org": {
+      "nom": "FactCheckNI",
+      "pays": "Northern Ireland",
+      "famille": "fact-checking"
+    },
+    "verafiles.org": {
+      "nom": "Verafiles",
+      "pays": "Philippines",
+      "famille": "fact-checking"
+    },
+    "ovd.info": {
+      "nom": "OVD-Info",
+      "pays": "Russia",
+      "famille": "fact-checking"
+    },
+    "centrafriquecheck.org": {
+      "nom": "Centrafrique Check",
+      "pays": "République Centre-africaine",
+      "famille": "fact-checking"
+    },
+    "balobakicheck.com": {
+      "nom": "Balobaki Check",
+      "pays": "République Démocratique du Congo",
+      "famille": "fact-checking"
+    },
+    "elezafact.cd": {
+      "nom": "Eleza Fact",
+      "pays": "République démocratique du Congo",
+      "famille": "fact-checking"
+    },
+    "lokutamabe.com": {
+      "nom": "LokutaMabe",
+      "pays": "République démocratique du Congo",
+      "famille": "fact-checking"
+    },
+    "beamreports.com": {
+      "nom": "Beam Reports",
+      "pays": "Soudan",
+      "famille": "fact-checking"
+    },
+    "maldita.es": {
+      "nom": "Maldita.es",
+      "pays": "Spain",
+      "famille": "fact-checking"
+    },
+    "verificat.cat": {
+      "nom": "Verificat",
+      "pays": "Spain",
+      "famille": "fact-checking"
+    },
+    "en.tfc-taiwan.org.tw": {
+      "nom": "Taiwan FactCheck Center",
+      "pays": "Taiwan",
+      "famille": "fact-checking"
+    },
+    "mygopen.com": {
+      "nom": "MyGoPen",
+      "pays": "Taiwan",
+      "famille": "fact-checking"
+    },
+    "tfc-taiwan.org.tw": {
+      "nom": "Taiwan FactCheck Center",
+      "pays": "Taiwan",
+      "famille": "fact-checking"
+    },
+    "togocheck.com": {
+      "nom": "TogoCheck",
+      "pays": "Togo",
+      "famille": "fact-checking"
+    },
+    "tsmliberia.com": {
+      "nom": "The Stage Media",
+      "pays": "Turkey",
+      "famille": "fact-checking"
+    },
+    "bbc.com": {
+      "nom": "BBC Verify",
+      "pays": "UK",
+      "famille": "fact-checking"
+    },
+    "fullfact.org": {
+      "nom": "Full Fact",
+      "pays": "UK",
+      "famille": "fact-checking"
+    },
+    "aap.org": {
+      "nom": "American Academy of Pediatrics (AAP)",
+      "pays": "US",
+      "famille": "fact-checking"
+    },
+    "allsides.com": {
+      "nom": "AllSides",
+      "pays": "US",
+      "famille": "fact-checking"
+    },
+    "apnews.com": {
+      "nom": "Associated Press Fact Check",
+      "pays": "US",
+      "famille": "fact-checking"
+    },
+    "factcheck.org": {
+      "nom": "http://factcheck.org/",
+      "pays": "US",
+      "famille": "fact-checking"
+    },
+    "leadstories.com": {
+      "nom": "Lead stories",
+      "pays": "US",
+      "famille": "fact-checking"
+    },
+    "mediamatters.org": {
+      "nom": "Media Matters",
+      "pays": "US",
+      "famille": "fact-checking"
+    },
+    "politifact.com": {
+      "nom": "PolitiFact",
+      "pays": "US",
+      "famille": "fact-checking"
+    },
+    "poynter.org": {
+      "nom": "Poynter 50",
+      "pays": "US",
+      "famille": "fact-checking"
+    },
+    "snopes.com": {
+      "nom": "Snopes",
+      "pays": "US",
+      "famille": "fact-checking"
+    },
+    "washingtonpost.com": {
+      "nom": "The Washington Post Fact Checker",
+      "pays": "US",
+      "famille": "fact-checking"
+    },
+    "pesacheck.org": {
+      "nom": "PesaCheck",
+      "pays": "West Africa",
+      "famille": "fact-checking"
+    },
+    "tamamedia.fr": {
+      "nom": "Les Vérificateurs de Tama Média",
+      "pays": "West Africa",
+      "famille": "fact-checking"
+    },
+    "ec.europa.eu": {
+      "nom": "Eurostat",
+      "pays": "EU",
+      "famille": "expert"
+    },
+    "medi-sphere.be": {
+      "nom": "MediSphere",
+      "pays": "EU",
+      "famille": "expert"
+    },
+    "anses.fr": {
+      "nom": "ANSES- Agence nationale de sécurité sanitaire de l’alimentation, de l’environnement et du travail",
+      "pays": "France",
+      "famille": "expert"
+    },
+    "ansm.sante.fr": {
+      "nom": "ANSM-Agence nationale de sécurité du médicament et des produits de santé",
+      "pays": "France",
+      "famille": "expert"
+    },
+    "assurance-maladie.ameli.fr": {
+      "nom": "Assurance-Maladie",
+      "pays": "France",
+      "famille": "expert"
+    },
+    "citizen4science.org": {
+      "nom": "Citizen4Science",
+      "pays": "France",
+      "famille": "expert"
+    },
+    "clepsy.fr": {
+      "nom": "CléPsy",
+      "pays": "France",
+      "famille": "expert"
+    },
+    "drees.solidarites-sante.gouv.fr": {
+      "nom": "Drees-statistique publique santé et solidarités",
+      "pays": "France",
+      "famille": "expert"
+    },
+    "guichetdusavoir.org": {
+      "nom": "Guichet du savoir",
+      "pays": "France",
+      "famille": "expert"
+    },
+    "has-sante.fr": {
+      "nom": "Haute Autorité de Santé",
+      "pays": "France",
+      "famille": "expert"
+    },
+    "inegalites.fr": {
+      "nom": "Observatoire des inégalités",
+      "pays": "France",
+      "famille": "expert"
+    },
+    "inrae.fr": {
+      "nom": "INRAE",
+      "pays": "France",
+      "famille": "expert"
+    },
+    "insee.fr": {
+      "nom": "INSEE",
+      "pays": "France",
+      "famille": "expert"
+    },
+    "inserm.fr": {
+      "nom": "Magazine de l’Inserm",
+      "pays": "France",
+      "famille": "expert"
+    },
+    "interstices.info": {
+      "nom": "Interstices.info",
+      "pays": "France",
+      "famille": "expert"
+    },
+    "larevuedesmedias.ina.fr": {
+      "nom": "La Revue des médias (INA)",
+      "pays": "France",
+      "famille": "expert"
+    },
+    "leblob.fr": {
+      "nom": "Le Blob (Universcience)",
+      "pays": "France",
+      "famille": "expert"
+    },
+    "lejournal.cnrs.fr": {
+      "nom": "CNRS Le Journal",
+      "pays": "France",
+      "famille": "expert"
+    },
+    "medecinesciences.org": {
+      "nom": "Médecine/sciences",
+      "pays": "France",
+      "famille": "expert"
+    },
+    "mnhn.fr": {
+      "nom": "Muséum national d'Histoire naturelle",
+      "pays": "France",
+      "famille": "expert"
+    },
+    "news.cnrs.fr": {
+      "nom": "CNRS News (édition anglaise)",
+      "pays": "France",
+      "famille": "expert"
+    },
+    "sante.fr": {
+      "nom": "santé.fr",
+      "pays": "France",
+      "famille": "expert"
+    },
+    "santepubliquefrance.fr": {
+      "nom": "Santé publique France",
+      "pays": "France",
+      "famille": "expert"
+    },
+    "statistiques.developpement-durable.gouv.fr": {
+      "nom": "SDES-statistique publique environnement-energie-transports-logement",
+      "pays": "France",
+      "famille": "expert"
+    },
+    "tdah-france.fr": {
+      "nom": "TDAH France",
+      "pays": "France",
+      "famille": "expert"
+    },
+    "corpwatchers.eu": {
+      "nom": "European Network of Corporate Observatories (ENCO)",
+      "pays": "International",
+      "famille": "expert"
+    },
+    "hdr.undp.org": {
+      "nom": "PNUD - Rapport sur le développement humain (HDR)",
+      "pays": "International",
+      "famille": "expert"
+    },
+    "ipbes.net": {
+      "nom": "IPBES-Plateforme intergouvernementale scientifique et politique sur la biodiversité et les services écosystémiques",
+      "pays": "International",
+      "famille": "expert"
+    },
+    "kyoto-u.ac.jp": {
+      "nom": "Université de Kyoto (research news)",
+      "pays": "International",
+      "famille": "expert"
+    },
+    "ourworldindata.org": {
+      "nom": "Our World in data OWID",
+      "pays": "International",
+      "famille": "expert"
+    },
+    "pubmed.ncbi.nlm.nih.gov": {
+      "nom": "PubMed (NIH)",
+      "pays": "International",
+      "famille": "expert"
+    },
+    "theconversation.com": {
+      "nom": "The Conversation",
+      "pays": "International",
+      "famille": "expert"
+    },
+    "undp.org": {
+      "nom": "PNUD-UNDP",
+      "pays": "International",
+      "famille": "expert"
+    },
+    "vaccineconfidence.org": {
+      "nom": "Vaccine Confidence Project",
+      "pays": "International",
+      "famille": "expert"
+    },
+    "auschwitz.org": {
+      "nom": "Stop Denial (Mémorial d'Auschwitz)",
+      "pays": "Pologne",
+      "famille": "expert"
+    },
+    "info-res.org": {
+      "nom": "Centre for Information Resilience (CIR)",
+      "pays": "UK-international",
+      "famille": "expert"
+    },
+    "nature.com": {
+      "nom": "Nature",
+      "pays": "UK-international",
+      "famille": "expert"
+    },
+    "reutersinstitute.politics.ox.ac.uk": {
+      "nom": "Reuters Institute (Oxford University)",
+      "pays": "UK-international",
+      "famille": "expert"
+    },
+    "cjr.org": {
+      "nom": "Columbia Journalism Review",
+      "pays": "US",
+      "famille": "expert"
+    },
+    "climate.us": {
+      "nom": "Climate.us",
+      "pays": "US",
+      "famille": "expert"
+    },
+    "heart.org": {
+      "nom": "American Heart Association",
+      "pays": "US",
+      "famille": "expert"
+    },
+    "publications.aap.org": {
+      "nom": "AAP Publications (AAP News)",
+      "pays": "US",
+      "famille": "expert"
+    },
+    "publichealth.jhu.edu": {
+      "nom": "Johns Hopkins School of Public Health",
+      "pays": "US",
+      "famille": "expert"
+    },
+    "smithsonianmag.com": {
+      "nom": "Smithsonian Magazine",
+      "pays": "US",
+      "famille": "expert"
+    },
+    "theunbiasedscipod.substack.com": {
+      "nom": "Unbiased Science",
+      "pays": "US",
+      "famille": "expert"
+    },
+    "usafacts.org": {
+      "nom": "USA Facts",
+      "pays": "US",
+      "famille": "expert"
+    },
+    "yourlocalepidemiologist.substack.com": {
+      "nom": "Your Local Epidemiologist",
+      "pays": "US",
+      "famille": "expert"
+    },
+    "msdmanuals.com": {
+      "nom": "Manuels MSD",
+      "pays": "US-international",
+      "famille": "expert"
+    },
+    "scholarpedia.org": {
+      "nom": "Scholarpedia",
+      "pays": "US-international",
+      "famille": "expert"
+    },
+    "science.org": {
+      "nom": "Science",
+      "pays": "US-international",
+      "famille": "expert"
+    },
+    "statpearls.com": {
+      "nom": "StatPearls",
+      "pays": "US-international",
+      "famille": "expert"
+    },
+    "africanews.com": {
+      "nom": "Africa News",
+      "pays": "Afrique",
+      "famille": "reference"
+    },
+    "agenceecofin.com": {
+      "nom": "Agence Ecofin",
+      "pays": "Afrique",
+      "famille": "reference"
+    },
+    "financialafrik.com": {
+      "nom": "Financial Afrik",
+      "pays": "Afrique",
+      "famille": "reference"
+    },
+    "hirondelle-tchad.org": {
+      "nom": "Studio Hirondelle Tchad",
+      "pays": "Afrique",
+      "famille": "reference"
+    },
+    "horizon-news.net": {
+      "nom": "Horizon News",
+      "pays": "Afrique",
+      "famille": "reference"
+    },
+    "jeuneafrique.com": {
+      "nom": "Jeune Afrique",
+      "pays": "Afrique",
+      "famille": "reference"
+    },
+    "radiondekeluka.org": {
+      "nom": "Radio Ndeke Luka",
+      "pays": "Afrique",
+      "famille": "reference"
+    },
+    "studiohirondellerdc.org": {
+      "nom": "Studio Hirondelle RDC",
+      "pays": "Afrique",
+      "famille": "reference"
+    },
+    "theeastafrican.co.ke": {
+      "nom": "The EastAfrican",
+      "pays": "Afrique de l’Est",
+      "famille": "reference"
+    },
+    "mg.co.za": {
+      "nom": "Mail & Guardian",
+      "pays": "Afrique du Sud",
+      "famille": "reference"
+    },
+    "faz.net": {
+      "nom": "Frankfurter Allgemeine Zeitung",
+      "pays": "Allemagne",
+      "famille": "reference"
+    },
+    "spiegel.de": {
+      "nom": "Der Spiegel",
+      "pays": "Allemagne",
+      "famille": "reference"
+    },
+    "sueddeutsche.de": {
+      "nom": "Süddeutsche Zeitung",
+      "pays": "Allemagne",
+      "famille": "reference"
+    },
+    "zeit.de": {
+      "nom": "Die Zeit",
+      "pays": "Allemagne",
+      "famille": "reference"
+    },
+    "derstandard.at": {
+      "nom": "Der Standard",
+      "pays": "Allemand",
+      "famille": "reference"
+    },
+    "antiguaobserver.com": {
+      "nom": "The Daily Observer",
+      "pays": "Anglais",
+      "famille": "reference"
+    },
+    "borneobulletin.com.bn": {
+      "nom": "Borneo Bulletin",
+      "pays": "Anglais",
+      "famille": "reference"
+    },
+    "arabnews.com": {
+      "nom": "Arab News",
+      "pays": "Arabie Saoudite",
+      "famille": "reference"
+    },
+    "aravot.am": {
+      "nom": "Aravot",
+      "pays": "Arménien",
+      "famille": "reference"
+    },
+    "azatutyun.am": {
+      "nom": "Azatutyun",
+      "pays": "Arménien",
+      "famille": "reference"
+    },
+    "evnreport.com": {
+      "nom": "EVN Report",
+      "pays": "Arménien",
+      "famille": "reference"
+    },
+    "factor.am": {
+      "nom": "Factor.am",
+      "pays": "Arménien",
+      "famille": "reference"
+    },
+    "hetq.am": {
+      "nom": "Hetq",
+      "pays": "Arménien",
+      "famille": "reference"
+    },
+    "abc.net.au": {
+      "nom": "ABC News Australia",
+      "pays": "Australie",
+      "famille": "reference"
+    },
+    "afr.com": {
+      "nom": "The Australian Financial Review",
+      "pays": "Australie",
+      "famille": "reference"
+    },
+    "canberratimes.com.au": {
+      "nom": "The Canberra Times",
+      "pays": "Australie",
+      "famille": "reference"
+    },
+    "heraldsun.com.au": {
+      "nom": "Herald Sun",
+      "pays": "Australie",
+      "famille": "reference"
+    },
+    "smh.com.au": {
+      "nom": "The Sydney Morning Herald",
+      "pays": "Australie",
+      "famille": "reference"
+    },
+    "theaustralian.com.au": {
+      "nom": "The Australian",
+      "pays": "Australie",
+      "famille": "reference"
+    },
+    "azadliq.org": {
+      "nom": "Azadliq",
+      "pays": "Azerbaïdjanais",
+      "famille": "reference"
+    },
+    "thenassauguardian.com": {
+      "nom": "The Nassau Guardian",
+      "pays": "Bahamas",
+      "famille": "reference"
+    },
+    "tribune242.com": {
+      "nom": "The Tribune",
+      "pays": "Bahamas",
+      "famille": "reference"
+    },
+    "thedailystar.net": {
+      "nom": "The Daily Star",
+      "pays": "Bangladesh",
+      "famille": "reference"
+    },
+    "nationnews.com": {
+      "nom": "Nation News",
+      "pays": "Barbade",
+      "famille": "reference"
+    },
+    "lalibre.be": {
+      "nom": "La Libre Belgique",
+      "pays": "Belgique",
+      "famille": "reference"
+    },
+    "lavenir.net": {
+      "nom": "L’Avenir",
+      "pays": "Belgique",
+      "famille": "reference"
+    },
+    "nieuwsblad.be": {
+      "nom": "Het Nieuwsblad",
+      "pays": "Belgique",
+      "famille": "reference"
+    },
+    "rtbf.be": {
+      "nom": "Faky-RTBF",
+      "pays": "Belgique",
+      "famille": "reference"
+    },
+    "lesoir.be": {
+      "nom": "Le Soir",
+      "pays": "Belgium",
+      "famille": "reference"
+    },
+    "banouto.bj": {
+      "nom": "Banouto.bj",
+      "pays": "Benin",
+      "famille": "reference"
+    },
+    "beninintelligent.bj": {
+      "nom": "Bénin Intelligent",
+      "pays": "Benin",
+      "famille": "reference"
+    },
+    "bipradio.com": {
+      "nom": "BipRadio",
+      "pays": "Benin",
+      "famille": "reference"
+    },
+    "leconomistebenin.bj": {
+      "nom": "L'Économiste du Bénin",
+      "pays": "Benin",
+      "famille": "reference"
+    },
+    "srtb.bj": {
+      "nom": "SRTB",
+      "pays": "Benin",
+      "famille": "reference"
+    },
+    "avaz.ba": {
+      "nom": "Dnevni Avaz",
+      "pays": "Bosnien",
+      "famille": "reference"
+    },
+    "cnnbrasil.com.br": {
+      "nom": "CNN Brasil",
+      "pays": "Brazil",
+      "famille": "reference"
+    },
+    "folha.uol.com.br": {
+      "nom": "Folha de S.Paulo",
+      "pays": "Brazil",
+      "famille": "reference"
+    },
+    "globo.com": {
+      "nom": "O Globo",
+      "pays": "Brazil",
+      "famille": "reference"
+    },
+    "intercept.com.br": {
+      "nom": "Intercept Brasil",
+      "pays": "Brazil",
+      "famille": "reference"
+    },
+    "nexojornal.com.br": {
+      "nom": "Nexo Jornal",
+      "pays": "Brazil",
+      "famille": "reference"
+    },
+    "valor.globo.com": {
+      "nom": "Valor Econômico",
+      "pays": "Brazil",
+      "famille": "reference"
+    },
+    "veja.com.br": {
+      "nom": "Veja",
+      "pays": "Brazil",
+      "famille": "reference"
+    },
+    "dnevnik.bg": {
+      "nom": "Dnevnik",
+      "pays": "Bulgare",
+      "famille": "reference"
+    },
+    "sidwaya.info": {
+      "nom": "Sidwaya",
+      "pays": "Burkina Faso",
+      "famille": "reference"
+    },
+    "studioyafa.bf": {
+      "nom": "Studio Yafa",
+      "pays": "Burkina Faso",
+      "famille": "reference"
+    },
+    "cbc.ca": {
+      "nom": "CBC News",
+      "pays": "Canada",
+      "famille": "reference"
+    },
+    "ledevoir.com": {
+      "nom": "Le Devoir",
+      "pays": "Canada",
+      "famille": "reference"
+    },
+    "nationalpost.com": {
+      "nom": "National Post",
+      "pays": "Canada",
+      "famille": "reference"
+    },
+    "quebecscience.qc.ca": {
+      "nom": "Québec Science",
+      "pays": "canada",
+      "famille": "reference"
+    },
+    "theglobeandmail.com": {
+      "nom": "Globe and Mail",
+      "pays": "Canada",
+      "famille": "reference"
+    },
+    "thestar.com": {
+      "nom": "Toronto Star",
+      "pays": "Canada",
+      "famille": "reference"
+    },
+    "loopnews.com": {
+      "nom": "Loop News Caribbean",
+      "pays": "Caraïbes",
+      "famille": "reference"
+    },
+    "en.yna.co.kr": {
+      "nom": "Yonhap News",
+      "pays": "Corée du Sud",
+      "famille": "reference"
+    },
+    "koreaherald.com": {
+      "nom": "The Korea Herald",
+      "pays": "Corée du Sud",
+      "famille": "reference"
+    },
+    "koreatimes.co.kr": {
+      "nom": "The Korea Times",
+      "pays": "Corée du Sud",
+      "famille": "reference"
+    },
+    "jutarnji.hr": {
+      "nom": "Jutarnji List",
+      "pays": "Croate",
+      "famille": "reference"
+    },
+    "cyprus-mail.com": {
+      "nom": "Cyprus Mail",
+      "pays": "Cyprus",
+      "famille": "reference"
+    },
+    "politiken.dk": {
+      "nom": "Politiken",
+      "pays": "Danois",
+      "famille": "reference"
+    },
+    "kuenselonline.com": {
+      "nom": "Kuensel",
+      "pays": "Dzongkha",
+      "famille": "reference"
+    },
+    "abc.es": {
+      "nom": "ABC",
+      "pays": "Espagne",
+      "famille": "reference"
+    },
+    "elmundo.es": {
+      "nom": "El Mundo",
+      "pays": "Espagne",
+      "famille": "reference"
+    },
+    "elpais.com": {
+      "nom": "El País",
+      "pays": "Espagne",
+      "famille": "reference"
+    },
+    "lavanguardia.com": {
+      "nom": "La Vanguardia",
+      "pays": "Espagne",
+      "famille": "reference"
+    },
+    "busqueda.com.uy": {
+      "nom": "Búsqueda",
+      "pays": "Espagnol",
+      "famille": "reference"
+    },
+    "clarin.com": {
+      "nom": "Clarín",
+      "pays": "Espagnol",
+      "famille": "reference"
+    },
+    "cooperativa.cl": {
+      "nom": "Radio Cooperativa",
+      "pays": "Espagnol",
+      "famille": "reference"
+    },
+    "df.cl": {
+      "nom": "Diario Financiero",
+      "pays": "Espagnol",
+      "famille": "reference"
+    },
+    "elcomercio.com": {
+      "nom": "El Comercio",
+      "pays": "Espagnol",
+      "famille": "reference"
+    },
+    "elespectador.com": {
+      "nom": "El Espectador",
+      "pays": "Espagnol",
+      "famille": "reference"
+    },
+    "elmercurio.cl": {
+      "nom": "El Mercurio",
+      "pays": "Espagnol",
+      "famille": "reference"
+    },
+    "elpais.com.uy": {
+      "nom": "El País",
+      "pays": "Espagnol",
+      "famille": "reference"
+    },
+    "eltiempo.com": {
+      "nom": "El Tiempo",
+      "pays": "Espagnol",
+      "famille": "reference"
+    },
+    "eluniversal.com.mx": {
+      "nom": "El Universal",
+      "pays": "Espagnol",
+      "famille": "reference"
+    },
+    "excelsior.com.mx": {
+      "nom": "Excélsior",
+      "pays": "Espagnol",
+      "famille": "reference"
+    },
+    "jornada.com.mx": {
+      "nom": "La Jornada",
+      "pays": "Espagnol",
+      "famille": "reference"
+    },
+    "la-razon.com": {
+      "nom": "La Razón",
+      "pays": "Espagnol",
+      "famille": "reference"
+    },
+    "larepublica.co": {
+      "nom": "La República",
+      "pays": "Espagnol",
+      "famille": "reference"
+    },
+    "larepublica.pe": {
+      "nom": "La República",
+      "pays": "Espagnol",
+      "famille": "reference"
+    },
+    "milenio.com": {
+      "nom": "Milenio",
+      "pays": "Espagnol",
+      "famille": "reference"
+    },
+    "nacion.com": {
+      "nom": "La Nación",
+      "pays": "Espagnol",
+      "famille": "reference"
+    },
+    "rpp.pe": {
+      "nom": "RPP",
+      "pays": "Espagnol",
+      "famille": "reference"
+    },
+    "talcualdigital.com": {
+      "nom": "Tal Cual",
+      "pays": "Espagnol",
+      "famille": "reference"
+    },
+    "postimees.ee": {
+      "nom": "Postimees",
+      "pays": "Estonien",
+      "famille": "reference"
+    },
+    "euronews.com": {
+      "nom": "Euronews",
+      "pays": "Europe",
+      "famille": "reference"
+    },
+    "europeanscientist.com": {
+      "nom": "European Scientist",
+      "pays": "Europe",
+      "famille": "reference"
+    },
+    "voxeurop.eu": {
+      "nom": "VoxEurop (en français)",
+      "pays": "Europe",
+      "famille": "reference"
+    },
+    "fijisun.com.fj": {
+      "nom": "Fiji Sun",
+      "pays": "Fidji",
+      "famille": "reference"
+    },
+    "fijitimes.com": {
+      "nom": "The Fiji Times",
+      "pays": "Fidji",
+      "famille": "reference"
+    },
+    "alternatives-economiques.fr": {
+      "nom": "Alternatives Économiques",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "capital.fr": {
+      "nom": "Capital",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "challenges.fr": {
+      "nom": "Challenges",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "cieletespace.fr": {
+      "nom": "Ciel & Espace",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "courrierinternational.com": {
+      "nom": "Courrier International",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "dna.fr": {
+      "nom": "Dernières Nouvelles d’Alsace (DNA)",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "epsiloon.com": {
+      "nom": "Epsiloon",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "estrepublicain.fr": {
+      "nom": "L’Est Républicain",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "exit.al": {
+      "nom": "theExit",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "france3-regions.francetvinfo.fr": {
+      "nom": "France 3 régions (Franceinfo)",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "la-croix.com": {
+      "nom": "La Croix",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "lalsace.fr": {
+      "nom": "L’Alsace",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "laprovence.com": {
+      "nom": "La Provence",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "larecherche.fr": {
+      "nom": "La recherche",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "latribune.fr": {
+      "nom": "La Tribune",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "lavoixdunord.fr": {
+      "nom": "La Voix du Nord",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "lci.fr": {
+      "nom": "LCI",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "ledauphine.com": {
+      "nom": "Le Dauphiné Libéré",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "legrandcontinent.eu": {
+      "nom": "Le Grand Continent",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "lemessager.fr": {
+      "nom": "Le Messager",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "lemondeinformatique.fr": {
+      "nom": "Le Monde informatique",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "leparisien.fr": {
+      "nom": "Le Parisien",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "lepoint.fr": {
+      "nom": "Le Point",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "leprogres.fr": {
+      "nom": "Le Progrès",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "lesechos.fr": {
+      "nom": "Les Échos",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "letudiant.fr": {
+      "nom": "L’Étudiant",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "lexpress.fr": {
+      "nom": "L’Express",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "lopinion.fr": {
+      "nom": "L'Opinion",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "marianne.net": {
+      "nom": "Marianne",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "mediacites.fr": {
+      "nom": "Mediacités",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "mediapart.fr": {
+      "nom": "Médiapart",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "next.ink": {
+      "nom": "Next",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "nouvelobs.com": {
+      "nom": "Le Nouvel Obs",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "ouest-france.fr": {
+      "nom": "Ouest-France",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "pourlascience.fr": {
+      "nom": "Pour la science",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "rfi.fr": {
+      "nom": "RFI",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "sudouest.fr": {
+      "nom": "Sud-Ouest",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "telerama.fr": {
+      "nom": "Télérama",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "telescopemag.fr": {
+      "nom": "telescopemag",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "trustmyscience.com": {
+      "nom": "Trust My Science",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "tv5monde.com": {
+      "nom": "TV5Monde",
+      "pays": "France",
+      "famille": "reference"
+    },
+    "africaguinee.com": {
+      "nom": "Africaguinee",
+      "pays": "Guinée",
+      "famille": "reference"
+    },
+    "agpguinee.com": {
+      "nom": "AGP",
+      "pays": "Guinée",
+      "famille": "reference"
+    },
+    "guinee360.com": {
+      "nom": "Guinee360",
+      "pays": "Guinée",
+      "famille": "reference"
+    },
+    "guinee7.com": {
+      "nom": "Guinee7",
+      "pays": "Guinée",
+      "famille": "reference"
+    },
+    "guineematin.com": {
+      "nom": "GuinéeMatin",
+      "pays": "Guinée",
+      "famille": "reference"
+    },
+    "guineenews.org": {
+      "nom": "GuineeNews",
+      "pays": "Guinée",
+      "famille": "reference"
+    },
+    "visionguinee.info": {
+      "nom": "Vision Guinée",
+      "pays": "Guinée",
+      "famille": "reference"
+    },
+    "kaieteurnewsonline.com": {
+      "nom": "Kaieteur News",
+      "pays": "Guyana",
+      "famille": "reference"
+    },
+    "stabroeknews.com": {
+      "nom": "Stabroek News",
+      "pays": "Guyana",
+      "famille": "reference"
+    },
+    "haiti24.net": {
+      "nom": "Haiti 24",
+      "pays": "Haïti",
+      "famille": "reference"
+    },
+    "haitilibre.com": {
+      "nom": "Haiti Libre",
+      "pays": "Haïti",
+      "famille": "reference"
+    },
+    "lenouvelliste.com": {
+      "nom": "Le Nouvelliste",
+      "pays": "Haïti",
+      "famille": "reference"
+    },
+    "scmp.com": {
+      "nom": "South China Morning Post",
+      "pays": "Hong Kong",
+      "famille": "reference"
+    },
+    "thestandard.com.hk": {
+      "nom": "The Standard",
+      "pays": "Hong Kong",
+      "famille": "reference"
+    },
+    "dailypioneer.com": {
+      "nom": "The Pioneer",
+      "pays": "Inde",
+      "famille": "reference"
+    },
+    "hindustantimes.com": {
+      "nom": "Hindustan Times",
+      "pays": "Inde",
+      "famille": "reference"
+    },
+    "indianexpress.com": {
+      "nom": "The Indian Express",
+      "pays": "Inde",
+      "famille": "reference"
+    },
+    "indiatoday.in": {
+      "nom": "India Today",
+      "pays": "Inde",
+      "famille": "reference"
+    },
+    "timesofindia.com": {
+      "nom": "The Times of India",
+      "pays": "Inde",
+      "famille": "reference"
+    },
+    "tribuneindia.com": {
+      "nom": "Tribune India",
+      "pays": "Inde",
+      "famille": "reference"
+    },
+    "aljazeera.com": {
+      "nom": "Al Jazeera English",
+      "pays": "International",
+      "famille": "reference"
+    },
+    "economist.com": {
+      "nom": "The Economist",
+      "pays": "International",
+      "famille": "reference"
+    },
+    "geo.fr": {
+      "nom": "Geo",
+      "pays": "International",
+      "famille": "reference"
+    },
+    "justiceinfo.net": {
+      "nom": "Justice Info",
+      "pays": "International",
+      "famille": "reference"
+    },
+    "irishexaminer.com": {
+      "nom": "Irish Examiner",
+      "pays": "Irlande",
+      "famille": "reference"
+    },
+    "irishtimes.com": {
+      "nom": "Irish Times",
+      "pays": "Irlande",
+      "famille": "reference"
+    },
+    "thejournal.ie": {
+      "nom": "The Journal",
+      "pays": "Irlande",
+      "famille": "reference"
+    },
+    "haaretz.com": {
+      "nom": "Haaretz English",
+      "pays": "Israël",
+      "famille": "reference"
+    },
+    "corriere.it": {
+      "nom": "Corriere della Sera",
+      "pays": "Italie",
+      "famille": "reference"
+    },
+    "ilmessaggero.it": {
+      "nom": "Il Messaggero",
+      "pays": "Italie",
+      "famille": "reference"
+    },
+    "ilsole24ore.com": {
+      "nom": "Il Sole 24 Ore",
+      "pays": "Italie",
+      "famille": "reference"
+    },
+    "lastampa.it": {
+      "nom": "La Stampa",
+      "pays": "Italie",
+      "famille": "reference"
+    },
+    "repubblica.it": {
+      "nom": "La Repubblica",
+      "pays": "Italie",
+      "famille": "reference"
+    },
+    "jamaica-gleaner.com": {
+      "nom": "The Gleaner",
+      "pays": "Jamaïque",
+      "famille": "reference"
+    },
+    "jamaicaobserver.com": {
+      "nom": "Jamaica Observer",
+      "pays": "Jamaïque",
+      "famille": "reference"
+    },
+    "japantimes.co.jp": {
+      "nom": "The Japan Times",
+      "pays": "Japon",
+      "famille": "reference"
+    },
+    "nhk.or.jp": {
+      "nom": "NHK World",
+      "pays": "Japon",
+      "famille": "reference"
+    },
+    "jordantimes.com": {
+      "nom": "Jordan Times",
+      "pays": "Jordanie",
+      "famille": "reference"
+    },
+    "nation.africa": {
+      "nom": "Daily Nation",
+      "pays": "Kenya",
+      "famille": "reference"
+    },
+    "standardmedia.co.ke": {
+      "nom": "The Standard Kenya",
+      "pays": "Kenya",
+      "famille": "reference"
+    },
+    "the-star.co.ke": {
+      "nom": "The Star Kenya",
+      "pays": "Kenya",
+      "famille": "reference"
+    },
+    "phnompenhpost.com": {
+      "nom": "Phnom Penh Post",
+      "pays": "Khmer",
+      "famille": "reference"
+    },
+    "iwacu-burundi.org": {
+      "nom": "Iwacu",
+      "pays": "Kirundi",
+      "famille": "reference"
+    },
+    "timeskuwait.com": {
+      "nom": "The Times Kuwait",
+      "pays": "Koweït",
+      "famille": "reference"
+    },
+    "zinfos974.com": {
+      "nom": "Zinfos974",
+      "pays": "La Réunion",
+      "famille": "reference"
+    },
+    "dailystar.com.lb": {
+      "nom": "The Daily Star Lebanon",
+      "pays": "Liban",
+      "famille": "reference"
+    },
+    "lorientlejour.com": {
+      "nom": "L’Orient-Le Jour",
+      "pays": "Liban",
+      "famille": "reference"
+    },
+    "localvoicesliberia.com": {
+      "nom": "Local Voices  Liberia",
+      "pays": "Liberia",
+      "famille": "reference"
+    },
+    "macaubusiness.com": {
+      "nom": "Macau Business",
+      "pays": "Macao",
+      "famille": "reference"
+    },
+    "thestar.com.my": {
+      "nom": "The Star Malaysia",
+      "pays": "Malaisie",
+      "famille": "reference"
+    },
+    "studiotamani.org": {
+      "nom": "Studio Tamani",
+      "pays": "Mali",
+      "famille": "reference"
+    },
+    "timesofmalta.com": {
+      "nom": "The Times of Malta",
+      "pays": "Malte",
+      "famille": "reference"
+    },
+    "moroccoworldnews.com": {
+      "nom": "Morocco World News",
+      "pays": "Maroc",
+      "famille": "reference"
+    },
+    "martinique.franceantilles.fr": {
+      "nom": "France-Antilles",
+      "pays": "Martinique",
+      "famille": "reference"
+    },
+    "lemauricien.com": {
+      "nom": "Le Mauricien",
+      "pays": "Maurice",
+      "famille": "reference"
+    },
+    "lexpress.mu": {
+      "nom": "L’Express Maurice",
+      "pays": "Maurice",
+      "famille": "reference"
+    },
+    "lejournaldemayotte.com": {
+      "nom": "Le Journal de Mayotte",
+      "pays": "Mayotte",
+      "famille": "reference"
+    },
+    "thearabweekly.com": {
+      "nom": "Arab Weekly",
+      "pays": "Moyen-Orient",
+      "famille": "reference"
+    },
+    "frontiermyanmar.net": {
+      "nom": "Frontier Myanmar",
+      "pays": "Myanmar",
+      "famille": "reference"
+    },
+    "dailytrust.com": {
+      "nom": "Daily Trust",
+      "pays": "Nigeria",
+      "famille": "reference"
+    },
+    "punchng.com": {
+      "nom": "The Punch",
+      "pays": "Nigeria",
+      "famille": "reference"
+    },
+    "saharareporters.com": {
+      "nom": "Sahara Reporters",
+      "pays": "Nigeria",
+      "famille": "reference"
+    },
+    "studiokalangou.org": {
+      "nom": "Studio Kalangou",
+      "pays": "Nigeria",
+      "famille": "reference"
+    },
+    "vanguardngr.com": {
+      "nom": "Vanguard Nigeria",
+      "pays": "Nigeria",
+      "famille": "reference"
+    },
+    "kathmandupost.com": {
+      "nom": "Kathmandu Post",
+      "pays": "Népal",
+      "famille": "reference"
+    },
+    "thehimalayantimes.com": {
+      "nom": "The Himalayan Times",
+      "pays": "Népal",
+      "famille": "reference"
+    },
+    "monitor.co.ug": {
+      "nom": "Daily Monitor",
+      "pays": "Ouganda",
+      "famille": "reference"
+    },
+    "dawn.com": {
+      "nom": "Dawn Pakistan",
+      "pays": "Pakistan",
+      "famille": "reference"
+    },
+    "geo.tv": {
+      "nom": "Geo News",
+      "pays": "Pakistan",
+      "famille": "reference"
+    },
+    "thenews.com.pk": {
+      "nom": "The News International",
+      "pays": "Pakistan",
+      "famille": "reference"
+    },
+    "tribune.com.pk": {
+      "nom": "The Express Tribune",
+      "pays": "Pakistan",
+      "famille": "reference"
+    },
+    "fd.nl": {
+      "nom": "Het Financieele Dagblad",
+      "pays": "Pays-Bas",
+      "famille": "reference"
+    },
+    "nrc.nl": {
+      "nom": "NRC Handelsblad",
+      "pays": "Pays-Bas",
+      "famille": "reference"
+    },
+    "telegraaf.nl": {
+      "nom": "De Telegraaf",
+      "pays": "Pays-Bas",
+      "famille": "reference"
+    },
+    "volkskrant.nl": {
+      "nom": "Volkskrant",
+      "pays": "Pays-Bas",
+      "famille": "reference"
+    },
+    "inquirer.net": {
+      "nom": "Philippine Daily Inquirer",
+      "pays": "Philippines",
+      "famille": "reference"
+    },
+    "rappler.com": {
+      "nom": "Rappler",
+      "pays": "Philippines",
+      "famille": "reference"
+    },
+    "ladepeche.pf": {
+      "nom": "La Dépêche de Tahiti",
+      "pays": "Polynésie française",
+      "famille": "reference"
+    },
+    "tahiti-infos.com": {
+      "nom": "Tahiti Infos",
+      "pays": "Polynésie française",
+      "famille": "reference"
+    },
+    "thepeninsulaqatar.com": {
+      "nom": "The Peninsula Qatar",
+      "pays": "Qatar",
+      "famille": "reference"
+    },
+    "ft.com": {
+      "nom": "Financial Times",
+      "pays": "Royaume-Uni",
+      "famille": "reference"
+    },
+    "independent.co.uk": {
+      "nom": "Independent",
+      "pays": "Royaume-Uni",
+      "famille": "reference"
+    },
+    "newscientist.com": {
+      "nom": "New Scientist",
+      "pays": "Royaume-Uni",
+      "famille": "reference"
+    },
+    "telegraph.co.uk": {
+      "nom": "The Telegraph",
+      "pays": "Royaume-Uni",
+      "famille": "reference"
+    },
+    "theguardian.com": {
+      "nom": "The Guardian",
+      "pays": "Royaume-Uni",
+      "famille": "reference"
+    },
+    "thetimes.co.uk": {
+      "nom": "The Times",
+      "pays": "Royaume-Uni",
+      "famille": "reference"
+    },
+    "newtimes.co.rw": {
+      "nom": "The New Times",
+      "pays": "Rwanda",
+      "famille": "reference"
+    },
+    "samoaobserver.ws": {
+      "nom": "Samoa Observer",
+      "pays": "Samoa",
+      "famille": "reference"
+    },
+    "lamaisondesreporters.sn": {
+      "nom": "La Maison des Reporters",
+      "pays": "Senegal",
+      "famille": "reference"
+    },
+    "lemediacitoyen.com": {
+      "nom": "Le Média Citoyen",
+      "pays": "Senegal",
+      "famille": "reference"
+    },
+    "senenews.com": {
+      "nom": "SeneNews",
+      "pays": "Senegal",
+      "famille": "reference"
+    },
+    "sudquotidien.sn": {
+      "nom": "Sud Quotidien",
+      "pays": "Senegal",
+      "famille": "reference"
+    },
+    "channelnewsasia.com": {
+      "nom": "Channel NewsAsia",
+      "pays": "Singapour",
+      "famille": "reference"
+    },
+    "straitstimes.com": {
+      "nom": "Straits Times",
+      "pays": "Singapour",
+      "famille": "reference"
+    },
+    "sudantribune.com": {
+      "nom": "Sudan Tribune",
+      "pays": "Soudan",
+      "famille": "reference"
+    },
+    "laliberte.ch": {
+      "nom": "La Liberté",
+      "pays": "Suisse",
+      "famille": "reference"
+    },
+    "lematin.ch": {
+      "nom": "Le Matin",
+      "pays": "Suisse",
+      "famille": "reference"
+    },
+    "letemps.ch": {
+      "nom": "Le Temps",
+      "pays": "Suisse",
+      "famille": "reference"
+    },
+    "swissinfo.ch": {
+      "nom": "Swissinfo",
+      "pays": "Suisse",
+      "famille": "reference"
+    },
+    "tdg.ch": {
+      "nom": "Tribune de Genève",
+      "pays": "Suisse",
+      "famille": "reference"
+    },
+    "thecitizen.co.tz": {
+      "nom": "The Citizen Tanzania",
+      "pays": "Tanzanie",
+      "famille": "reference"
+    },
+    "idnes.cz": {
+      "nom": "Mladá fronta Dnes",
+      "pays": "Tchèque",
+      "famille": "reference"
+    },
+    "bangkokpost.com": {
+      "nom": "Bangkok Post",
+      "pays": "Thaïlande",
+      "famille": "reference"
+    },
+    "nationthailand.com": {
+      "nom": "The Nation Thailand",
+      "pays": "Thaïlande",
+      "famille": "reference"
+    },
+    "trinidadexpress.com": {
+      "nom": "Trinidad Express",
+      "pays": "Trinité-et-Tobago",
+      "famille": "reference"
+    },
+    "axios.com": {
+      "nom": "Axios",
+      "pays": "US",
+      "famille": "reference"
+    },
+    "bloomberg.com": {
+      "nom": "Bloomberg",
+      "pays": "US",
+      "famille": "reference"
+    },
+    "cnn.com": {
+      "nom": "CNN",
+      "pays": "US",
+      "famille": "reference"
+    },
+    "discovermagazine.com": {
+      "nom": "Discover",
+      "pays": "US",
+      "famille": "reference"
+    },
+    "huffpost.com": {
+      "nom": "HuffPost",
+      "pays": "US",
+      "famille": "reference"
+    },
+    "latimes.com": {
+      "nom": "Los Angeles Times",
+      "pays": "US",
+      "famille": "reference"
+    },
+    "nationalgeographic.com": {
+      "nom": "National Geographic",
+      "pays": "US",
+      "famille": "reference"
+    },
+    "nautil.us": {
+      "nom": "Nautilus",
+      "pays": "US",
+      "famille": "reference"
+    },
+    "nbcnews.com": {
+      "nom": "NBC News",
+      "pays": "US",
+      "famille": "reference"
+    },
+    "newsweek.com": {
+      "nom": "Newsweek",
+      "pays": "US",
+      "famille": "reference"
+    },
+    "nytimes.com": {
+      "nom": "The New York Times",
+      "pays": "US",
+      "famille": "reference"
+    },
+    "politico.com": {
+      "nom": "Politico",
+      "pays": "US",
+      "famille": "reference"
+    },
+    "popsci.com": {
+      "nom": "Popular Science",
+      "pays": "US",
+      "famille": "reference"
+    },
+    "sciencenews.org": {
+      "nom": "Science News",
+      "pays": "US",
+      "famille": "reference"
+    },
+    "scientificamerican.com": {
+      "nom": "Scientific American",
+      "pays": "US",
+      "famille": "reference"
+    },
+    "space.com": {
+      "nom": "Space",
+      "pays": "US",
+      "famille": "reference"
+    },
+    "theverge.com": {
+      "nom": "The Verge",
+      "pays": "US",
+      "famille": "reference"
+    },
+    "usatoday.com": {
+      "nom": "USA Today",
+      "pays": "US",
+      "famille": "reference"
+    },
+    "vox.com": {
+      "nom": "Vox",
+      "pays": "US",
+      "famille": "reference"
+    },
+    "wired.com": {
+      "nom": "Wired",
+      "pays": "US",
+      "famille": "reference"
+    },
+    "wsj.com": {
+      "nom": "The Wall Street Journal",
+      "pays": "US",
+      "famille": "reference"
+    },
+    "vietnamnews.vn": {
+      "nom": "Viet Nam News",
+      "pays": "Vietnam",
+      "famille": "reference"
+    },
+    "herald.co.zw": {
+      "nom": "The Herald Zimbabwe",
+      "pays": "Zimbabwe",
+      "famille": "reference"
+    },
+    "scotsman.com": {
+      "nom": "The Scotsman",
+      "pays": "Écosse",
+      "famille": "reference"
+    },
+    "thenational.scot": {
+      "nom": "The National",
+      "pays": "Écosse",
+      "famille": "reference"
+    },
+    "egyptindependent.com": {
+      "nom": "Egypt Independent",
+      "pays": "Égypte",
+      "famille": "reference"
+    },
+    "gulfnews.com": {
+      "nom": "Gulf News",
+      "pays": "Émirats Arabes Unis",
+      "famille": "reference"
+    },
+    "khaleejtimes.com": {
+      "nom": "Khaleej Times",
+      "pays": "Émirats Arabes Unis",
+      "famille": "reference"
+    },
+    "solomontimes.com": {
+      "nom": "The Solomon Times",
+      "pays": "Îles Salomon",
+      "famille": "reference"
+    }
+  }
+}

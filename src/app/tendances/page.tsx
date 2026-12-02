@@ -3,14 +3,15 @@ import { startDiscover } from "@/app/actions";
 import { Dashboard } from "@/components/dashboard";
 import { RunList } from "@/components/run-list";
 import { inputCls, primaryBtn, selectCls } from "@/components/ui";
-import { dashboardView } from "@/lib/dashboard/view";
+import { cookies } from "next/headers";
+import { dashboardView, seenCookie } from "@/lib/dashboard/view";
 import { runsRepo } from "@/lib/repo";
 import { loadTrendsConfig, type TrendsConfig } from "@/lib/trends/config";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Tendances" };
 
-type Props = { searchParams: Promise<{ zone?: string; theme?: string }> };
+type Props = { searchParams: Promise<{ zone?: string; theme?: string; resume?: string }> };
 
 function ScanForm({ cfg }: { cfg: TrendsConfig }) {
   return (
@@ -85,7 +86,7 @@ export default async function TrendsPage({ searchParams }: Props) {
       {cfgError && <pre className="max-w-3xl whitespace-pre-wrap rounded-lg border border-line bg-surface p-4 text-sm text-warn">{cfgError}</pre>}
 
       {cfg && Object.keys(dashZones).length > 0 && (
-        <Dashboard view={dashboardView(zone, theme)} zones={dashZones} themes={cfg.themes} theme={theme} intervalHours={cfg.tableau.intervalle_heures} />
+        <Dashboard view={dashboardView(zone, theme, (await cookies()).get(seenCookie(zone))?.value ?? null)} zones={dashZones} themes={cfg.themes} theme={theme} intervalHours={cfg.tableau.intervalle_heures} summaryFailed={params.resume === "echec"} />
       )}
 
       {cfg && (

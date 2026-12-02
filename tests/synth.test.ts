@@ -113,3 +113,41 @@ describe("aides à la lecture", async () => {
     expect(readingMinutes("court")).toBe(1);
   });
 });
+
+describe("registre de fiabilité", async () => {
+  const { lookupReliability } = await import("@/lib/reliability");
+  const reg = new Map([
+    ["lemonde.fr", { nom: "Le Monde - Les Décodeurs", pays: "France", famille: "fact-checking" as const }],
+    ["rfi.fr", { nom: "RFI", pays: "France", famille: "reference" as const }],
+  ]);
+  it("domaine ou domaine parent, jamais un faux suffixe", () => {
+    expect(lookupReliability("https://www.lemonde.fr/politique/article.html", reg)?.nom).toBe("Le Monde - Les Décodeurs");
+    expect(lookupReliability("https://www.rfi.fr/fr/france/x", reg)?.famille).toBe("reference");
+    expect(lookupReliability("https://faux-lemonde.fr/x", reg)).toBeNull();
+    expect(lookupReliability("https://reddit.com/r/france", reg)).toBeNull();
+    expect(lookupReliability("pas une url", reg)).toBeNull();
+  });
+  it("le registre réel couvre les grandes rédactions de nos flux", () => {
+    expect(lookupReliability("https://www.francetvinfo.fr/politique/x.html")).not.toBeNull();
+    expect(lookupReliability("https://www.theguardian.com/world/x")?.famille).toBe("reference");
+  });
+});
+
+describe("pour aller plus loin", async () => {
+  const { splitFollowups } = await import("@/lib/reading");
+  it("retire la section du texte et en extrait 3 recherches", () => {
+    const md = "# Titre\n\nTexte.\n\n## À surveiller\n- un point\n\n## Pour aller plus loin\n- **Godot 4.6 sortie**\n- « Godot vs Unity 2027 »\n* GDScript performances\n- quatrième en trop\n";
+    const { body, queries } = splitFollowups(md);
+    expect(queries).toEqual(["Godot 4.6 sortie", "Godot vs Unity 2027", "GDScript performances"]);
+    expect(body).toContain("## À surveiller");
+    expect(body).not.toContain("Pour aller plus loin");
+  });
+  it("brief sans section : inchangé", () => {
+    expect(splitFollowups("# A\n\ntexte")).toEqual({ body: "# A\n\ntexte", queries: [] });
+  });
+  it("le prompt de synthèse demande la section", async () => {
+    const { buildSynthesisPrompt } = await import("@/lib/synth/prompt");
+    const { parseResearchJson } = await import("@/lib/engine/schema");
+    expect(buildSynthesisPrompt({ topic: "t", parsed: parseResearchJson(fixture("research.json")), language: "français" })).toContain("## Pour aller plus loin");
+  });
+});

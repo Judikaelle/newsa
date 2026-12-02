@@ -2,6 +2,7 @@ import { engagementParts, formatDate, hostOf, plural, sourceLabel, truncate } fr
 import { clusterViews, sourceHealth, stateText } from "@/lib/engine/view";
 import type { ResearchReport } from "@/lib/engine/schema";
 import { SignalBar } from "./ui";
+import { ReliabilityBadge } from "./reliability-badge";
 
 export function SourceHealthLine({ report }: { report: ResearchReport }) {
   const h = sourceHealth(report);
@@ -65,6 +66,7 @@ export function EvidenceRail({ report, label, limit = 10 }: { report: ResearchRe
                         {r.url && hostOf(r.url) ? ` (${hostOf(r.url)})` : ""}
                         {r.published_at ? `, ${formatDate(r.published_at)}` : ""}
                         {parts.length ? `, ${parts.join(", ")}` : ""}
+                        <ReliabilityBadge url={r.url} />
                       </span>
                     </li>
                   );
