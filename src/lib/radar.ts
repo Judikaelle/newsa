@@ -345,13 +345,13 @@ export function steamRankItem(r: SteamRank, name: string): RadarItem {
 }
 
 /** Une liste de la vitrine Steam (ventes, nouveautés, à venir), sans matériel ni doublons. Pure, testée. */
-export function steamStoreItems(items: readonly SteamStoreItem[]): RadarItem[] {
+export function steamStoreItems(items: readonly SteamStoreItem[], upcoming = false): RadarItem[] {
   const seen = new Set<number>();
   const out: RadarItem[] = [];
   for (const it of items) {
     if (!it.id || !it.name || isHardware(it.name) || seen.has(it.id)) continue;
     seen.add(it.id);
-    const price = it.final_price ? new Intl.NumberFormat("fr-FR", { style: "currency", currency: it.currency || "EUR" }).format(it.final_price / 100) : it.final_price === 0 ? "Gratuit" : "";
+    const price = it.final_price ? new Intl.NumberFormat("fr-FR", { style: "currency", currency: it.currency || "EUR" }).format(it.final_price / 100) : it.final_price === 0 && !upcoming ? "Gratuit" : "";
     out.push({
       title: it.name,
       url: steamUrl(it.id),
@@ -381,16 +381,67 @@ async function steamName(appid: number): Promise<string | null> {
   }
 }
 
+/** `fn` sur chaque élément, `n` à la fois (pour ménager la boutique Steam). */
+async function pooled<T, R>(list: readonly T[], n: number, fn: (x: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(list.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(n, list.length) }, async () => {
+      while (next < list.length) {
+        const i = next++;
+        out[i] = await fn(list[i]!);
+      }
+    }),
+  );
+  return out;
+}
+
+interface SteamSearchItem {
+  name?: string;
+  logo?: string;
+}
+
+/**
+ * Résultats de la recherche de la boutique (50 jeux, nom et vignette), complétés par le
+ * prix et la réduction quand la vitrine les connaît. Sans matériel ni doublons. Pure, testée.
+ */
+export function steamSearchItems(found: readonly SteamSearchItem[], featured: readonly SteamStoreItem[], upcoming = false): RadarItem[] {
+  const known = new Map(steamStoreItems(featured, upcoming).map((it) => [it.url, it]));
+  const seen = new Set<string>();
+  const out: RadarItem[] = [];
+  for (const f of found) {
+    const id = Number(f.logo?.match(/\/apps\/(\d+)\//)?.[1]);
+    if (!id || !f.name || isHardware(f.name)) continue;
+    const url = steamUrl(id);
+    if (seen.has(url)) continue;
+    seen.add(url);
+    out.push(known.get(url) ?? { title: f.name, url, description: null, metric: "", chips: [], extra: [], createdAt: null, image: f.logo ?? null });
+  }
+  return out;
+}
+
 async function steamList(view: SteamView): Promise<RadarItem[]> {
   if (view === "grimpe" || view === "joues") {
     const data = (await (await get("https://api.steampowered.com/ISteamChartsService/GetMostPlayedGames/v1/")).json()) as { response?: { ranks?: SteamRank[] } };
-    const ranks = steamRanking(data.response?.ranks ?? [], view);
-    const names = await Promise.all(ranks.map((r) => steamName(r.appid)));
+    const ranks = steamRanking(data.response?.ranks ?? [], view, view === "joues" ? 100 : 25);
+    // Un appel par jeu pour son nom (gardé en mémoire ensuite), huit à la fois.
+    const names = await pooled(ranks, 8, (r) => steamName(r.appid));
     return ranks.flatMap((r, i) => (names[i] ? [steamRankItem(r, names[i]!)] : []));
   }
-  const d = (await (await get("https://store.steampowered.com/api/featuredcategories?cc=fr&l=french")).json()) as Record<string, { items?: SteamStoreItem[] }>;
-  const key = view === "ventes" ? "top_sellers" : view === "nouveautes" ? "new_releases" : "coming_soon";
-  return steamStoreItems(d[key]?.items ?? []);
+  const featured = (await (await get("https://store.steampowered.com/api/featuredcategories?cc=fr&l=french")).json()) as Record<string, { items?: SteamStoreItem[] }>;
+  if (view === "nouveautes") return steamStoreItems(featured.new_releases?.items ?? []);
+  const key = view === "ventes" ? "top_sellers" : "coming_soon";
+  try {
+    const search = (await (
+      await get(`https://store.steampowered.com/search/results/?filter=${view === "ventes" ? "topsellers" : "comingsoon"}&json=1&count=50&cc=fr&l=french`)
+    ).json()) as { items?: SteamSearchItem[] };
+    const items = steamSearchItems(search.items ?? [], featured[key]?.items ?? [], view === "avenir");
+    if (items.length) return items;
+  } catch {
+    /* recherche indisponible : la vitrine suffit */
+  }
+  // Sorties à venir : un prix à 0 veut dire « pas encore fixé », pas « gratuit ».
+  return steamStoreItems(featured[key]?.items ?? [], view === "avenir");
 }
 
 // --- Chargement avec cache ------------------------------------------------------------

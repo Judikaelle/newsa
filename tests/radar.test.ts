@@ -13,6 +13,7 @@ import {
   radarFilters,
   steamRankItem,
   steamRanking,
+  steamSearchItems,
   steamStoreItems,
 } from "@/lib/radar";
 
@@ -68,6 +69,7 @@ describe("Radar", () => {
     expect(store[0]?.metric).toMatch(/19,99/);
     expect(store[0]?.chips).toEqual(["−20 %", "Linux"]);
     expect(store[1]?.metric).toBe("Gratuit");
+    expect(steamStoreItems([{ id: 3, name: "Bientôt", final_price: 0 }], true)[0]?.metric).toBe("");
   });
   it("GitHub Trending : étoiles gagnées sur la période, classées par gain", () => {
     const row = (name: string, total: string, gained: string) => `<article class="Box-row">
@@ -91,5 +93,15 @@ describe("Radar", () => {
   it("Product Hunt : flux par catégorie", () => {
     expect(productHuntUrl({ category: "games" })).toBe("https://www.producthunt.com/feed?category=games");
     expect(productHuntUrl({ category: null })).toBe("https://www.producthunt.com/feed");
+  });
+  it("Steam : recherche de la boutique, complétée par la vitrine", () => {
+    const logo = (id: number) => `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${id}/abc/capsule_sm_120.jpg?t=1`;
+    const items = steamSearchItems(
+      [{ name: "Jeu", logo: logo(2) }, { name: "Steam Machine", logo: logo(9) }, { name: "Autre", logo: logo(3) }, { name: "Jeu", logo: logo(2) }, { name: "Sans logo" }],
+      [{ id: 2, name: "Jeu", final_price: 1999, currency: "EUR" }],
+    );
+    expect(items.map((i) => i.title)).toEqual(["Jeu", "Autre"]);
+    expect(items[0]?.metric).toMatch(/19,99/);
+    expect(items[1]).toMatchObject({ url: "https://store.steampowered.com/app/3/", metric: "", image: logo(3) });
   });
 });

@@ -190,7 +190,14 @@ export default async function RadarPage({ searchParams }: Props) {
               : "Dépôts créés sur la période, classés par étoiles totales (API de recherche GitHub).")}
           {source === "producthunt" &&
             `Le flux public de Product Hunt ne donne pas les votes : lancements des ${f.category ? "trente" : "sept"} derniers jours, du plus récent au plus ancien.`}
-          {source === "steam" && "« Qui grimpent » : jeux qui gagnent des places parmi les 100 plus joués, d'une semaine sur l'autre."}
+          {source === "steam" &&
+            {
+              grimpe: "Jeux qui gagnent au moins 3 places parmi les 100 plus joués, d'une semaine sur l'autre (Steam ne publie que ce top 100).",
+              joues: "Les 100 jeux les plus joués : pic quotidien de joueurs simultanés. Le premier chargement est plus long (un nom par jeu).",
+              ventes: "Les 50 meilleures ventes ; prix et réduction pour les 10 premières seulement.",
+              nouveautes: "Les 30 nouveautés mises en avant par la boutique Steam.",
+              avenir: "Les 50 sorties à venir les plus attendues ; prix pour les 10 premières seulement.",
+            }[f.steam]}
           {source === "huggingface" && "Classement « tendance » de Hugging Face (j'aime récents)."}
           {source === "lobsters" && "Lobsters : communauté de développeurs sur invitation, plus pointue que Hacker News."}
           {" "}Listes gardées 30 minutes.
