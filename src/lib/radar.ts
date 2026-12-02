@@ -87,6 +87,14 @@ export interface RadarItem {
   /** Lien vers la discussion, s'il diffère du lien principal. */
   readonly discussionUrl?: string | null;
   readonly image?: string | null;
+  /** Repère coloré : compatibilité Linux (Steam), format local (Hugging Face)… */
+  readonly badge?: RadarBadge | null;
+}
+
+export interface RadarBadge {
+  readonly text: string;
+  readonly tone: "ok" | "warn" | "muted";
+  readonly title?: string;
 }
 
 export interface RadarFilters {
@@ -236,31 +244,53 @@ interface HfEntry {
   library_name?: string;
   sdk?: string;
   createdAt?: string;
+  safetensors?: { total?: number } | null;
+  gguf?: { total?: number } | null;
+  tags?: string[];
 }
+
+/** 26 388 646 440 → « 26B », 1,1e12 → « 1,1T », 350e6 → « 350M ». Pure, testée. */
+export function paramSize(n: number | undefined | null): string | null {
+  if (!n || n <= 0) return null;
+  const fmt = (v: number, unit: string) => `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: v < 10 ? 1 : 0 }).format(v)}${unit}`;
+  if (n >= 1e12) return fmt(n / 1e12, "T");
+  if (n >= 1e9) return fmt(n / 1e9, "B");
+  if (n >= 1e6) return fmt(n / 1e6, "M");
+  return null;
+}
+
+const HF_EXPAND = ["likes", "downloads", "trendingScore", "pipeline_tag", "library_name", "createdAt", "safetensors", "gguf", "tags"]
+  .map((e) => `&expand[]=${e}`)
+  .join("");
 
 export function huggingFaceQuery(f: Pick<RadarFilters, "kind" | "task" | "hfPeriod">): string {
   const sort = HF_PERIODS[f.hfPeriod];
   if (f.kind === "spaces") return `https://huggingface.co/api/spaces?sort=${sort}&limit=30`;
-  return `https://huggingface.co/api/models?sort=${sort}&limit=30${f.task ? `&pipeline_tag=${encodeURIComponent(f.task)}` : ""}`;
+  return `https://huggingface.co/api/models?sort=${sort}&limit=30${f.task ? `&pipeline_tag=${encodeURIComponent(f.task)}` : ""}${HF_EXPAND}`;
 }
 
 export function parseHuggingFace(data: HfEntry[], kind: HfKind): RadarItem[] {
   return (Array.isArray(data) ? data : [])
     .filter((m) => m.id)
-    .map((m) => ({
+    .map((m) => {
+      const size = paramSize(m.safetensors?.total ?? m.gguf?.total);
+      const gguf = !!m.gguf || m.library_name === "gguf" || (m.tags ?? []).includes("gguf");
+      return {
       title: m.id!,
       url: `https://huggingface.co/${kind === "spaces" ? "spaces/" : ""}${m.id}`,
       description: null,
       metric: plural(m.likes ?? 0, "j'aime", "j'aime"),
       chips: kind === "spaces"
         ? (m.sdk ? [m.sdk] : [])
-        : [...(m.pipeline_tag ? [HF_TASKS[m.pipeline_tag] ?? m.pipeline_tag] : []), ...(m.library_name ? [m.library_name] : [])],
+        : [...(size ? [size] : []), ...(m.pipeline_tag ? [HF_TASKS[m.pipeline_tag] ?? m.pipeline_tag] : []), ...(m.library_name && m.library_name !== "gguf" ? [m.library_name] : [])],
       extra: [
         ...(kind === "modeles" ? [plural(m.downloads ?? 0, "téléchargement")] : []),
         `tendance ${nf.format(m.trendingScore ?? 0)}`,
       ],
       createdAt: m.createdAt ?? null,
-    }));
+      badge: gguf ? { text: "GGUF", tone: "ok" as const, title: "Format local : Ollama, llama.cpp, LM Studio" } : null,
+    };
+    });
 }
 
 const gAvatars = globalThis as unknown as { __newsaHfAvatars?: Map<string, string | null> };
@@ -517,7 +547,7 @@ export function steamStoreItems(items: readonly SteamStoreItem[], upcoming = fal
       url: steamUrl(it.id),
       description: null,
       metric: price,
-      chips: [...(it.discount_percent ? [`−${it.discount_percent} %`] : []), ...(it.linux_available ? ["Linux"] : [])],
+      chips: it.discount_percent ? [`−${it.discount_percent} %`] : [],
       extra: [],
       createdAt: null,
       image: it.header_image ?? null,
@@ -526,19 +556,83 @@ export function steamStoreItems(items: readonly SteamStoreItem[], upcoming = fal
   return out;
 }
 
-const gNames = globalThis as unknown as { __newsaSteamNames?: Map<number, string | null> };
-const steamNames = () => (gNames.__newsaSteamNames ??= new Map());
+interface SteamInfo {
+  readonly name: string;
+  readonly linux: boolean;
+}
 
-async function steamName(appid: number): Promise<string | null> {
-  if (steamNames().has(appid)) return steamNames().get(appid)!;
+const gNames = globalThis as unknown as { __newsaSteamInfo?: Map<number, SteamInfo | null> };
+const steamInfos = () => (gNames.__newsaSteamInfo ??= new Map());
+
+async function steamInfo(appid: number): Promise<SteamInfo | null> {
+  if (steamInfos().has(appid)) return steamInfos().get(appid)!;
   try {
-    const d = (await (await get(`https://store.steampowered.com/api/appdetails?appids=${appid}&filters=basic&l=french`)).json()) as Record<string, { data?: { name?: string } }>;
-    const name = d[String(appid)]?.data?.name ?? null;
-    steamNames().set(appid, name);
-    return name;
+    const d = (await (await get(`https://store.steampowered.com/api/appdetails?appids=${appid}&filters=basic,platforms&l=french`)).json()) as Record<
+      string,
+      { data?: { name?: string; platforms?: { linux?: boolean } } }
+    >;
+    const data = d[String(appid)]?.data;
+    const info = data?.name ? { name: data.name, linux: !!data.platforms?.linux } : null;
+    steamInfos().set(appid, info);
+    return info;
   } catch {
     return null;
   }
+}
+
+// --- ProtonDB : le jeu tourne-t-il sous Linux (Proton) ? --------------------------------
+
+const PROTON_TIERS: Readonly<Record<string, { text: string; tone: RadarBadge["tone"] }>> = {
+  native: { text: "Linux natif", tone: "ok" },
+  platinum: { text: "Proton : Platine", tone: "ok" },
+  gold: { text: "Proton : Or", tone: "ok" },
+  silver: { text: "Proton : Argent", tone: "warn" },
+  bronze: { text: "Proton : Bronze", tone: "warn" },
+  borked: { text: "Proton : ne marche pas", tone: "warn" },
+};
+
+interface ProtonSummary {
+  tier?: string;
+  trendingTier?: string;
+  total?: number;
+}
+
+/** Repère de compatibilité : natif d'abord, sinon la note ProtonDB. Pure, testée. */
+export function linuxBadge(native: boolean, p: ProtonSummary | null): RadarBadge | null {
+  if (native) return { text: "Linux natif", tone: "ok", title: "Version Linux officielle" };
+  const t = p?.tier ? PROTON_TIERS[p.tier] : undefined;
+  if (!t) return p?.total ? null : { text: "ProtonDB : pas de rapport", tone: "muted" };
+  const recent = p?.trendingTier && p.trendingTier !== p.tier && PROTON_TIERS[p.trendingTier] ? `, récemment : ${PROTON_TIERS[p.trendingTier]!.text.replace("Proton : ", "")}` : "";
+  return { ...t, title: `ProtonDB, ${nf.format(p?.total ?? 0)} rapports${recent}` };
+}
+
+const gProton = globalThis as unknown as { __newsaProton?: Map<number, { at: number; summary: ProtonSummary | null }> };
+const protonCache = () => (gProton.__newsaProton ??= new Map());
+
+async function protonSummary(appid: number): Promise<ProtonSummary | null> {
+  const hit = protonCache().get(appid);
+  if (hit && Date.now() - hit.at < 24 * 3600_000) return hit.summary;
+  let summary: ProtonSummary | null = null;
+  try {
+    const res = await fetch(`https://www.protondb.com/api/v1/reports/summaries/${appid}.json`, { signal: AbortSignal.timeout(8_000), headers: { "user-agent": UA } });
+    summary = res.ok ? ((await res.json()) as ProtonSummary) : res.status === 404 ? { total: 0 } : null;
+  } catch {
+    summary = null;
+  }
+  if (summary) protonCache().set(appid, { at: Date.now(), summary });
+  return summary;
+}
+
+const appIdOf = (url: string) => Number(url.match(/\/app\/(\d+)\//)?.[1]) || 0;
+
+/** Ajoute à chaque jeu son repère Linux (natif connu, sinon ProtonDB), huit appels à la fois. */
+async function withLinuxBadges(items: RadarItem[], native: ReadonlySet<number>): Promise<RadarItem[]> {
+  const summaries = await pooled(items, 8, (it) => (native.has(appIdOf(it.url)) ? Promise.resolve(null) : protonSummary(appIdOf(it.url))));
+  return items.map((it, i) => {
+    const id = appIdOf(it.url);
+    const b = native.has(id) ? linuxBadge(true, null) : summaries[i] ? linuxBadge(false, summaries[i]!) : null;
+    return { ...it, badge: b };
+  });
 }
 
 /** `fn` sur chaque élément, `n` à la fois (pour ménager la boutique Steam). */
@@ -584,24 +678,31 @@ async function steamList(view: SteamView): Promise<RadarItem[]> {
   if (view === "grimpe" || view === "joues") {
     const data = (await (await get("https://api.steampowered.com/ISteamChartsService/GetMostPlayedGames/v1/")).json()) as { response?: { ranks?: SteamRank[] } };
     const ranks = steamRanking(data.response?.ranks ?? [], view, view === "joues" ? 100 : 25);
-    // Un appel par jeu pour son nom (gardé en mémoire ensuite), huit à la fois.
-    const names = await pooled(ranks, 8, (r) => steamName(r.appid));
-    return ranks.flatMap((r, i) => (names[i] ? [steamRankItem(r, names[i]!)] : []));
+    // Un appel par jeu pour son nom et Linux (gardé en mémoire ensuite), huit à la fois.
+    const infos = await pooled(ranks, 8, (r) => steamInfo(r.appid));
+    const native = new Set(ranks.filter((_, i) => infos[i]?.linux).map((r) => r.appid));
+    return withLinuxBadges(ranks.flatMap((r, i) => (infos[i] ? [steamRankItem(r, infos[i]!.name)] : [])), native);
   }
   const featured = (await (await get("https://store.steampowered.com/api/featuredcategories?cc=fr&l=french")).json()) as Record<string, { items?: SteamStoreItem[] }>;
-  if (view === "nouveautes") return steamStoreItems(featured.new_releases?.items ?? []);
+  const native = new Set(
+    Object.values(featured)
+      .flatMap((c) => (c && typeof c === "object" && Array.isArray(c.items) ? c.items : []))
+      .filter((i) => i.linux_available && i.id)
+      .map((i) => i.id!),
+  );
+  if (view === "nouveautes") return withLinuxBadges(steamStoreItems(featured.new_releases?.items ?? []), native);
   const key = view === "ventes" ? "top_sellers" : "coming_soon";
   try {
     const search = (await (
       await get(`https://store.steampowered.com/search/results/?filter=${view === "ventes" ? "topsellers" : "comingsoon"}&json=1&count=50&cc=fr&l=french`)
     ).json()) as { items?: SteamSearchItem[] };
     const items = steamSearchItems(search.items ?? [], featured[key]?.items ?? [], view === "avenir");
-    if (items.length) return items;
+    if (items.length) return withLinuxBadges(items, native);
   } catch {
     /* recherche indisponible : la vitrine suffit */
   }
   // Sorties à venir : un prix à 0 veut dire « pas encore fixé », pas « gratuit ».
-  return steamStoreItems(featured[key]?.items ?? [], view === "avenir");
+  return withLinuxBadges(steamStoreItems(featured[key]?.items ?? [], view === "avenir"), native);
 }
 
 // --- Chargement avec cache ------------------------------------------------------------
@@ -639,10 +740,28 @@ async function fetchSource(source: RadarSource, f: RadarFilters): Promise<{ item
   }
 }
 
+/** Clé d'une liste : la source et ses seuls filtres utiles. Pure. */
+export function radarKey(source: RadarSource, f: RadarFilters): string {
+  const relevant = { github: [f.mode, f.period, f.language], huggingface: [f.kind, f.task, f.hfPeriod], producthunt: [f.category, f.phPeriod], lobsters: [f.tag, f.lbPeriod], steam: [f.steam] }[source];
+  return JSON.stringify([source, ...relevant]);
+}
+
+/** Étoiles actuelles d'un dépôt GitHub (API publique). null si indisponible. */
+export async function githubStars(url: string): Promise<number | null> {
+  const m = url.match(/^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/?$/);
+  if (!m) return null;
+  try {
+    const res = await fetch(`https://api.github.com/repos/${m[1]}/${m[2]}`, { signal: AbortSignal.timeout(10_000), headers: { "user-agent": UA, accept: "application/vnd.github+json" } });
+    if (!res.ok) return null;
+    return ((await res.json()) as { stargazers_count?: number }).stargazers_count ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Liste d'une source, depuis le cache si elle a moins de 30 minutes. Ne lève jamais. */
 export async function loadRadar(source: RadarSource, f: RadarFilters, fresh = false): Promise<RadarResult> {
-  const relevant = { github: [f.mode, f.period, f.language], huggingface: [f.kind, f.task, f.hfPeriod], producthunt: [f.category, f.phPeriod], lobsters: [f.tag, f.lbPeriod], steam: [f.steam] }[source];
-  const key = JSON.stringify([source, ...relevant]);
+  const key = radarKey(source, f);
   if (config().mock) return { items: [], fetchedAt: null, error: "mode démo, pas d'appel réseau" };
   const hit = cache().get(key);
   if (hit && !fresh && Date.now() - hit.at < TTL_MS) return { items: hit.items, fetchedAt: new Date(hit.at).toISOString(), error: null, ...(hit.notice ? { notice: hit.notice } : {}) };

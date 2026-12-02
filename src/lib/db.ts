@@ -110,6 +110,17 @@ const MIGRATIONS: readonly string[] = [
      detail  TEXT
    );
    CREATE INDEX usage_events_at ON usage_events(at);`,
+  // 8 — Radar : favoris « À regarder » (avec l'historique des étoiles pour GitHub).
+  `CREATE TABLE radar_favorites (
+     url         TEXT PRIMARY KEY,
+     source      TEXT NOT NULL,
+     title       TEXT NOT NULL,
+     description TEXT,
+     image       TEXT,
+     metric      TEXT,
+     added_at    TEXT NOT NULL,
+     stars_json  TEXT NOT NULL DEFAULT '[]'
+   );`,
 ];
 
 /** Exécute `fn` dans une transaction (BEGIN IMMEDIATE … COMMIT / ROLLBACK). */

@@ -272,3 +272,39 @@ export async function installEngineUpdate(form: FormData): Promise<void> {
   revalidatePath("/reglages");
   redirect(`/reglages?moteur=${r.ok ? "ok" : "echec"}&message=${encodeURIComponent(r.message.slice(0, 300))}#systeme`);
 }
+
+const RadarUrl = z
+  .string()
+  .url()
+  .max(500)
+  .refine((u) => u.startsWith("https://"), "lien https attendu");
+const RadarFavoriteForm = z.object({
+  url: RadarUrl,
+  source: z.enum(["github", "huggingface", "producthunt", "lobsters", "steam"]),
+  title: z.string().trim().min(1).max(200),
+  description: z.string().trim().max(500).optional().transform((v) => v || null),
+  image: z
+    .string()
+    .max(500)
+    .optional()
+    .transform((v) => (v && v.startsWith("https://") ? v : null)),
+  metric: z.string().trim().max(80).optional().transform((v) => v || null),
+});
+
+/** Ajoute ou retire un élément des favoris « À regarder » du Radar. */
+export async function toggleRadarFavorite(form: FormData): Promise<void> {
+  const { addFavorite, favoriteUrls, removeFavorite, saveStars, withStarPoint } = await import("@/lib/radar-store");
+  const input = RadarFavoriteForm.parse(Object.fromEntries(form));
+  if (favoriteUrls().has(input.url)) {
+    removeFavorite(input.url);
+  } else {
+    addFavorite(input);
+    if (input.source === "github") {
+      // Premier relevé d'étoiles tout de suite : la progression part de l'ajout.
+      const { githubStars } = await import("@/lib/radar");
+      const stars = await githubStars(input.url);
+      if (stars !== null) saveStars(input.url, withStarPoint([], stars));
+    }
+  }
+  revalidatePath("/radar");
+}

@@ -1,6 +1,11 @@
+import { Star } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { RadarThumb } from "@/components/radar-thumb";
+import { RadarList, type RadarRow } from "@/components/radar-list";
+import { config } from "@/lib/config";
+import { costInfo } from "@/lib/costs";
+import { discussionIndex, discussionsFor } from "@/lib/radar-discussions";
+import { favoriteUrls, listFavorites, markSeen, saveStars, starGrowth, withStarPoint, type RadarFavorite } from "@/lib/radar-store";
 import { relativeTime } from "@/lib/format";
 import { firstParams } from "@/lib/params";
 import {
@@ -16,11 +21,12 @@ import {
   PH_PERIODS,
   RADAR_SOURCES,
   STEAM_VIEWS,
+  githubStars,
   loadRadar,
+  radarKey,
   productHuntToken,
   radarFilters,
   type RadarFilters,
-  type RadarItem,
   type RadarSource,
 } from "@/lib/radar";
 
@@ -115,6 +121,33 @@ function Filters({ source, f }: { source: RadarSource; f: RadarFilters }) {
   }
 }
 
+function RadarHeader() {
+  return (
+    <header className="max-w-2xl space-y-3">
+      <h1 className="display text-[clamp(2.2rem,5vw,3.6rem)]">Radar</h1>
+      <p className="text-lg text-muted">
+        Les listes brutes de ce qui monte chez les développeurs, en IA et dans le jeu vidéo, sans tri par l&apos;IA. Ces sources nourrissent aussi les thèmes Tech
+        et Jeux vidéo des <Link href="/tendances?zone=monde&theme=tech" className="text-link hover:underline">Tendances</Link>.
+      </p>
+    </header>
+  );
+}
+
+function SourceTabs({ current, count }: { current: RadarSource | "favoris"; count: number }) {
+  return (
+    <nav aria-label="Sources" className="flex flex-wrap gap-2">
+      {RADAR_SOURCES.map((s) => (
+        <Link key={s.id} href={`/radar?source=${s.id}`} aria-current={s.id === current ? "page" : undefined} title={s.hint} className={tabCls}>
+          {s.label}
+        </Link>
+      ))}
+      <Link href="/radar?source=favoris" aria-current={current === "favoris" ? "page" : undefined} title="Tes favoris" className={`${tabCls} inline-flex items-center gap-1.5`}>
+        <Star aria-hidden="true" className="size-3.5" strokeWidth={2} />À regarder{count ? ` (${count})` : ""}
+      </Link>
+    </nav>
+  );
+}
+
 /** Titre de la liste, d'après la source et le filtre choisis. */
 function listTitle(source: RadarSource, f: RadarFilters): string {
   switch (source) {
@@ -139,65 +172,71 @@ function listTitle(source: RadarSource, f: RadarFilters): string {
   }
 }
 
-function Row({ item, rank, source }: { item: RadarItem; rank: number; source: RadarSource }) {
-  const wide = source === "steam";
-  return (
-    <li className="flex gap-4 border-b border-line py-4 last:border-b-0">
-      <span className="w-6 shrink-0 pt-0.5 text-right font-mono text-sm text-muted">{rank}</span>
-      {/* Lobsters : des liens d'articles, pas des produits ; pas de vignette. */}
-      {source !== "lobsters" && <RadarThumb src={item.image} name={item.title} wide={wide} />}
-      <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <a href={item.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink [overflow-wrap:anywhere] hover:text-link hover:underline">
-            {item.title}
-          </a>
-          {item.metric && <span className="shrink-0 text-sm font-medium tabular-nums">{item.metric}</span>}
-        </div>
-        {item.description && <p className="text-sm text-muted">{item.description}</p>}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-          {item.chips.map((c) => (
-            <span key={c} className="rounded-full bg-surface px-2 py-0.5 text-ink">
-              {c}
-            </span>
-          ))}
-          {item.extra.map((e) => (
-            <span key={e}>{e}</span>
-          ))}
-          {item.createdAt && <span>{relativeTime(item.createdAt)}</span>}
-          {item.discussionUrl && (
-            <a href={item.discussionUrl} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">
-              discussion
-            </a>
-          )}
-        </div>
-      </div>
-    </li>
+/** Favoris : relève les étoiles des dépôts GitHub (au plus toutes les 6 heures). */
+async function refreshFavorites(favs: RadarFavorite[]): Promise<RadarFavorite[]> {
+  if (config().mock) return favs;
+  const stale = (f: RadarFavorite) => f.source === "github" && (!f.stars.length || Date.now() - new Date(f.stars.at(-1)!.at).getTime() >= 6 * 3600_000);
+  return Promise.all(
+    favs.map(async (f) => {
+      if (!stale(f)) return f;
+      const stars = await githubStars(f.url);
+      if (stars === null) return f;
+      const points = withStarPoint(f.stars, stars);
+      saveStars(f.url, points);
+      return { ...f, stars: points };
+    }),
   );
 }
 
 export default async function RadarPage({ searchParams }: Props) {
   const p = firstParams(await searchParams);
+  const showFavorites = p.source === "favoris";
   const source = RADAR_SOURCES.find((s) => s.id === p.source)?.id ?? "github";
   const f = radarFilters(p);
-  const { items, fetchedAt, error, notice } = await loadRadar(source, f, p.frais === "1");
+  const favs = favoriteUrls();
+  const briefEnabled = config().synthProvider === "claude-code";
+  const briefCost = costInfo({ kind: "brief" }).text;
+
+  if (showFavorites) {
+    const list = await refreshFavorites(listFavorites());
+    const rows: RadarRow[] = list.map((x) => ({
+      title: x.title,
+      url: x.url,
+      description: x.description,
+      metric: x.source === "github" && x.stars.length ? `${new Intl.NumberFormat("fr-FR").format(x.stars.at(-1)!.stars)} étoiles` : (x.metric ?? ""),
+      chips: [RADAR_SOURCES.find((s) => s.id === x.source)?.label ?? x.source],
+      extra: [],
+      createdAt: null,
+      image: x.image,
+      source: x.source,
+      isNew: false,
+      favorite: true,
+      discussions: [],
+      growth: x.source === "github" ? { ...starGrowth(x.stars), addedAt: x.addedAt } : null,
+    }));
+    return (
+      <div className="space-y-8">
+        <RadarHeader />
+        <SourceTabs current="favoris" count={favs.size} />
+        <section aria-labelledby="liste" className="max-w-4xl space-y-2">
+          <h2 id="liste" className="text-xl font-semibold">
+            À regarder
+          </h2>
+          <RadarList rows={rows} briefCost={briefCost} briefEnabled={briefEnabled} empty="Rien pour l'instant : l'étoile à droite de chaque ligne ajoute un dépôt, un modèle, une app ou un jeu ici." />
+          <p className="pt-2 text-xs text-muted">Pour les dépôts GitHub, Newsa relève les étoiles à chaque visite de cet onglet (au plus toutes les 6 heures) et affiche leur progression.</p>
+        </section>
+      </div>
+    );
+  }
+
+  const [{ items, fetchedAt, error, notice }, talk] = await Promise.all([loadRadar(source, f, p.frais === "1"), discussionIndex(source)]);
+  const fresh = items.length && !config().mock ? markSeen(radarKey(source, f), items) : new Set<string>();
+  const rows: RadarRow[] = items.map((it) => ({ ...it, source, isNew: fresh.has(it.url), favorite: favs.has(it.url), discussions: discussionsFor(talk, it) }));
 
   return (
     <div className="space-y-8">
-      <header className="max-w-2xl space-y-3">
-        <h1 className="display text-[clamp(2.2rem,5vw,3.6rem)]">Radar</h1>
-        <p className="text-lg text-muted">
-          Les listes brutes de ce qui monte chez les développeurs, en IA et dans le jeu vidéo, sans tri par l&apos;IA. Ces sources nourrissent aussi les thèmes
-          Tech et Jeux vidéo des <Link href="/tendances?zone=monde&theme=tech" className="text-link hover:underline">Tendances</Link>.
-        </p>
-      </header>
-
-      <nav aria-label="Sources" className="flex flex-wrap gap-2">
-        {RADAR_SOURCES.map((s) => (
-          <Link key={s.id} href={`/radar?source=${s.id}`} aria-current={s.id === source ? "page" : undefined} title={s.hint} className={tabCls}>
-            {s.label}
-          </Link>
-        ))}
-      </nav>
+      <RadarHeader />
+      <SourceTabs current={source} count={favs.size} />
 
       <div className="space-y-3">
         <Filters source={source} f={f} />
@@ -217,15 +256,7 @@ export default async function RadarPage({ searchParams }: Props) {
         </div>
         {notice && <p className="text-sm text-warn">{notice}</p>}
         {error && <p className="text-sm text-warn">{items.length ? `Liste précédente affichée : ${error}.` : `Liste indisponible : ${error}.`}</p>}
-        {items.length ? (
-          <ol>
-            {items.map((item, i) => (
-              <Row key={item.url} item={item} rank={i + 1} source={source} />
-            ))}
-          </ol>
-        ) : (
-          !error && <p className="text-muted">Rien pour ce filtre.</p>
-        )}
+        {(items.length > 0 || !error) && <RadarList rows={rows} briefCost={briefCost} briefEnabled={briefEnabled} empty="Rien pour ce filtre." />}
         <p className="pt-2 text-xs text-muted">
           {source === "github" &&
             (f.mode === "tendances"

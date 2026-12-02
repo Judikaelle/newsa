@@ -72,7 +72,7 @@ describe("Radar", () => {
     ]);
     expect(store.map((s) => s.title)).toEqual(["Jeu", "Libre"]);
     expect(store[0]?.metric).toMatch(/19,99/);
-    expect(store[0]?.chips).toEqual(["−20 %", "Linux"]);
+    expect(store[0]?.chips).toEqual(["−20 %"]);
     expect(store[1]?.metric).toBe("Gratuit");
     expect(steamStoreItems([{ id: 3, name: "Bientôt", final_price: 0 }], true)[0]?.metric).toBe("");
   });
