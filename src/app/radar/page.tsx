@@ -5,10 +5,12 @@ import { relativeTime } from "@/lib/format";
 import { firstParams } from "@/lib/params";
 import {
   GITHUB_LANGUAGES,
+  GITHUB_MODES,
   GITHUB_PERIODS,
   HF_KINDS,
   HF_TASKS,
   LOBSTERS_TAGS,
+  PH_CATEGORIES,
   RADAR_SOURCES,
   STEAM_VIEWS,
   loadRadar,
@@ -34,6 +36,8 @@ function hrefWith(source: RadarSource, f: RadarFilters, change: Record<string, s
   const base: Record<string, string | null> = {
     source,
     periode: f.period,
+    classement: f.mode,
+    categorie: f.category,
     langage: f.language,
     type: f.kind,
     tache: f.task,
@@ -64,7 +68,8 @@ function Filters({ source, f }: { source: RadarSource; f: RadarFilters }) {
     case "github":
       return (
         <>
-          <Pills label="Créés" options={Object.entries(PERIOD_LABELS)} current={f.period} href={(v) => go({ periode: v })} />
+          <Pills label="Classement" options={Object.entries(GITHUB_MODES)} current={f.mode} href={(v) => go({ classement: v })} />
+          <Pills label={f.mode === "nouveaux" ? "Créés" : "Période"} options={Object.entries(PERIOD_LABELS)} current={f.period} href={(v) => go({ periode: v })} />
           <Pills label="Langage" options={[[null, "Tous"], ...GITHUB_LANGUAGES.map((l) => [l, l] as [string, string])]} current={f.language} href={(v) => go({ langage: v })} />
         </>
       );
@@ -80,7 +85,7 @@ function Filters({ source, f }: { source: RadarSource; f: RadarFilters }) {
     case "steam":
       return <Pills label="Liste" options={Object.entries(STEAM_VIEWS)} current={f.steam} href={(v) => go({ vue: v })} />;
     case "producthunt":
-      return null;
+      return <Pills label="Catégorie" options={[[null, "Toutes"], ...Object.entries(PH_CATEGORIES)]} current={f.category} href={(v) => go({ categorie: v })} />;
   }
 }
 
@@ -131,7 +136,7 @@ export default async function RadarPage({ searchParams }: Props) {
   const source = RADAR_SOURCES.find((s) => s.id === p.source)?.id ?? "github";
   const meta = RADAR_SOURCES.find((s) => s.id === source)!;
   const f = radarFilters(p);
-  const { items, fetchedAt, error } = await loadRadar(source, f, p.frais === "1");
+  const { items, fetchedAt, error, notice } = await loadRadar(source, f, p.frais === "1");
 
   return (
     <div className="space-y-8">
@@ -167,6 +172,7 @@ export default async function RadarPage({ searchParams }: Props) {
             </Link>
           </span>
         </div>
+        {notice && <p className="text-sm text-warn">{notice}</p>}
         {error && <p className="text-sm text-warn">{items.length ? `Liste précédente affichée : ${error}.` : `Liste indisponible : ${error}.`}</p>}
         {items.length ? (
           <ol>
@@ -178,8 +184,12 @@ export default async function RadarPage({ searchParams }: Props) {
           !error && <p className="text-muted">Rien pour ce filtre.</p>
         )}
         <p className="pt-2 text-xs text-muted">
-          {source === "github" && "GitHub n'a pas d'API « tendances » : ce sont les dépôts créés sur la période, classés par étoiles."}
-          {source === "producthunt" && "Le flux public de Product Hunt ne donne pas les votes : lancements des sept derniers jours, du plus récent au plus ancien."}
+          {source === "github" &&
+            (f.mode === "tendances"
+              ? "Étoiles gagnées sur la période, d'après la page Trending de GitHub (une quinzaine à vingt-cinq dépôts)."
+              : "Dépôts créés sur la période, classés par étoiles totales (API de recherche GitHub).")}
+          {source === "producthunt" &&
+            `Le flux public de Product Hunt ne donne pas les votes : lancements des ${f.category ? "trente" : "sept"} derniers jours, du plus récent au plus ancien.`}
           {source === "steam" && "« Qui grimpent » : jeux qui gagnent des places parmi les 100 plus joués, d'une semaine sur l'autre."}
           {source === "huggingface" && "Classement « tendance » de Hugging Face (j'aime récents)."}
           {source === "lobsters" && "Lobsters : communauté de développeurs sur invitation, plus pointue que Hacker News."}

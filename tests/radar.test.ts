@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   githubQuery,
+  githubTrendingUrl,
+  parseGithubTrending,
+  productHuntUrl,
   huggingFaceQuery,
   lobstersQuery,
   parseGithubRepos,
@@ -15,9 +18,9 @@ import {
 
 describe("Radar", () => {
   it("ramène les filtres à des valeurs connues", () => {
-    expect(radarFilters({})).toEqual({ period: "semaine", language: null, kind: "modeles", task: null, tag: null, steam: "grimpe" });
-    expect(radarFilters({ periode: "mois", langage: "rust", type: "spaces", tache: "text-to-image", tag: "ai", vue: "ventes" })).toEqual({
-      period: "mois", language: "Rust", kind: "spaces", task: "text-to-image", tag: "ai", steam: "ventes",
+    expect(radarFilters({})).toEqual({ period: "semaine", mode: "tendances", category: null, language: null, kind: "modeles", task: null, tag: null, steam: "grimpe" });
+    expect(radarFilters({ periode: "mois", classement: "nouveaux", categorie: "games", langage: "rust", type: "spaces", tache: "text-to-image", tag: "ai", vue: "ventes" })).toEqual({
+      period: "mois", mode: "nouveaux", category: "games", language: "Rust", kind: "spaces", task: "text-to-image", tag: "ai", steam: "ventes",
     });
     expect(radarFilters({ periode: "toString", langage: "cobol", tache: "constructor", tag: "../x", vue: "__proto__" })).toMatchObject({
       period: "semaine", language: null, task: null, tag: null, steam: "grimpe",
@@ -65,5 +68,28 @@ describe("Radar", () => {
     expect(store[0]?.metric).toMatch(/19,99/);
     expect(store[0]?.chips).toEqual(["−20 %", "Linux"]);
     expect(store[1]?.metric).toBe("Gratuit");
+  });
+  it("GitHub Trending : étoiles gagnées sur la période, classées par gain", () => {
+    const row = (name: string, total: string, gained: string) => `<article class="Box-row">
+      <h2 class="h3 lh-condensed"><a data-x="1" href="/${name}" class="Link">${name}</a></h2>
+      <p class="col-9 color-fg-muted my-1 tmp-pr-4">Un &amp; outil</p>
+      <span itemprop="programmingLanguage">Python</span>
+      <a href="/${name}/stargazers" class="Link"><svg></svg>
+        ${total}</a>
+      <a href="/${name}/forks" class="Link"><svg></svg> 1,550</a>
+      <img src="https://avatars.githubusercontent.com/u/1?s=40&amp;v=4" class="avatar">
+      <span class="d-inline-block float-sm-right"><svg></svg> ${gained} stars this week</span>
+    </article>`;
+    const items = parseGithubTrending(`<div>${row("a/petit", "9,439", "1,116")}${row("b/grand", "79,227", "4,939")}</div>`, "semaine");
+    expect(items.map((i) => i.title)).toEqual(["b/grand", "a/petit"]);
+    expect(items[0]?.metric).toMatch(/^\+4\s939 étoiles cette semaine$/);
+    expect(items[0]?.extra[0]).toMatch(/^79\s227 étoiles au total$/);
+    expect(items[0]).toMatchObject({ url: "https://github.com/b/grand", description: "Un & outil", chips: ["Python"], image: "https://avatars.githubusercontent.com/u/1?s=40&v=4" });
+    expect(githubTrendingUrl({ period: "jour", language: "C++" })).toBe("https://github.com/trending/c%2B%2B?since=daily");
+    expect(githubTrendingUrl({ period: "mois", language: null })).toBe("https://github.com/trending?since=monthly");
+  });
+  it("Product Hunt : flux par catégorie", () => {
+    expect(productHuntUrl({ category: "games" })).toBe("https://www.producthunt.com/feed?category=games");
+    expect(productHuntUrl({ category: null })).toBe("https://www.producthunt.com/feed");
   });
 });

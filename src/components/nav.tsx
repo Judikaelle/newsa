@@ -1,5 +1,6 @@
 "use client";
 
+import { BellRing, History, House, Newspaper, Radar, Settings, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ThemeId } from "@/lib/prefs";
@@ -7,13 +8,13 @@ import { ThemePicker } from "./theme-picker";
 
 /** Du plus quotidien au plus rare. */
 const LINKS = [
-  { href: "/", label: "Accueil", hint: "Recherche, point du jour, ce qui monte, tes briefs" },
-  { href: "/actu", label: "Actu", hint: "Ce qui s'est passé : la presse par zone et par thème" },
-  { href: "/tendances", label: "Tendances", hint: "Ce qui monte : presse, recherches et réseaux croisés" },
-  { href: "/radar", label: "Radar", hint: "GitHub, Hugging Face, Product Hunt, Lobsters, Steam : les listes brutes" },
-  { href: "/veille", label: "Veille", hint: "Tes sujets suivis, relancés chaque jour ou semaine" },
-  { href: "/historique", label: "Historique", hint: "Tous tes briefs et balayages, avec recherche" },
-  { href: "/reglages", label: "Réglages", hint: "Sources, lecture, sauvegardes" },
+  { href: "/", icon: House, label: "Accueil", hint: "Recherche, point du jour, ce qui monte, tes briefs" },
+  { href: "/actu", icon: Newspaper, label: "Actu", hint: "Ce qui s'est passé : la presse par zone et par thème" },
+  { href: "/tendances", icon: TrendingUp, label: "Tendances", hint: "Ce qui monte : presse, recherches et réseaux croisés" },
+  { href: "/radar", icon: Radar, label: "Radar", hint: "GitHub, Hugging Face, Product Hunt, Lobsters, Steam : les listes brutes" },
+  { href: "/veille", icon: BellRing, label: "Veille", hint: "Tes sujets suivis, relancés chaque jour ou semaine" },
+  { href: "/historique", icon: History, label: "Historique", hint: "Tous tes briefs et balayages, avec recherche" },
+  { href: "/reglages", icon: Settings, label: "Réglages", hint: "Sources, lecture, sauvegardes" },
 ] as const;
 
 export function Nav({ theme, engineUpdate = null }: { theme: ThemeId; engineUpdate?: string | null }) {
@@ -32,8 +33,9 @@ export function Nav({ theme, engineUpdate = null }: { theme: ThemeId; engineUpda
             href={l.href}
             aria-current={isActive(l.href) ? "page" : undefined}
             title={l.hint}
-            className="rounded-md py-1 text-[0.95rem] text-muted transition-colors hover:text-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink md:-mx-2 md:px-2 md:aria-[current=page]:bg-surface"
+            className="flex items-center gap-2.5 rounded-md py-1 text-[0.95rem] text-muted transition-colors hover:text-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink md:-mx-2 md:px-2 md:aria-[current=page]:bg-surface"
           >
+            <l.icon aria-hidden="true" className="hidden size-[1.05rem] shrink-0 opacity-80 md:block" strokeWidth={1.75} />
             {l.label}
             {l.href === "/reglages" && engineUpdate && (
               <span className="ml-1.5 inline-block size-2 rounded-full bg-signal align-middle" title={`Moteur ${engineUpdate} disponible`} aria-label={`Moteur ${engineUpdate} disponible`} />

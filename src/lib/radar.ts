@@ -10,7 +10,7 @@ import { decodeEntities } from "./presse/rss";
 export type RadarSource = "github" | "huggingface" | "producthunt" | "lobsters" | "steam";
 
 export const RADAR_SOURCES: ReadonlyArray<{ id: RadarSource; label: string; hint: string }> = [
-  { id: "github", label: "GitHub", hint: "Dépôts récents qui gagnent le plus d'étoiles" },
+  { id: "github", label: "GitHub", hint: "Dépôts qui gagnent le plus d'étoiles" },
   { id: "huggingface", label: "Hugging Face", hint: "Modèles et démos d'IA en tendance" },
   { id: "producthunt", label: "Product Hunt", hint: "Lancements d'applications des derniers jours" },
   { id: "lobsters", label: "Lobsters", hint: "Les liens qui font discuter les développeurs" },
@@ -28,6 +28,23 @@ export type SteamView = keyof typeof STEAM_VIEWS;
 
 export const GITHUB_PERIODS = { jour: 1, semaine: 7, mois: 30 } as const;
 export type GithubPeriod = keyof typeof GITHUB_PERIODS;
+/** « tendances » : étoiles gagnées sur la période (page github.com/trending) ; « nouveaux » : créés sur la période. */
+export const GITHUB_MODES = { tendances: "Étoiles gagnées", nouveaux: "Nouveaux projets" } as const;
+export type GithubMode = keyof typeof GITHUB_MODES;
+
+export const PH_CATEGORIES: Readonly<Record<string, string>> = {
+  "artificial-intelligence": "IA",
+  "developer-tools": "Outils dev",
+  productivity: "Productivité",
+  "design-tools": "Design",
+  marketing: "Marketing",
+  finance: "Finance",
+  games: "Jeux",
+  "health-fitness": "Santé",
+  education: "Éducation",
+  "open-source": "Open source",
+  "no-code": "No-code",
+};
 export const GITHUB_LANGUAGES = ["Python", "TypeScript", "JavaScript", "Rust", "Go", "C++", "C", "Java", "Kotlin", "Swift", "C#", "Zig"] as const;
 
 export const HF_KINDS = { modeles: "Modèles", spaces: "Démos (Spaces)" } as const;
@@ -63,6 +80,8 @@ export interface RadarItem {
 
 export interface RadarFilters {
   readonly period: GithubPeriod;
+  readonly mode: GithubMode;
+  readonly category: string | null;
   readonly language: string | null;
   readonly kind: HfKind;
   readonly task: string | null;
@@ -76,6 +95,8 @@ const has = <T extends object>(o: T, k: string | undefined): k is Extract<keyof 
 export function radarFilters(p: Partial<Record<string, string>>): RadarFilters {
   return {
     period: has(GITHUB_PERIODS, p.periode) ? p.periode : "semaine",
+    mode: has(GITHUB_MODES, p.classement) ? p.classement : "tendances",
+    category: has(PH_CATEGORIES, p.categorie) ? p.categorie : null,
     language: GITHUB_LANGUAGES.find((l) => l.toLowerCase() === p.langage?.toLowerCase()) ?? null,
     kind: has(HF_KINDS, p.type) ? p.type : "modeles",
     task: has(HF_TASKS, p.tache) ? p.tache : null,
@@ -129,6 +150,60 @@ export function parseGithubRepos(data: { items?: GhRepo[] }): RadarItem[] {
       createdAt: r.created_at ?? null,
       image: r.owner?.avatar_url ?? null,
     }));
+}
+
+const TRENDING_SINCE: Readonly<Record<GithubPeriod, string>> = { jour: "daily", semaine: "weekly", mois: "monthly" };
+const GAINED_LABEL: Readonly<Record<GithubPeriod, string>> = { jour: "aujourd'hui", semaine: "cette semaine", mois: "ce mois-ci" };
+
+export function githubTrendingUrl(f: Pick<RadarFilters, "period" | "language">): string {
+  const lang = f.language ? `/${encodeURIComponent(f.language.toLowerCase())}` : "";
+  return `https://github.com/trending${lang}?since=${TRENDING_SINCE[f.period]}`;
+}
+
+const int = (s: string | undefined) => (s ? Number(s.replace(/[^\d]/g, "")) || 0 : 0);
+
+/**
+ * Page github.com/trending (pas d'API) : dépôts et étoiles gagnées sur la période,
+ * classés par gain. Inspiré de Github Hub. Pure, testée.
+ */
+export function parseGithubTrending(page: string, period: GithubPeriod): RadarItem[] {
+  const items: Array<RadarItem & { gained: number }> = [];
+  for (const a of page.split('<article class="Box-row">').slice(1)) {
+    const name = a.match(/<h2[^>]*>\s*<a[^>]*href="\/([^"]+)"/)?.[1];
+    if (!name) continue;
+    const desc = a.match(/<p class="col-9[^"]*">\s*([\s\S]*?)\s*<\/p>/)?.[1];
+    const lang = a.match(/itemprop="programmingLanguage">([^<]+)</)?.[1]?.trim();
+    const stars = int(a.match(/\/stargazers"[^>]*>[\s\S]*?<\/svg>\s*([\d,]+)/)?.[1]);
+    const forks = int(a.match(/\/forks"[^>]*>[\s\S]*?<\/svg>\s*([\d,]+)/)?.[1]);
+    const gained = int(a.match(/([\d,]+) stars? (?:today|this week|this month)/)?.[1]);
+    const avatar = a.match(/<img[^>]*src="(https:\/\/avatars\.githubusercontent\.com\/[^"]+)"/)?.[1];
+    items.push({
+      title: name,
+      url: `https://github.com/${name}`,
+      description: desc ? strip(desc) || null : null,
+      metric: `+${plural(gained, "étoile")} ${GAINED_LABEL[period]}`,
+      chips: lang ? [lang] : [],
+      extra: [`${plural(stars, "étoile")} au total`, plural(forks, "fork")],
+      createdAt: null,
+      image: avatar ? decodeEntities(avatar) : null,
+      gained,
+    });
+  }
+  return items.sort((x, y) => y.gained - x.gained).map(({ gained: _g, ...it }) => it);
+}
+
+async function githubList(f: RadarFilters): Promise<{ items: RadarItem[]; notice?: string }> {
+  if (f.mode === "tendances") {
+    try {
+      const items = parseGithubTrending(await (await get(githubTrendingUrl(f))).text(), f.period);
+      if (items.length) return { items };
+    } catch {
+      /* page indisponible ou modifiée : repli sur l'API */
+    }
+    const items = parseGithubRepos((await (await get(githubQuery(f))).json()) as { items?: GhRepo[] });
+    return { items, notice: "La page Trending de GitHub n'a pas répondu : voici les nouveaux projets de la période (étoiles totales)." };
+  }
+  return { items: parseGithubRepos((await (await get(githubQuery(f))).json()) as { items?: GhRepo[] }) };
 }
 
 // --- Hugging Face ---------------------------------------------------------------------
@@ -321,41 +396,48 @@ async function steamList(view: SteamView): Promise<RadarItem[]> {
 // --- Chargement avec cache ------------------------------------------------------------
 
 const TTL_MS = 30 * 60_000;
-const g = globalThis as unknown as { __newsaRadar?: Map<string, { at: number; items: RadarItem[] }> };
+const g = globalThis as unknown as { __newsaRadar?: Map<string, { at: number; items: RadarItem[]; notice?: string }> };
 const cache = () => (g.__newsaRadar ??= new Map());
 
 export interface RadarResult {
   readonly items: RadarItem[];
   readonly fetchedAt: string | null;
   readonly error: string | null;
+  /** Information sur la liste (repli, limite…). */
+  readonly notice?: string;
 }
 
-async function fetchSource(source: RadarSource, f: RadarFilters): Promise<RadarItem[]> {
+export function productHuntUrl(f: Pick<RadarFilters, "category">): string {
+  return f.category ? `https://www.producthunt.com/feed?category=${encodeURIComponent(f.category)}` : "https://www.producthunt.com/feed";
+}
+
+async function fetchSource(source: RadarSource, f: RadarFilters): Promise<{ items: RadarItem[]; notice?: string }> {
   switch (source) {
     case "github":
-      return parseGithubRepos((await (await get(githubQuery(f))).json()) as { items?: GhRepo[] });
+      return githubList(f);
     case "huggingface":
-      return parseHuggingFace((await (await get(huggingFaceQuery(f))).json()) as HfEntry[], f.kind);
+      return { items: parseHuggingFace((await (await get(huggingFaceQuery(f))).json()) as HfEntry[], f.kind) };
     case "producthunt":
-      return parseProductHuntFeed(await (await get("https://www.producthunt.com/feed")).text());
+      // Les catégories publient moins souvent : on remonte sur 30 jours.
+      return { items: parseProductHuntFeed(await (await get(productHuntUrl(f))).text(), new Date(), f.category ? 30 : 7) };
     case "lobsters":
-      return parseLobstersStories((await (await get(lobstersQuery(f))).json()) as LobstersStory[]);
+      return { items: parseLobstersStories((await (await get(lobstersQuery(f))).json()) as LobstersStory[]) };
     case "steam":
-      return steamList(f.steam);
+      return { items: await steamList(f.steam) };
   }
 }
 
 /** Liste d'une source, depuis le cache si elle a moins de 30 minutes. Ne lève jamais. */
 export async function loadRadar(source: RadarSource, f: RadarFilters, fresh = false): Promise<RadarResult> {
-  const relevant = { github: [f.period, f.language], huggingface: [f.kind, f.task], producthunt: [], lobsters: [f.tag], steam: [f.steam] }[source];
+  const relevant = { github: [f.mode, f.period, f.language], huggingface: [f.kind, f.task], producthunt: [f.category], lobsters: [f.tag], steam: [f.steam] }[source];
   const key = JSON.stringify([source, ...relevant]);
   if (config().mock) return { items: [], fetchedAt: null, error: "mode démo, pas d'appel réseau" };
   const hit = cache().get(key);
-  if (hit && !fresh && Date.now() - hit.at < TTL_MS) return { items: hit.items, fetchedAt: new Date(hit.at).toISOString(), error: null };
+  if (hit && !fresh && Date.now() - hit.at < TTL_MS) return { items: hit.items, fetchedAt: new Date(hit.at).toISOString(), error: null, ...(hit.notice ? { notice: hit.notice } : {}) };
   try {
-    const items = await fetchSource(source, f);
-    cache().set(key, { at: Date.now(), items });
-    return { items, fetchedAt: new Date().toISOString(), error: null };
+    const { items, notice } = await fetchSource(source, f);
+    cache().set(key, { at: Date.now(), items, ...(notice ? { notice } : {}) });
+    return { items, fetchedAt: new Date().toISOString(), error: null, ...(notice ? { notice } : {}) };
   } catch (e) {
     const error = e instanceof Error ? (e.name === "TimeoutError" ? "délai dépassé" : e.message) : String(e);
     return hit ? { items: hit.items, fetchedAt: new Date(hit.at).toISOString(), error } : { items: [], fetchedAt: null, error };
