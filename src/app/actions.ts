@@ -169,3 +169,64 @@ export async function startMorningPoint(): Promise<void> {
   revalidatePath("/");
   redirect("/#point-du-matin");
 }
+
+export async function writeTopicSheet(form: FormData): Promise<void> {
+  const key = z.string().regex(/^[a-f0-9]{6,20}$/).parse(form.get("key"));
+  const { dashboardStore } = await import("@/lib/dashboard/scheduler");
+  const { writeSheet } = await import("@/lib/dashboard/sheet");
+  const { readingPrefsRepo } = await import("@/lib/repo");
+  const { loadTrendsConfig } = await import("@/lib/trends/config");
+  const { config } = await import("@/lib/config");
+  const appearances = dashboardStore().historyOf(key);
+  const last = appearances[appearances.length - 1];
+  let failed = false;
+  if (last) {
+    try {
+      const zoneLabel = loadTrendsConfig().zones[last.zone] ?? last.zone;
+      const md = await writeSheet({ topic: last, appearances, zoneLabel, language: config().briefLanguage });
+      readingPrefsRepo().saveSheet(key, last.zone, md);
+    } catch {
+      failed = true;
+    }
+  }
+  revalidatePath(`/tendances/sujet/${key}`);
+  redirect(`/tendances/sujet/${key}${failed ? "?fiche=echec" : ""}#fiche`);
+}
+
+const MuteDays = z.enum(["1", "7", "30", "toujours"]);
+
+export async function muteTopic(form: FormData): Promise<void> {
+  const key = z.string().regex(/^[a-f0-9]{6,20}$/).parse(form.get("key"));
+  const label = z.string().trim().min(1).max(120).parse(form.get("label"));
+  const days = MuteDays.parse(form.get("days"));
+  const back = z.string().startsWith("/").catch("/tendances").parse(form.get("back"));
+  const { readingPrefsRepo } = await import("@/lib/repo");
+  readingPrefsRepo().mute("sujet", key, label, days === "toujours" ? null : Number(days));
+  revalidatePath("/");
+  revalidatePath("/tendances");
+  redirect(back);
+}
+
+export async function muteWord(form: FormData): Promise<void> {
+  const word = z.string().trim().min(2).max(60).parse(form.get("word"));
+  const days = MuteDays.parse(form.get("days"));
+  const { readingPrefsRepo } = await import("@/lib/repo");
+  readingPrefsRepo().mute("mot", word, word, days === "toujours" ? null : Number(days));
+  revalidatePath("/reglages");
+  redirect("/reglages#lecture");
+}
+
+export async function unmute(form: FormData): Promise<void> {
+  const { readingPrefsRepo } = await import("@/lib/repo");
+  readingPrefsRepo().unmute(z.string().uuid().parse(form.get("id")));
+  revalidatePath("/reglages");
+  redirect(z.string().startsWith("/").catch("/reglages#lecture").parse(form.get("back")));
+}
+
+export async function saveHighlights(form: FormData): Promise<void> {
+  const text = z.string().max(3000).catch("").parse(form.get("terms"));
+  const { readingPrefsRepo } = await import("@/lib/repo");
+  readingPrefsRepo().setHighlights(text.split(/[\n,]/));
+  revalidatePath("/", "layout");
+  redirect("/reglages#lecture");
+}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { refreshDashboard, startResearch, summarizeDashboard } from "@/app/actions";
+import { muteTopic, refreshDashboard, startResearch, summarizeDashboard } from "@/app/actions";
 import { Markdown } from "./markdown";
 import { SubmitButton } from "./submit-button";
 import type { DashboardView, TopicView } from "@/lib/dashboard/view";
@@ -17,13 +17,14 @@ import { primaryBtn, quietBtn } from "./ui";
 
 const MOMENTUM_STYLE: Readonly<Record<Momentum, string>> = {
   nouveau: "bg-signal text-paper",
+  retour: "border border-signal text-ink",
   hausse: "border border-ok text-ok",
   stable: "border border-line text-muted",
   installe: "border border-line text-ink",
   baisse: "border border-line text-muted",
 };
 
-const MOMENTUM_ICON: Readonly<Record<Momentum, string>> = { nouveau: "✦", hausse: "↑", stable: "→", installe: "●", baisse: "↓" };
+const MOMENTUM_ICON: Readonly<Record<Momentum, string>> = { nouveau: "✦", retour: "↺", hausse: "↑", stable: "→", installe: "●", baisse: "↓" };
 
 /** Petite courbe du score sur les derniers relevés. */
 export function Sparkline({ values }: { values: readonly number[] }) {
@@ -102,7 +103,30 @@ export function SignalPills({ t, max = 8 }: { t: Pick<TopicView, "evidence">; ma
   );
 }
 
-function TopicActions({ t, compact }: { t: TopicView; compact?: boolean }) {
+function MuteMenu({ t, back }: { t: TopicView; back: string }) {
+  return (
+    <details className="relative text-sm">
+      <summary className="cursor-pointer list-none text-muted hover:text-ink">Masquer</summary>
+      <div className="absolute z-10 mt-1 flex gap-1 rounded-lg border border-line bg-surface p-1.5 shadow-lg">
+        {([
+          ["1", "1 jour"],
+          ["7", "7 jours"],
+          ["toujours", "Toujours"],
+        ] as const).map(([days, label]) => (
+          <form key={days} action={muteTopic}>
+            <input type="hidden" name="key" value={t.key} />
+            <input type="hidden" name="label" value={t.name} />
+            <input type="hidden" name="days" value={days} />
+            <input type="hidden" name="back" value={back} />
+            <button className="whitespace-nowrap rounded px-2 py-0.5 hover:bg-line">{label}</button>
+          </form>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+function TopicActions({ t, compact, back }: { t: TopicView; compact?: boolean; back: string }) {
   const cls = compact ? "text-sm text-link hover:underline" : quietBtn;
   return (
     <div className={`flex flex-wrap items-center ${compact ? "gap-x-4 gap-y-1" : "gap-2"}`}>
@@ -112,6 +136,7 @@ function TopicActions({ t, compact }: { t: TopicView; compact?: boolean }) {
         <input type="hidden" name="days" value="7" />
         <button className={cls}>Faire un brief</button>
       </form>
+      <MuteMenu t={t} back={back} />
       {t.watchedAs ? (
         <Link href="/veille" className="rounded-full border border-link px-2 py-0.5 text-xs font-medium text-link" title={`Correspond à ta veille « ${t.watchedAs} »`}>
           Suivi
@@ -143,7 +168,7 @@ function ArticleList({ links, limit }: { links: Link_[]; limit?: number }) {
 }
 
 /** La une : les trois premiers sujets en grand. */
-function HeroCard({ t, rank }: { t: TopicView; rank: number }) {
+function HeroCard({ t, rank, back }: { t: TopicView; rank: number; back: string }) {
   const links = topicLinks(t);
   const image = topicImage(t);
   const lead = links[0];
@@ -191,7 +216,7 @@ function HeroCard({ t, rank }: { t: TopicView; rank: number }) {
               </div>
             </details>
           )}
-          <TopicActions t={t} compact />
+          <TopicActions t={t} compact back={back} />
         </div>
       </div>
     </li>
@@ -199,7 +224,7 @@ function HeroCard({ t, rank }: { t: TopicView; rank: number }) {
 }
 
 /** La suite : liste compacte. */
-function TopicRow({ t, rank }: { t: TopicView; rank: number }) {
+function TopicRow({ t, rank, back }: { t: TopicView; rank: number; back: string }) {
   const links = topicLinks(t);
   const image = topicImage(t);
   return (
@@ -230,7 +255,7 @@ function TopicRow({ t, rank }: { t: TopicView; rank: number }) {
               </div>
             </details>
           )}
-          <TopicActions t={t} compact />
+          <TopicActions t={t} compact back={back} />
         </div>
       </div>
       <div className="hidden space-y-2 sm:block">
@@ -239,7 +264,7 @@ function TopicRow({ t, rank }: { t: TopicView; rank: number }) {
           <Intensity score={t.score} />
         </div>
         <Sparkline values={t.spark} />
-        {t.firstSeen && t.momentum !== "nouveau" && <p className="text-xs text-muted">repéré {relativeTime(t.firstSeen)}</p>}
+        {t.firstSeen && t.momentum !== "nouveau" && <p className="text-xs text-muted">démarré {relativeTime(t.firstSeen)}</p>}
       </div>
     </li>
   );
@@ -353,17 +378,25 @@ export function Dashboard({
       )}
 
       {snap && view.topics.length === 0 && <p className="text-muted">Aucun sujet pour ce thème dans le dernier relevé.</p>}
+      {view.hiddenCount > 0 && (
+        <p className="text-xs text-muted">
+          {view.hiddenCount} sujet{view.hiddenCount > 1 ? "s" : ""} masqué{view.hiddenCount > 1 ? "s" : ""} ·{" "}
+          <Link href="/reglages#lecture" className="text-link hover:underline">
+            gérer
+          </Link>
+        </p>
+      )}
       {view.topics.length > 0 && (
         <div className="space-y-8">
           <ol className="grid gap-5 lg:grid-cols-3" aria-label="À la une">
             {view.topics.slice(0, 3).map((t, i) => (
-              <HeroCard key={t.key} t={t} rank={i + 1} />
+              <HeroCard key={t.key} t={t} rank={i + 1} back={`/tendances?zone=${view.zone}&theme=${theme}`} />
             ))}
           </ol>
           {view.topics.length > 3 && (
             <ol start={4} className="divide-y divide-line border-y border-line" aria-label="Autres sujets">
               {view.topics.slice(3).map((t, i) => (
-                <TopicRow key={t.key} t={t} rank={i + 4} />
+                <TopicRow key={t.key} t={t} rank={i + 4} back={`/tendances?zone=${view.zone}&theme=${theme}`} />
               ))}
             </ol>
           )}

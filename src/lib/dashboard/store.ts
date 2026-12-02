@@ -215,10 +215,11 @@ export type DashboardStore = ReturnType<typeof createDashboardStore>;
 
 // --- Dynamique ---------------------------------------------------------------------
 
-export type Momentum = "nouveau" | "hausse" | "stable" | "installe" | "baisse";
+export type Momentum = "nouveau" | "retour" | "hausse" | "stable" | "installe" | "baisse";
 
 export const MOMENTUM_LABELS: Readonly<Record<Momentum, string>> = {
   nouveau: "Nouveau",
+  retour: "Revient",
   hausse: "En hausse",
   stable: "Stable",
   installe: "Installé",
@@ -232,6 +233,8 @@ export const MOMENTUM_LABELS: Readonly<Record<Momentum, string>> = {
 export function momentumOf(history: ReadonlyArray<number | null>, current: number): Momentum {
   const seen = history.filter((s): s is number => s !== null);
   if (!seen.length) return "nouveau";
+  // Absent du relevé précédent mais vu avant : le sujet revient (cycle de vie à la Google Trends).
+  if (history[history.length - 1] === null) return "retour";
   const last = [...history].reverse().find((s): s is number => s !== null)!;
   if (current >= last * 1.3) return "hausse";
   if (current <= last * 0.7) return "baisse";

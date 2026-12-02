@@ -105,7 +105,9 @@ describe("dynamique et planification", () => {
     expect(momentumOf([], 50)).toBe("nouveau");
     expect(momentumOf([null, null], 50)).toBe("nouveau");
     expect(momentumOf([20], 50)).toBe("hausse");
-    expect(momentumOf([80, null], 40)).toBe("baisse");
+    expect(momentumOf([80], 40)).toBe("baisse");
+    expect(momentumOf([80, null], 40)).toBe("retour"); // absent au relevé précédent, vu avant
+    expect(momentumOf([null, 30, null], 60)).toBe("retour");
     expect(momentumOf([50], 52)).toBe("stable");
     expect(momentumOf([48, 50, 51], 52)).toBe("installe");
   });
@@ -256,5 +258,49 @@ describe("point du matin", async () => {
   const { morningSteps } = await import("@/lib/dashboard/morning");
   it("un relevé puis un brief par zone, dans l'ordre", () => {
     expect(morningSteps([["france", "France"], ["monde", "Monde"]]).map((s) => s.label)).toEqual(["Relevé France", "Brief France", "Relevé Monde", "Brief Monde"]);
+  });
+});
+
+describe("cycle de vie", async () => {
+  const { lifecycle } = await import("@/lib/dashboard/lifecycle");
+  it("actif, ou terminé depuis N relevés", () => {
+    const t = (topic: boolean, at = "2026-12-01T08:00:00Z") => ({ at, topic: topic ? {} : null });
+    expect(lifecycle([t(true), t(true)])).toEqual({ ended: false, label: "Actif" });
+    const ended = lifecycle([t(true, "2026-12-01T08:00:00Z"), t(false), t(false)], new Date("2026-12-02T08:00:00Z"));
+    expect(ended.ended).toBe(true);
+    expect(ended.label).toMatch(/^Terminé : absent des 2 derniers relevés \(dernière apparition hier\)$/);
+  });
+});
+
+describe("fiche de sujet", async () => {
+  const { buildSheetPrompt } = await import("@/lib/dashboard/sheet");
+  it("plan fixe, éléments et liens avec registre", () => {
+    const p = buildSheetPrompt({
+      topic: { name: "Sarkozy condamné", summary: "Cinq ans.", evidence: [{ signal: "presse", title: "t", url: null, detail: "5 rédactions", magnitude: 5, links: [{ title: "Le verdict", url: "https://www.lemonde.fr/x", source: "Le Monde", video: true }] }] },
+      appearances: [{ createdAt: "2026-12-01T08:00:00Z", rank: 3 }],
+      zoneLabel: "France",
+      language: "français",
+    });
+    for (const s of ["## En bref", "## Chronologie", "## Acteurs et positions", "## Points de vue opposés", "## Enjeux et suite"]) expect(p).toContain(s);
+    expect(p).toMatch(/Le verdict — Le Monde \(registre : .*\) \[vidéo\] — https:\/\/www\.lemonde\.fr\/x/);
+    expect(p).toContain("(rang 3)");
+  });
+});
+
+describe("surlignage et masquage", async () => {
+  const { highlightPattern } = await import("@/lib/highlight");
+  const { isMuted } = await import("@/lib/dashboard/view");
+  it("mots entiers, sans casse, les plus longs d'abord", () => {
+    const re = highlightPattern(["IA", "Nvidia", "Assemblée nationale"])!;
+    expect("L'IA et NVIDIA à l'Assemblée nationale, pas Libia".match(re)).toEqual(["IA", "NVIDIA", "Assemblée nationale"]);
+    expect(highlightPattern([" ", "x"])).toBeNull();
+  });
+  it("sujet masqué par sa clé ou par un mot", () => {
+    const t = { key: "k1", name: "Grand Prix de F1 à Abou Dhabi", summary: "", evidence: [] };
+    const mute = (kind: "sujet" | "mot", value: string) => ({ id: "x", kind, value, label: value, until: null, createdAt: "" });
+    expect(isMuted(t, [mute("sujet", "k1")])).toBe(true);
+    expect(isMuted(t, [mute("mot", "F1")])).toBe(true);
+    expect(isMuted(t, [mute("mot", "F2")])).toBe(false);
+    expect(isMuted(t, [])).toBe(false);
   });
 });

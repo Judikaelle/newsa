@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { startResearch } from "@/app/actions";
+import { startResearch, writeTopicSheet } from "@/app/actions";
+import { Markdown } from "@/components/markdown";
+import { SubmitButton } from "@/components/submit-button";
+import { readingPrefsRepo } from "@/lib/repo";
 import { AttentionChart } from "@/components/attention-chart";
 import { Intensity, SignalPills } from "@/components/dashboard";
 import { ReliabilityBadge } from "@/components/reliability-badge";
@@ -10,10 +13,11 @@ import { dashboardStore } from "@/lib/dashboard/scheduler";
 import { formatDateTime, hostOf, relativeTime, truncate } from "@/lib/format";
 import { SIGNAL_LABELS } from "@/lib/signals";
 import { loadTrendsConfig } from "@/lib/trends/config";
+import { lifecycle } from "@/lib/dashboard/lifecycle";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ key: string }> };
+type Props = { params: Promise<{ key: string }>; searchParams: Promise<{ fiche?: string }> };
 
 const WIKI_LANG: Readonly<Record<string, string[]>> = { france: ["fr", "en"], monde: ["en", "fr"] };
 
@@ -55,8 +59,10 @@ function ScoreChart({ timeline }: { timeline: Array<{ at: string; topic: { score
   );
 }
 
-export default async function TopicPage({ params }: Props) {
-  const h = topicHistory((await params).key);
+export default async function TopicPage({ params, searchParams }: Props) {
+  const key = (await params).key;
+  const sheetFailed = (await searchParams).fiche === "echec";
+  const h = topicHistory(key);
   if (!h) notFound();
   const { last, appearances, timeline } = h;
   let zoneLabel = last.zone;
@@ -72,6 +78,8 @@ export default async function TopicPage({ params }: Props) {
     e.links?.length ? e.links.map((l) => ({ ...l, signal: e.signal })) : e.url ? [{ title: e.title, url: e.url, source: hostOf(e.url) || SIGNAL_LABELS[e.signal], signal: e.signal }] : [],
   );
   const best = appearances.reduce((b, a) => (a.rank < b.rank ? a : b), appearances[0]!);
+  const life = lifecycle(timeline);
+  const sheet = readingPrefsRepo().sheet(key);
 
   return (
     <article className="space-y-10">
@@ -84,7 +92,8 @@ export default async function TopicPage({ params }: Props) {
         <h1 className="display text-[clamp(2rem,4.5vw,3.2rem)]">{last.name}</h1>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
           <Intensity score={last.score} />
-          <span>Repéré {relativeTime(appearances[0]!.createdAt)}</span>
+          <span>Démarré {relativeTime(appearances[0]!.createdAt)}</span>
+          <span className={life.ended ? "font-medium text-muted" : "font-medium text-ok"}>{life.label}</span>
           <span>
             Présent dans {appearances.length} relevé{appearances.length > 1 ? "s" : ""} sur {timeline.length}
           </span>
@@ -104,6 +113,25 @@ export default async function TopicPage({ params }: Props) {
           </Link>
         </div>
       </header>
+
+      <section id="fiche" aria-labelledby="fiche-titre" className="max-w-[72ch] space-y-3 rounded-xl border border-line bg-surface p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 id="fiche-titre" className="text-lg font-semibold">
+            Fiche du sujet
+          </h2>
+          {sheet && <span className="text-xs text-muted">rédigée {relativeTime(sheet.createdAt)}</span>}
+        </div>
+        {sheet ? (
+          <Markdown>{sheet.markdown}</Markdown>
+        ) : (
+          <p className="text-sm text-muted">En bref, chronologie, acteurs et positions, points de vue opposés, enjeux : toujours le même plan, rédigé par Claude à partir des lectures ci-dessous.</p>
+        )}
+        <form action={writeTopicSheet}>
+          <input type="hidden" name="key" value={key} />
+          <SubmitButton label={sheet ? "Mettre à jour la fiche" : "Rédiger la fiche"} pending="Claude rédige la fiche…" className={sheet ? quietBtn : primaryBtn} />
+        </form>
+        {sheetFailed && <p className="text-sm text-warn">La fiche n&apos;a pas pu être rédigée (Claude indisponible ?). Réessaie dans un instant.</p>}
+      </section>
 
       <div className="grid gap-10 lg:grid-cols-2">
         <section aria-labelledby="evolution" className="space-y-3">

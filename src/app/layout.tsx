@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import { parseScale, parseTheme, SCALE_COOKIE, THEME_COOKIE } from "@/lib/prefs";
 import { Nav } from "@/components/nav";
 import { Shortcuts } from "@/components/shortcuts";
+import { Highlighter } from "@/components/highlighter";
+import { readingPrefsRepo } from "@/lib/repo";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,6 +22,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <div className="mx-auto flex min-h-dvh max-w-[1280px] flex-col md:flex-row">
           <Nav theme={theme} />
           <Shortcuts />
+          <Highlighter terms={readingPrefsRepo().highlights()} />
           <main className="min-w-0 flex-1 px-5 pb-20 pt-8 md:px-10 md:pt-12">{children}</main>
         </div>
       </body>

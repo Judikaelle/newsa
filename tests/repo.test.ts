@@ -96,3 +96,22 @@ describe("historique et modification", () => {
     expect(u).toMatchObject({ topic: "Godot 4.6", frequency: "weekly", depth: "deep", nextRunAt: new Date(2026, 11, 4, 9).toISOString() });
   });
 });
+
+describe("préférences de lecture", async () => {
+  const { createReadingPrefsRepo } = await import("@/lib/repo/reading-prefs");
+  const { openDatabase } = await import("@/lib/db");
+  it("masquages avec durée, surlignage, fiches", () => {
+    const p = createReadingPrefsRepo(openDatabase(":memory:"));
+    const t0 = new Date("2026-12-02T08:00:00Z");
+    p.mute("mot", "F1", "F1", 7, t0);
+    p.mute("sujet", "abc123", "Sarkozy", null, t0);
+    expect(p.activeMutes(t0).map((m) => m.label).sort()).toEqual(["F1", "Sarkozy"]);
+    expect(p.activeMutes(new Date("2026-12-10T08:00:00Z")).map((m) => m.label)).toEqual(["Sarkozy"]);
+    expect(p.purgeExpired(new Date("2026-12-10T08:00:00Z"))).toBe(1);
+    p.setHighlights(["Godot", " godot ", "x", "Nvidia"]);
+    expect(p.highlights()).toEqual(["Godot", "Nvidia"]);
+    p.saveSheet("k1", "france", "# A");
+    p.saveSheet("k1", "france", "# B");
+    expect(p.sheet("k1")?.markdown).toBe("# B");
+  });
+});

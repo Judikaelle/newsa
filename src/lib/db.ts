@@ -78,6 +78,25 @@ const MIGRATIONS: readonly string[] = [
    CREATE INDEX brief_questions_run ON brief_questions(run_id, created_at);`,
   // 4 — brief rédigé d'un relevé de tendances (bouton « Résumer »).
   `ALTER TABLE trend_snapshots ADD COLUMN summary TEXT;`,
+  // 5 — fiches de sujet, sujets ou mots masqués, préférences de lecture.
+  `CREATE TABLE topic_sheets (
+     key        TEXT PRIMARY KEY,
+     zone       TEXT NOT NULL,
+     markdown   TEXT NOT NULL,
+     created_at TEXT NOT NULL
+   );
+   CREATE TABLE mutes (
+     id         TEXT PRIMARY KEY,
+     kind       TEXT NOT NULL CHECK (kind IN ('sujet','mot')),
+     value      TEXT NOT NULL,
+     label      TEXT NOT NULL,
+     until      TEXT,
+     created_at TEXT NOT NULL
+   );
+   CREATE TABLE prefs (
+     key   TEXT PRIMARY KEY,
+     value TEXT NOT NULL
+   );`,
 ];
 
 /** Exécute `fn` dans une transaction (BEGIN IMMEDIATE … COMMIT / ROLLBACK). */

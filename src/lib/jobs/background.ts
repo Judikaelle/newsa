@@ -1,4 +1,4 @@
-import { runsRepo, watchesRepo } from "../repo";
+import { readingPrefsRepo, runsRepo, watchesRepo } from "../repo";
 import type { RunsRepo } from "../repo/runs";
 import type { WatchesRepo } from "../repo/watches";
 import type { Depth, DiscoverOptions } from "../types";
@@ -49,6 +49,7 @@ export function startBackground(): Background {
   const worker = new Worker(runs);
 
   runs.compactOldLogs();
+  readingPrefsRepo().purgeExpired();
   const requeued = runs.requeueInterrupted();
   if (requeued) console.info(`[newsa] ${requeued} run(s) interrompu(s) remis en file`);
 

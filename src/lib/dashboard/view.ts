@@ -1,4 +1,5 @@
-import { watchesRepo } from "../repo";
+import { readingPrefsRepo, watchesRepo } from "../repo";
+import type { Mute } from "../repo/reading-prefs";
 import { dashboardStore, runningZone } from "./scheduler";
 import { matchesWatch } from "./watches";
 import { momentumOf, type Momentum, type Snapshot, type StoredTopic } from "./store";
@@ -22,9 +23,16 @@ export interface DashboardView {
   readonly topics: TopicView[];
   /** Sujets nouveaux pour l'utilisateur (0 au premier passage). */
   readonly newForYouCount: number;
+  /** Sujets du relevé masqués par l'utilisateur (sujet ou mot). */
+  readonly hiddenCount: number;
 }
 
 const SPARK_POINTS = 12;
+
+/** Un sujet est-il masqué ? Par sa clé, ou parce qu'un mot masqué y figure. Pure, testée. */
+export function isMuted(t: Pick<StoredTopic, "key" | "name" | "summary" | "evidence">, mutes: readonly Mute[]): boolean {
+  return mutes.some((m) => (m.kind === "sujet" ? m.value === t.key : matchesWatch(m.value, { name: t.name, summary: t.summary, evidence: [] })));
+}
 
 /** Cookie du dernier relevé vu, par zone. */
 export const seenCookie = (zone: string) => `newsa-vu-${zone}`;
@@ -34,11 +42,13 @@ export function dashboardView(zone: string, theme: string | null, seenSnapshotId
   const recent = store.recentDone(zone, SPARK_POINTS); // du plus récent au plus ancien
   const current = recent[0] ?? null;
   const lastAttempt = store.lastAny(zone) ?? null;
-  if (!current) return { zone, snapshot: null, lastAttempt, running: runningZone() === zone, topics: [], newForYouCount: 0 };
+  if (!current) return { zone, snapshot: null, lastAttempt, running: runningZone() === zone, topics: [], newForYouCount: 0, hiddenCount: 0 };
 
   const chronological = [...recent].reverse();
   const scores = store.scores(chronological.map((s) => s.id));
-  const topics = store.topicsOf(current.id).filter((t) => !theme || theme === "tout" || t.theme === theme);
+  const mutes = readingPrefsRepo().activeMutes();
+  const themed = store.topicsOf(current.id).filter((t) => !theme || theme === "tout" || t.theme === theme);
+  const topics = themed.filter((t) => !isMuted(t, mutes));
   const firstSeen = store.firstSeen(topics.map((t) => t.key));
   const watches = watchesRepo().list().filter((w) => w.enabled);
   // Premier passage (aucun relevé vu) : rien n'est « nouveau pour toi », sinon tout le serait.
@@ -58,6 +68,7 @@ export function dashboardView(zone: string, theme: string | null, seenSnapshotId
     };
   });
   return {
+    hiddenCount: themed.length - topics.length,
     newForYouCount: views.filter((v) => v.newForYou).length,
     topics: views,
     zone,
