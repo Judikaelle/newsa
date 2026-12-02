@@ -19,6 +19,7 @@ const base: Run = {
   synthProvider: "claude-code",
   error: null,
   log: "",
+  pressJson: null,
 };
 
 describe("notificationFor", () => {

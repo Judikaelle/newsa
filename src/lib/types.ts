@@ -35,6 +35,8 @@ export interface Run {
   readonly synthProvider: string | null;
   readonly error: string | null;
   readonly log: string;
+  /** Articles de presse trouvés pour le sujet (JSON de PressHit[]), ou null. */
+  readonly pressJson: string | null;
 }
 
 export interface Watch {

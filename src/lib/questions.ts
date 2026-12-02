@@ -4,7 +4,8 @@ import { db as getDb, type DB } from "./db";
 import { parseResearchJson, reportsOf } from "./engine/schema";
 import { truncate } from "./format";
 import { askClaude } from "./synth/claude-code";
-import { evidenceBlock } from "./synth/prompt";
+import { evidenceBlock, pressBlock } from "./synth/prompt";
+import type { PressHit } from "./presse/search";
 import type { Run } from "./types";
 
 /** Questions posées sur un brief, répondues par Claude à partir des seules preuves collectées. */
@@ -70,12 +71,19 @@ export const QUESTION_SYSTEM = [
 ].join("\n");
 
 /** Prompt d'une question : brief, preuves et échanges précédents. Pure, testée. */
-export function buildQuestionPrompt(run: Pick<Run, "topic" | "briefMd" | "reportJson">, previous: readonly BriefQuestion[], question: string, language: string): string {
+export function buildQuestionPrompt(run: Pick<Run, "topic" | "briefMd" | "reportJson"> & { pressJson?: string | null }, previous: readonly BriefQuestion[], question: string, language: string): string {
   const parts = [`Sujet du brief : ${run.topic}`, "", "<brief>", truncate(run.briefMd ?? "", 4000), "</brief>", ""];
   if (run.reportJson) {
     for (const { label, report } of reportsOf(parseResearchJson(run.reportJson))) {
       if (label) parts.push(`=== ${label} ===`);
       parts.push("<preuves>", evidenceBlock(report), "</preuves>", "");
+    }
+  }
+  if (run.pressJson) {
+    try {
+      parts.push("<presse>", pressBlock(JSON.parse(run.pressJson) as PressHit[]), "</presse>", "");
+    } catch {
+      /* presse illisible : on s'en passe */
     }
   }
   const answered = previous.filter((q) => q.answer).slice(-4);

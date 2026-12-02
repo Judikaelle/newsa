@@ -170,3 +170,40 @@ describe("flux YouTube", () => {
     expect(v?.image).toMatch(/^https:\/\/i\d?\.ytimg\.com\//);
   });
 });
+
+describe("recherche presse", async () => {
+  const { parseNewsSearch, articleMatches } = await import("@/lib/presse/search");
+  it("Google News : titre sans la source, site du média, date", () => {
+    const xml = `<rss><channel><item><title>VIH : l'Institut Pasteur dévoile une piste - Le HuffPost</title><link>https://news.google.com/rss/articles/abc</link><pubDate>Tue, 01 Dec 2026 08:23:15 GMT</pubDate><source url="https://www.huffingtonpost.fr">Le HuffPost</source></item></channel></rss>`;
+    expect(parseNewsSearch(xml)).toEqual([
+      { title: "VIH : l'Institut Pasteur dévoile une piste", url: "https://news.google.com/rss/articles/abc", source: "Le HuffPost", sourceUrl: "https://www.huffingtonpost.fr", published: "2026-12-01T08:23:15.000Z", summary: null },
+    ]);
+  });
+  it("un article des flux correspond si tous les mots du sujet y sont", () => {
+    expect(articleMatches("VIH guérison", { title: "Une piste de guérison du VIH à Pasteur", summary: null })).toBe(true);
+    expect(articleMatches("VIH guérison", { title: "Journée mondiale du VIH", summary: null })).toBe(false);
+    expect(articleMatches("IA", { title: "L'IA au Sénat", summary: null })).toBe(true);
+    expect(articleMatches("IA", { title: "Crise en Libia", summary: null })).toBe(false);
+  });
+});
+
+describe("onglet Actu", async () => {
+  const { googleNewsSection, buildActu } = await import("@/lib/presse/actu");
+  it("rubrique Google News par zone et thème", () => {
+    expect(googleNewsSection("france", "sante")).toBe("https://news.google.com/rss/headlines/section/topic/HEALTH?hl=fr&gl=FR&ceid=FR:fr");
+    expect(googleNewsSection("monde", "politique")).toContain("/topic/WORLD?hl=en-US");
+    expect(googleNewsSection("france", "tout")).toBe("https://news.google.com/rss?hl=fr&gl=FR&ceid=FR:fr");
+    expect(googleNewsSection("france", "jeux")).toBeNull();
+  });
+  it("histoires de plusieurs rédactions, puis fil chronologique", () => {
+    const a = (title: string, source: string, h: number) => ({ title, url: `https://ex.fr/${source}/${h}`, source, sourceUrl: null, published: new Date(Date.UTC(2026, 11, 2, h)).toISOString(), summary: null });
+    const { stories, latest } = buildActu([
+      a("Institut Pasteur : une piste de rémission du VIH", "Le Monde", 8),
+      a("VIH : l'Institut Pasteur ouvre une piste de rémission", "HuffPost", 9),
+      a("Un article isolé sur la météo", "Ouest-France", 10),
+    ]);
+    expect(stories).toHaveLength(1);
+    expect(stories[0]?.outlets.sort()).toEqual(["HuffPost", "Le Monde"]);
+    expect(latest.map((x) => x.source)).toEqual(["Ouest-France", "HuffPost", "Le Monde"]);
+  });
+});

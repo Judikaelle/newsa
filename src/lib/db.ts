@@ -97,6 +97,8 @@ const MIGRATIONS: readonly string[] = [
      key   TEXT PRIMARY KEY,
      value TEXT NOT NULL
    );`,
+  // 6 — presse trouvée pour une recherche (Google News + flux), à côté des réseaux.
+  `ALTER TABLE runs ADD COLUMN press_json TEXT;`,
 ];
 
 /** Exécute `fn` dans une transaction (BEGIN IMMEDIATE … COMMIT / ROLLBACK). */

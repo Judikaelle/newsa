@@ -1,10 +1,16 @@
 import { engagementParts, formatDate, sourceLabel, truncate } from "../format";
 import { reportsOf, type ParsedResearch } from "../engine/schema";
 import type { Synthesizer } from "./index";
+import type { PressHit } from "../presse/search";
 
 /** Brief déterministe, sans IA : les groupes d'histoires les mieux classés et leurs liens. */
-export function rawBrief(topic: string, parsed: ParsedResearch): string {
+export function rawBrief(topic: string, parsed: ParsedResearch, press: readonly PressHit[] = []): string {
   const out: string[] = [`# ${topic}`, ""];
+  if (press.length) {
+    out.push("## Dans la presse", "");
+    for (const a of press.slice(0, 10)) out.push(`- [${truncate(a.title, 120)}](${a.url}) · ${a.source}${a.published ? ` · ${formatDate(a.published)}` : ""}`);
+    out.push("");
+  }
   for (const { label, report } of reportsOf(parsed)) {
     if (label) out.push(`## ${label}`, "");
     out.push(`*Brief brut (sans IA) — ${report.window_days} derniers jours, ${report.results.length} éléments classés.*`, "");
@@ -30,7 +36,7 @@ export function rawBrief(topic: string, parsed: ParsedResearch): string {
 
 export const rawSynthesizer: Synthesizer = {
   name: "none",
-  async synthesize({ topic, parsed }) {
-    return rawBrief(topic, parsed);
+  async synthesize({ topic, parsed, press }) {
+    return rawBrief(topic, parsed, press);
   },
 };

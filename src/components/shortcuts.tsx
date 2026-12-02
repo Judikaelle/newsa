@@ -3,11 +3,12 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-const ROUTES: Readonly<Record<string, string>> = { a: "/", t: "/tendances", v: "/veille", h: "/historique" };
+const ROUTES: Readonly<Record<string, string>> = { a: "/", n: "/actu", t: "/tendances", v: "/veille", h: "/historique" };
 
 const HELP: ReadonlyArray<[string, string]> = [
   ["/", "Chercher"],
   ["A", "Accueil"],
+  ["N", "Actu"],
   ["T", "Tendances"],
   ["V", "Veille"],
   ["H", "Historique"],

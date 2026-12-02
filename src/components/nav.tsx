@@ -7,6 +7,7 @@ import { ThemePicker } from "./theme-picker";
 
 const LINKS = [
   { href: "/", label: "Rechercher" },
+  { href: "/actu", label: "Actu" },
   { href: "/veille", label: "Veille" },
   { href: "/historique", label: "Historique" },
   { href: "/tendances", label: "Tendances" },

@@ -110,9 +110,9 @@ export function extractJson(text: string): unknown {
 
 export const claudeCodeSynthesizer: Synthesizer = {
   name: "claude-code",
-  async synthesize({ topic, parsed, previousBrief, onLog, signal }) {
+  async synthesize({ topic, parsed, previousBrief, onLog, signal, press }) {
     const cfg = config();
-    const prompt = buildSynthesisPrompt({ topic, parsed, language: cfg.briefLanguage, previousBrief });
+    const prompt = buildSynthesisPrompt({ topic, parsed, language: cfg.briefLanguage, previousBrief, press });
     onLog?.(`[Newsa] Synthèse avec Claude Code (${Math.round(prompt.length / 1000)} k caractères de preuves)…`);
     return askClaude({ system: SYSTEM_PROMPT, prompt, signal });
   },

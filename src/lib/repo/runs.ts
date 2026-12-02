@@ -18,6 +18,7 @@ interface RunRow {
   synth_provider: string | null;
   error: string | null;
   log: string;
+  press_json?: string | null;
 }
 
 const LOG_MAX_CHARS = 20_000;
@@ -38,6 +39,7 @@ function toRun(r: RunRow): Run {
     synthProvider: r.synth_provider,
     error: r.error,
     log: r.log,
+    pressJson: r.press_json ?? null,
   };
 }
 
@@ -52,7 +54,7 @@ export interface NewRun {
 
 /** Colonnes légères pour les listes (sans le JSON du rapport). */
 const LIST_COLUMNS =
-  "id, kind, topic, options, watch_id, status, created_at, started_at, finished_at, NULL AS report_json, NULL AS brief_md, synth_provider, error, '' AS log";
+  "id, kind, topic, options, watch_id, status, created_at, started_at, finished_at, NULL AS report_json, NULL AS brief_md, synth_provider, error, '' AS log, NULL AS press_json";
 
 export function createRunsRepo(db: DB) {
   return {
@@ -122,6 +124,10 @@ export function createRunsRepo(db: DB) {
       db.prepare(
         `UPDATE runs SET log = substr(log || ? || char(10), -${LOG_MAX_CHARS}) WHERE id = ?`,
       ).run(line, id);
+    },
+
+    savePress(id: string, pressJson: string): void {
+      db.prepare(`UPDATE runs SET press_json = ? WHERE id = ?`).run(pressJson, id);
     },
 
     saveReport(id: string, reportJson: string): void {

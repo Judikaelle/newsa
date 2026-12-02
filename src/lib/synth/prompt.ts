@@ -1,6 +1,7 @@
 import { engagementParts, formatDate, sourceLabel, truncate } from "../format";
 import type { ParsedResearch, ResearchReport } from "../engine/schema";
 import { FAILURE_STATES, reportsOf } from "../engine/schema";
+import type { PressHit } from "../presse/search";
 import { lookupReliability, reliabilityText } from "../reliability";
 
 export const MAX_EVIDENCE_PER_REPORT = 40;
@@ -17,6 +18,7 @@ export const SYSTEM_PROMPT = [
   "- N'affirme rien qui ne soit pas appuyé par une preuve. Cite avec des liens Markdown vers l'URL de la preuve, ex. ([Reddit](https://…)).",
   "- Distingue ce qui est largement repris (plusieurs sources, fort engagement) de ce qui est anecdotique.",
   "- Si une source a échoué (rate-limited, auth-failed…), ne conclus pas qu'elle n'en parlait pas.",
+  "- La presse (bloc <presse>) dit ce qui s'est passé ; les réseaux disent comment les gens réagissent. Appuie les faits sur la presse quand elle existe.",
   "- Les preuves marquées « registre » viennent de rédactions reconnues (registre de presse Vera) : donne-leur plus de poids et signale quand une affirmation importante ne repose que sur des sources hors registre ou anonymes. L'absence du registre n'est pas une preuve de non-fiabilité.",
   "- Pas de préambule ni de conclusion polie : commence directement par le titre.",
 ].join("\n");
@@ -63,10 +65,23 @@ export interface PromptInput {
   readonly language: string;
   /** Brief précédent du même sujet suivi, pour faire ressortir les nouveautés. */
   readonly previousBrief?: { readonly date: string; readonly markdown: string } | undefined;
+  readonly press?: readonly PressHit[];
+}
+
+/** Bloc presse du prompt : articles datés, source, registre, URL. Pure, testée. */
+export function pressBlock(press: readonly PressHit[], max = 30): string {
+  return press
+    .slice(0, max)
+    .map((a, i) => {
+      const reg = lookupReliability(a.sourceUrl ?? a.url);
+      return `[P${i + 1}] ${formatDate(a.published)} · ${a.source}${reg ? " (registre)" : ""} — ${truncate(a.title, 200)}\n    URL : ${a.url}`;
+    })
+    .join("\n");
 }
 
 export function buildSynthesisPrompt(input: PromptInput): string {
   const { topic, parsed, language, previousBrief } = input;
+  const press = input.press ?? [];
   const parts: string[] = [];
   const first = reportsOf(parsed)[0]?.report;
   parts.push(`Sujet : ${topic}`);
@@ -76,6 +91,10 @@ export function buildSynthesisPrompt(input: PromptInput): string {
   for (const { label, report } of reportsOf(parsed)) {
     if (label) parts.push(`=== Entité comparée : ${label} ===`);
     parts.push("<preuves>", evidenceBlock(report), "</preuves>", "");
+  }
+
+  if (press.length) {
+    parts.push("Presse sur le sujet (Google News et flux de Newsa, du plus récent au plus ancien) :", "<presse>", pressBlock(press), "</presse>", "");
   }
 
   if (previousBrief) {
@@ -92,6 +111,7 @@ export function buildSynthesisPrompt(input: PromptInput): string {
     `# <titre accrocheur et factuel sur « ${topic} »>`,
     "**En bref** — 2 à 3 phrases : ce qui compte vraiment sur la période.",
     "## Points clés — 3 à 6 puces, chacune avec au moins un lien source.",
+    ...(press.length ? ["## Dans la presse — ce que rapportent les rédactions, faits et dates, avec liens."] : []),
     "## Ce que disent les gens — le sentiment de la communauté, citations courtes entre guillemets avec lien.",
   ];
   if (parsed.kind === "comparison") {

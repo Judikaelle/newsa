@@ -55,6 +55,8 @@ export function researchProgress(lines: readonly string[], status: RunStatus): P
     for (const [re, label] of ENGINE_SOURCES) {
       if (re.test(line) && !seen.has(label)) seen.set(label, { label, state: "active" });
     }
+    const press = line.match(/^\[Presse\] (\d+) articles/);
+    if (press) seen.set("Presse", { label: "Presse", state: "done", count: Number(press[1]) });
     const done = line.match(/Research complete[^-]*-\s*(.*)$/);
     if (done?.[1]) {
       collected = true;

@@ -1,4 +1,6 @@
 import { CANCELLED_MESSAGE, RunCancelledError } from "../cancel";
+import { config } from "../config";
+import { searchPress, type PressHit } from "../presse/search";
 import { parseResearchJson } from "../engine/schema";
 import { runResearch } from "../engine/runner";
 import { parseTrendsJson } from "../trends/report";
@@ -28,8 +30,24 @@ export async function executeRun(run: Run, runs: RunsRepo, signal?: AbortSignal)
       return;
     }
 
-    const raw = await runResearch(run.topic, run.options as ResearchOptions, log, signal);
+    // La presse (Google News + flux) en parallèle des réseaux : les faits, pas seulement les réactions.
+    const opts = run.options as ResearchOptions;
+    const pressP: Promise<PressHit[]> = config().mock
+      ? Promise.resolve([])
+      : searchPress(run.topic, opts.days, signal)
+          .then((r) => {
+            log(`[Presse] ${r.hits.length} articles sur ${opts.days} jours${r.errors.length ? ` (${r.errors.join(" ; ")})` : ""}.`);
+            return r.hits;
+          })
+          .catch((e) => {
+            if (signal?.aborted) throw e;
+            log(`[Presse] Recherche impossible : ${errMsg(e)}`);
+            return [];
+          });
+    const raw = await runResearch(run.topic, opts, log, signal);
+    const press = await pressP;
     checkNotCancelled(signal);
+    if (press.length) runs.savePress(run.id, JSON.stringify(press));
     const parsed = parseResearchJson(raw);
     runs.saveReport(run.id, raw);
     runs.setStatus(run.id, "synthesizing");
@@ -37,14 +55,14 @@ export async function executeRun(run: Run, runs: RunsRepo, signal?: AbortSignal)
     const previousBrief = run.watchId ? runs.lastBriefForWatch(run.watchId, run.id) : undefined;
     const synth = getSynthesizer();
     try {
-      const brief = await synth.synthesize({ topic: run.topic, parsed, previousBrief, onLog: log, signal });
+      const brief = await synth.synthesize({ topic: run.topic, parsed, previousBrief, onLog: log, signal, press });
       checkNotCancelled(signal);
       runs.complete(run.id, brief, synth.name);
     } catch (e) {
       if (signal?.aborted || e instanceof RunCancelledError) throw e;
       // La collecte a réussi : on garde un brief brut plutôt que de tout perdre.
       log(`[Newsa] Synthèse impossible, brief brut utilisé : ${errMsg(e)}`);
-      const brief = await rawSynthesizer.synthesize({ topic: run.topic, parsed });
+      const brief = await rawSynthesizer.synthesize({ topic: run.topic, parsed, press });
       runs.complete(run.id, brief, rawSynthesizer.name, `Synthèse IA indisponible : ${errMsg(e)}`);
     }
   } catch (e) {

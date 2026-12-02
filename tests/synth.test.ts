@@ -151,3 +151,21 @@ describe("pour aller plus loin", async () => {
     expect(buildSynthesisPrompt({ topic: "t", parsed: parseResearchJson(fixture("research.json")), language: "français" })).toContain("## Pour aller plus loin");
   });
 });
+
+describe("presse dans les briefs", async () => {
+  const { buildSynthesisPrompt, pressBlock } = await import("@/lib/synth/prompt");
+  const { parseResearchJson } = await import("@/lib/engine/schema");
+  const hit = { title: "VIH : une piste de rémission", url: "https://news.google.com/rss/articles/x", source: "Le Monde", sourceUrl: "https://www.lemonde.fr", published: "2026-12-01T08:00:00Z", summary: null };
+  it("bloc presse daté, avec registre d'après le site du média", () => {
+    expect(pressBlock([hit])).toMatch(/^\[P1\] 1 déc\. 2026 · Le Monde \(registre\) — VIH : une piste de rémission\n {4}URL : https:\/\/news\.google\.com/);
+  });
+  it("le prompt ajoute la presse et la section dédiée seulement s'il y en a", () => {
+    const parsed = parseResearchJson(fixture("research.json"));
+    const withPress = buildSynthesisPrompt({ topic: "VIH", parsed, language: "français", press: [hit] });
+    expect(withPress).toContain("<presse>");
+    expect(withPress).toContain("## Dans la presse");
+    const without = buildSynthesisPrompt({ topic: "VIH", parsed, language: "français" });
+    expect(without).not.toContain("<presse>");
+    expect(without).not.toContain("## Dans la presse");
+  });
+});
