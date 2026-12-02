@@ -448,7 +448,7 @@ export default async function SettingsPage({ searchParams }: Props) {
             <form action={checkEngineUpdate}>
               <SubmitButton label="Vérifier les mises à jour" pending="Vérification…" className="text-sm text-link hover:underline disabled:opacity-60" />
             </form>
-            <p className="text-xs text-muted">Une nouvelle version est testée en mode démo juste après l&apos;installation ; en cas d&apos;échec, Newsa revient à la précédente.</p>
+            <p className="text-xs text-muted">Vérifiée automatiquement à l&apos;ouverture de Newsa, au plus une fois par jour ; rien n&apos;est installé sans ton clic. Un point apparaît à côté de « Réglages » quand une version est disponible. Une nouvelle version est testée en mode démo juste après l&apos;installation ; en cas d&apos;échec, Newsa revient à la précédente.</p>
           </div>
           <p className="text-xs text-muted">Ces valeurs se changent dans .env.local, puis en relançant Newsa.</p>
         </Card>

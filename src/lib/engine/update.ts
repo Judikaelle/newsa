@@ -116,3 +116,26 @@ export async function updateEngine(tag: string): Promise<{ ok: boolean; message:
   await checkEngine();
   return { ok: true, message: `Moteur mis à jour : ${previous ?? "?"} → ${tag}, test réussi.` };
 }
+
+/** Une version plus récente que celle installée est-elle connue ? Pure, testée. */
+export function updateAvailable(c: EngineCheck | null): boolean {
+  return !!c?.latest && !!c.installed && compareTags(c.latest, c.installed) > 0;
+}
+
+/** La dernière vérification date-t-elle de plus de `hours` ? Pure, testée. */
+export function checkIsStale(c: EngineCheck | null, now: Date = new Date(), hours = 24): boolean {
+  return !c || now.getTime() - new Date(c.at).getTime() >= hours * 3600_000;
+}
+
+/**
+ * À l'ouverture puis une fois par jour : un seul appel `git ls-remote`, rien n'est installé.
+ * Ne lève jamais.
+ */
+let checking = false;
+export function checkEngineIfStale(now: Date = new Date()): void {
+  if (checking || config().mock || !checkIsStale(lastEngineCheck(), now)) return;
+  checking = true;
+  checkEngine()
+    .catch((e) => console.error("[newsa] vérification du moteur :", e))
+    .finally(() => (checking = false));
+}

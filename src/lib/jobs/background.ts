@@ -10,6 +10,7 @@ import { backupDatabase } from "../backup";
 import { config } from "../config";
 import { db } from "../db";
 import path from "node:path";
+import { checkEngineIfStale } from "../engine/update";
 
 /** Sauvegarde du jour (sans effet si elle existe déjà). Ne lève jamais. */
 function dailyBackup(): void {
@@ -62,6 +63,7 @@ export function startBackground(): Background {
       console.error("[newsa] planificateur :", e);
     }
     dailyBackup();
+    checkEngineIfStale();
   };
   const timer = setInterval(tick, TICK_MS);
   timer.unref();

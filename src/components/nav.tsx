@@ -15,7 +15,7 @@ const LINKS = [
   { href: "/reglages", label: "Réglages", hint: "Sources, lecture, sauvegardes" },
 ] as const;
 
-export function Nav({ theme }: { theme: ThemeId }) {
+export function Nav({ theme, engineUpdate = null }: { theme: ThemeId; engineUpdate?: string | null }) {
   const pathname = usePathname();
   const isActive = (href: string) => (href === "/" ? pathname === "/" || pathname.startsWith("/runs") : pathname.startsWith(href));
   return (
@@ -34,6 +34,9 @@ export function Nav({ theme }: { theme: ThemeId }) {
             className="rounded-md py-1 text-[0.95rem] text-muted transition-colors hover:text-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink md:-mx-2 md:px-2 md:aria-[current=page]:bg-surface"
           >
             {l.label}
+            {l.href === "/reglages" && engineUpdate && (
+              <span className="ml-1.5 inline-block size-2 rounded-full bg-signal align-middle" title={`Moteur ${engineUpdate} disponible`} aria-label={`Moteur ${engineUpdate} disponible`} />
+            )}
           </Link>
         ))}
       </nav>

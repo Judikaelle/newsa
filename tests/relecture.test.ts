@@ -25,3 +25,19 @@ describe("corrections de la relecture", () => {
     expect(parseFeed(feed("file:///etc/passwd"))).toEqual([]);
   });
 });
+
+describe("vérification du moteur à l'ouverture", async () => {
+  const { updateAvailable, checkIsStale } = await import("@/lib/engine/update");
+  const at = "2026-12-01T08:00:00Z";
+  it("signale une version plus récente seulement", () => {
+    expect(updateAvailable({ installed: "v4.8.1", latest: "v4.9.0", at })).toBe(true);
+    expect(updateAvailable({ installed: "v4.8.1", latest: "v4.8.1", at })).toBe(false);
+    expect(updateAvailable({ installed: null, latest: "v4.9.0", at })).toBe(false);
+    expect(updateAvailable(null)).toBe(false);
+  });
+  it("revérifie au plus une fois par jour", () => {
+    expect(checkIsStale(null)).toBe(true);
+    expect(checkIsStale({ installed: "v1.0.0", latest: "v1.0.0", at }, new Date("2026-12-01T20:00:00Z"))).toBe(false);
+    expect(checkIsStale({ installed: "v1.0.0", latest: "v1.0.0", at }, new Date("2026-12-02T08:00:00Z"))).toBe(true);
+  });
+});
