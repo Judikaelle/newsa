@@ -1,3 +1,4 @@
+import { detectHardware, localModels, ollamaModelsDir } from "@/lib/local-ai";
 import { productHuntToken } from "@/lib/radar";
 import { firstParams } from "@/lib/params";
 import type { Metadata } from "next";
@@ -159,6 +160,7 @@ export default async function SettingsPage({ searchParams }: Props) {
   const cfg = config();
   const engineCheck = lastEngineCheck();
   const engineInstalled = await installedTag();
+  const [hw, locals] = [await detectHardware(), localModels()];
   const [d, doc] = await Promise.all([diagnose(), doctor()]);
   const usage = usageSummary();
   const limits = readRateLimits();
@@ -426,6 +428,16 @@ export default async function SettingsPage({ searchParams }: Props) {
                 ["Moteur last30days", `${engineInstalled ?? "version inconnue"} · ${cfg.engineDir}`],
                 ["Base de données", cfg.dbPath],
                 ["Sauvegardes", backups.length ? `${backups.length} copie(s), la dernière : ${backups[0]}` : "aucune pour l'instant"],
+                [
+                  "IA locale (repères du Radar)",
+                  `${hw.gpu ? `${hw.gpu}, ${hw.vramGiB.toLocaleString("fr-FR")} Gio` : "pas de carte NVIDIA détectée"} · ${hw.ramGiB.toLocaleString("fr-FR")} Gio de mémoire vive`,
+                ],
+                [
+                  "Modèles Ollama",
+                  locals.length
+                    ? locals.map((l) => `${l.name}${l.quant ? ` (${l.quant}, ${l.sizeGiB.toLocaleString("fr-FR")} Gio)` : ""}`).join(", ")
+                    : `aucun trouvé dans ${ollamaModelsDir()}`,
+                ],
               ] as const
             ).map(([k, v]) => (
               <div key={k} className="min-w-0">

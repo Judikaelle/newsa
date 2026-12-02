@@ -4,6 +4,7 @@ import Link from "next/link";
 import { RadarList, type RadarRow } from "@/components/radar-list";
 import { config } from "@/lib/config";
 import { costInfo } from "@/lib/costs";
+import { detectHardware, localModels, pcBadges, type Hardware, type LocalModel } from "@/lib/local-ai";
 import { discussionIndex, discussionsFor } from "@/lib/radar-discussions";
 import { favoriteUrls, listFavorites, markSeen, saveStars, starGrowth, withStarPoint, type RadarFavorite } from "@/lib/radar-store";
 import { relativeTime } from "@/lib/format";
@@ -231,7 +232,16 @@ export default async function RadarPage({ searchParams }: Props) {
 
   const [{ items, fetchedAt, error, notice }, talk] = await Promise.all([loadRadar(source, f, p.frais === "1"), discussionIndex(source)]);
   const fresh = items.length && !config().mock ? markSeen(radarKey(source, f), items) : new Set<string>();
-  const rows: RadarRow[] = items.map((it) => ({ ...it, source, isNew: fresh.has(it.url), favorite: favs.has(it.url), discussions: discussionsFor(talk, it) }));
+  // Hugging Face : repères « pour ton PC » d'après ta carte graphique et tes modèles Ollama.
+  const pc: { hw: Hardware; locals: LocalModel[] } | null = source === "huggingface" ? { hw: await detectHardware(), locals: localModels() } : null;
+  const rows: RadarRow[] = items.map((it) => ({
+    ...it,
+    badges: [...(pc ? pcBadges({ id: it.title, createdAt: it.createdAt, model: it.model }, pc.hw, pc.locals) : []), ...(it.badges ?? [])],
+    source,
+    isNew: fresh.has(it.url),
+    favorite: favs.has(it.url),
+    discussions: discussionsFor(talk, it),
+  }));
 
   return (
     <div className="space-y-8">
@@ -276,6 +286,13 @@ export default async function RadarPage({ searchParams }: Props) {
               nouveautes: "Les 30 nouveautés mises en avant par la boutique Steam.",
               avenir: "Les 50 sorties à venir les plus attendues ; prix pour les 10 premières seulement.",
             }[f.steam]}
+          {pc && f.kind === "modeles" && (
+            <>
+              Repères « pour ton PC » : {pc.hw.gpu ? `${pc.hw.gpu} (${pc.hw.vramGiB.toLocaleString("fr-FR")} Gio)` : "pas de carte NVIDIA détectée"},{" "}
+              {pc.hw.ramGiB.toLocaleString("fr-FR")} Gio de mémoire vive, estimation en Q4 (texte et embeddings seulement)
+              {pc.locals.length ? ` ; comparés à tes modèles Ollama : ${pc.locals.map((l) => l.name).join(", ")}` : ""}.{" "}
+            </>
+          )}
           {source === "huggingface" &&
             (f.hfPeriod === "tendance"
               ? "Classement « tendance » de Hugging Face (j'aime récents, pondérés)."

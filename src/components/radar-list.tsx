@@ -81,11 +81,11 @@ function Row({ row, rank, briefCost, briefEnabled }: { row: RadarRow; rank: numb
         </div>
         {row.description && <p className="text-sm text-muted">{row.description}</p>}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-          {row.badge && (
-            <span title={row.badge.title} className={`rounded-full border px-2 py-0.5 font-medium ${BADGE_TONE[row.badge.tone]}`}>
-              {row.badge.text}
+          {(row.badges ?? []).map((b) => (
+            <span key={b.text} title={b.title} className={`rounded-full border px-2 py-0.5 font-medium ${BADGE_TONE[b.tone]}`}>
+              {b.text}
             </span>
-          )}
+          ))}
           {row.chips.map((c) => (
             <span key={c} className="rounded-full bg-surface px-2 py-0.5 text-ink">
               {c}
@@ -140,7 +140,7 @@ export function RadarList({ rows, briefCost, briefEnabled, empty }: { rows: read
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return rows.filter(
-      (r) => (!onlyNew || r.isNew) && (!q || [r.title, r.description ?? "", ...r.chips, r.badge?.text ?? ""].join(" ").toLowerCase().includes(q)),
+      (r) => (!onlyNew || r.isNew) && (!q || [r.title, r.description ?? "", ...r.chips, ...(r.badges ?? []).map((b) => b.text)].join(" ").toLowerCase().includes(q)),
     );
   }, [rows, query, onlyNew]);
 

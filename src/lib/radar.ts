@@ -87,8 +87,10 @@ export interface RadarItem {
   /** Lien vers la discussion, s'il diffère du lien principal. */
   readonly discussionUrl?: string | null;
   readonly image?: string | null;
-  /** Repère coloré : compatibilité Linux (Steam), format local (Hugging Face)… */
-  readonly badge?: RadarBadge | null;
+  /** Repères colorés : compatibilité Linux (Steam), format local, adapté à ton PC (Hugging Face)… */
+  readonly badges?: readonly RadarBadge[];
+  /** Hugging Face : de quoi juger si le modèle tourne sur ton PC. */
+  readonly model?: { readonly params: number | null; readonly moe: boolean; readonly task: string | null } | null;
 }
 
 export interface RadarBadge {
@@ -288,7 +290,15 @@ export function parseHuggingFace(data: HfEntry[], kind: HfKind): RadarItem[] {
         `tendance ${nf.format(m.trendingScore ?? 0)}`,
       ],
       createdAt: m.createdAt ?? null,
-      badge: gguf ? { text: "GGUF", tone: "ok" as const, title: "Format local : Ollama, llama.cpp, LM Studio" } : null,
+      badges: gguf ? [{ text: "GGUF", tone: "ok" as const, title: "Format local : Ollama, llama.cpp, LM Studio" }] : [],
+      model:
+        kind === "modeles"
+          ? {
+              params: m.safetensors?.total ?? m.gguf?.total ?? null,
+              moe: (m.tags ?? []).includes("moe") || /a\d+(\.\d+)?b/i.test(m.id!),
+              task: m.pipeline_tag ?? null,
+            }
+          : null,
     };
     });
 }
@@ -631,7 +641,7 @@ async function withLinuxBadges(items: RadarItem[], native: ReadonlySet<number>):
   return items.map((it, i) => {
     const id = appIdOf(it.url);
     const b = native.has(id) ? linuxBadge(true, null) : summaries[i] ? linuxBadge(false, summaries[i]!) : null;
-    return { ...it, badge: b };
+    return { ...it, badges: b ? [b] : [] };
   });
 }
 

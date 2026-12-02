@@ -25,9 +25,10 @@ describe("Radar : compatibilité Linux et modèles locaux", () => {
       "modeles",
     );
     expect(a?.chips[0]).toBe("27B");
-    expect(a?.badge?.text).toBe("GGUF");
+    expect(a?.badges?.[0]?.text).toBe("GGUF");
+    expect(a?.model).toMatchObject({ params: 26_895_998_464 });
     expect(b?.chips[0]).toBe("8B");
-    expect(b?.badge).toBeNull();
+    expect(b?.badges).toEqual([]);
   });
 });
 
