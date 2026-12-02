@@ -89,3 +89,9 @@ npm test            # 27 tests, dont un bout en bout avec le moteur en mode dém
 - Laisser Claude Code générer le plan de requêtes (`--plan`), comme dans la skill, pour des recherches plus ciblées.
 - Bouton « Approfondir » sur une histoire (`--drill`).
 - Export des briefs vers ton Knowledge Hub (Markdown ou flux Atom).
+
+## Sauvegardes
+
+Newsa copie sa base chaque jour dans `data/sauvegardes/newsa-AAAA-MM-JJ.db` (copie cohérente via `VACUUM INTO`) et garde les 7 dernières. Pour restaurer : fermer Newsa (`systemctl --user stop newsa-app`), copier la sauvegarde voulue sur `data/newsa.db`, supprimer `data/newsa.db-wal` et `data/newsa.db-shm`, relancer l'app.
+
+Le code est versionné avec git ; `data/`, `.env.local` et le moteur cloné (`engine/`) restent hors du dépôt.

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import path from "node:path";
+import { listBackups } from "@/lib/backup";
 import { config } from "@/lib/config";
 import { diagnose, doctor, type SourceAudit, type SourceDoctor } from "@/lib/engine/runner";
 import { dashboardStore } from "@/lib/dashboard/scheduler";
@@ -95,6 +97,15 @@ export default async function SettingsPage() {
           <Row k="Python" v={cfg.python} />
           <Row k="Moteur last30days" v={cfg.engineDir} />
           <Row k="Base de données" v={cfg.dbPath} />
+          <Row
+            k="Sauvegardes"
+            v={(() => {
+              const list = listBackups(path.join(cfg.dataDir, "sauvegardes"));
+              return list.length
+                ? `${list.length} copie(s) quotidienne(s), la plus récente : ${list[0]} (dans ${path.join(cfg.dataDir, "sauvegardes")})`
+                : "Aucune pour l'instant (la première est faite au démarrage de Newsa).";
+            })()}
+          />
           {cfg.mock && <Row k="Mode démo" v={<span className="text-warn">Activé : données factices du moteur</span>} />}
         </dl>
       </section>

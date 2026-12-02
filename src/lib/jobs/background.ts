@@ -5,6 +5,20 @@ import type { Depth, DiscoverOptions } from "../types";
 import { watchWindowDays } from "./schedule";
 import { Worker } from "./worker";
 import { startDashboard } from "../dashboard/scheduler";
+import { backupDatabase } from "../backup";
+import { config } from "../config";
+import { db } from "../db";
+import path from "node:path";
+
+/** Sauvegarde du jour (sans effet si elle existe déjà). Ne lève jamais. */
+function dailyBackup(): void {
+  try {
+    const file = backupDatabase(db(), path.join(config().dataDir, "sauvegardes"));
+    if (file) console.info(`[newsa] sauvegarde : ${file}`);
+  } catch (e) {
+    console.error("[newsa] sauvegarde impossible :", e);
+  }
+}
 
 const TICK_MS = 60_000;
 
@@ -44,6 +58,7 @@ export function startBackground(): Background {
     } catch (e) {
       console.error("[newsa] planificateur :", e);
     }
+    dailyBackup();
   };
   const timer = setInterval(tick, TICK_MS);
   timer.unref();
