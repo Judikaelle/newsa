@@ -59,5 +59,5 @@ export function buildSheetPrompt(input: {
 }
 
 export async function writeSheet(input: Parameters<typeof buildSheetPrompt>[0]): Promise<string> {
-  return askClaude({ system: SHEET_SYSTEM, prompt: buildSheetPrompt(input), timeoutMs: 3 * 60_000 });
+  return askClaude({ purpose: "fiche de sujet",  system: SHEET_SYSTEM, prompt: buildSheetPrompt(input), timeoutMs: 3 * 60_000 });
 }

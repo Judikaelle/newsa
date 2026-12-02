@@ -1,75 +1,139 @@
 import type { Metadata } from "next";
 import path from "node:path";
-import { listBackups } from "@/lib/backup";
-import { config } from "@/lib/config";
-import { diagnose, doctor, type SourceAudit, type SourceDoctor } from "@/lib/engine/runner";
-import { dashboardStore } from "@/lib/dashboard/scheduler";
-import { formatDateTime, relativeTime } from "@/lib/format";
 import { muteWord, saveHighlights, unmute } from "@/app/actions";
 import { inputCls, quietBtn, selectCls } from "@/components/ui";
+import { listBackups } from "@/lib/backup";
+import { config } from "@/lib/config";
+import { dashboardStore } from "@/lib/dashboard/scheduler";
+import { diagnose, doctor, type SourceDoctor } from "@/lib/engine/runner";
+import { formatCount, formatDateTime, relativeTime, sourceLabel } from "@/lib/format";
 import { readingPrefsRepo } from "@/lib/repo";
-import { readCredits, scrapeCreatorsKey } from "@/lib/signals/reddit";
 import { SIGNAL_LABELS } from "@/lib/signals";
+import { readCredits, scrapeCreatorsKey } from "@/lib/signals/reddit";
 import { loadTrendsConfig } from "@/lib/trends/config";
-import { sourceLabel } from "@/lib/format";
+import { usageSummary, type UsageSummary } from "@/lib/usage";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Réglages" };
 
-function Row({ k, v }: { k: string; v: React.ReactNode }) {
+/** Crédits offerts à l'inscription ScrapeCreators (référence de la jauge). */
+const SC_FREE_CREDITS = 10_000;
+
+const SECTIONS = [
+  ["consommation", "Consommation"],
+  ["sources", "Sources"],
+  ["lecture", "Lecture"],
+  ["tendances", "Tendances"],
+  ["systeme", "Système"],
+] as const;
+
+function Card({ id, title, children, wide = false }: { id?: string; title: string; children: React.ReactNode; wide?: boolean }) {
   return (
-    <div className="grid gap-1 border-b border-line py-3 sm:grid-cols-[14rem_minmax(0,1fr)]">
-      <dt className="text-muted">{k}</dt>
-      <dd className="break-words">{v}</dd>
+    <section id={id} aria-labelledby={id ? `${id}-titre` : undefined} className={`scroll-mt-6 space-y-4 rounded-xl border border-line bg-surface p-5 ${wide ? "lg:col-span-2" : ""}`}>
+      <h2 id={id ? `${id}-titre` : undefined} className="text-lg font-semibold">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function Stat({ value, label, hint }: { value: string; label: string; hint?: string }) {
+  return (
+    <div title={hint}>
+      <p className="display text-3xl leading-none">{value}</p>
+      <p className="mt-1 text-xs text-muted">{label}</p>
     </div>
   );
 }
 
-const AUDIT: ReadonlyArray<{ state: SourceAudit; title: string; tone: string }> = [
-  { state: "working", title: "Fonctionnent", tone: "text-ok" },
-  { state: "unverified", title: "Activées, pas encore vérifiées", tone: "text-ink" },
-  { state: "not-working", title: "Ne fonctionnent pas", tone: "text-warn" },
-  { state: "could-be-on", title: "Disponibles avec un réglage", tone: "text-muted" },
-];
-
-function DoctorSection({ sources }: { sources: SourceDoctor[] }) {
+/** Barres horizontales : répartition par usage. */
+function Breakdown({ items, unit }: { items: Array<{ label: string; value: number }>; unit: string }) {
+  if (!items.length) return <p className="text-sm text-muted">Rien sur les 7 derniers jours.</p>;
+  const max = Math.max(1, ...items.map((i) => i.value));
   return (
-    <div className="space-y-4">
-      {AUDIT.map(({ state, title, tone }) => {
-        const list = sources.filter((s) => s.audit === state);
-        if (!list.length) return null;
-        return (
-          <div key={state}>
-            <h3 className={`text-sm font-semibold ${tone}`}>
-              {title} ({list.length})
-            </h3>
-            {state === "working" || state === "unverified" ? (
-              <p className="text-sm">{list.map((s) => sourceLabel(s.name)).join(", ")}</p>
-            ) : (
-              <ul className="mt-1 space-y-1 text-sm">
-                {list.map((s) => (
-                  <li key={s.name}>
-                    <span className="font-medium">{sourceLabel(s.name)}</span>
-                    {s.fix && <span className="text-muted"> : {s.fix}</span>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        );
-      })}
-      <p className="text-xs text-muted">
-        {sources.filter((s) => s.audit === "opt-in").length} sources optionnelles désactivées par défaut. État fourni par le diagnostic du moteur (mis en cache quelques minutes).
-      </p>
-    </div>
+    <ul className="space-y-1.5 text-sm" aria-label={`Répartition en ${unit} sur 7 jours`}>
+      {items.slice(0, 7).map((i) => (
+        <li key={i.label} className="grid grid-cols-[minmax(0,1fr)_minmax(3rem,6rem)_2rem] items-center gap-3">
+          <span className="truncate text-muted">{i.label}</span>
+          <span className="h-1.5 rounded-full bg-line">
+            <span className="block h-full rounded-full bg-signal" style={{ width: `${(i.value / max) * 100}%` }} />
+          </span>
+          <span className="text-right tabular-nums">{i.value}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Deux séries de barres sur 14 jours : appels à Claude, crédits ScrapeCreators. */
+function DaysChart({ days }: { days: UsageSummary["days"] }) {
+  const w = 14 * 22;
+  const h = 70;
+  const maxC = Math.max(1, ...days.map((d) => d.claude));
+  const maxS = Math.max(1, ...days.map((d) => d.credits));
+  const df = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric" });
+  return (
+    <figure className="space-y-2">
+      <svg viewBox={`0 0 ${w} ${h + 14}`} className="h-24 w-full max-w-xl" role="img" aria-label="Consommation sur 14 jours">
+        {days.map((d, i) => {
+          const x = i * 22 + 3;
+          const hc = (d.claude / maxC) * (h - 4);
+          const hs = (d.credits / maxS) * (h - 4);
+          const label = df.format(new Date(`${d.date}T12:00:00`));
+          return (
+            <g key={d.date}>
+              <rect x={x} y={h - hc} width="8" height={Math.max(d.claude ? 2 : 0, hc)} rx="1.5" fill="var(--signal)">
+                <title>{`${label} : ${d.claude} appel(s) à Claude`}</title>
+              </rect>
+              <rect x={x + 9} y={h - hs} width="8" height={Math.max(d.credits ? 2 : 0, hs)} rx="1.5" fill="var(--link)" opacity="0.7">
+                <title>{`${label} : ${d.credits} crédit(s) ScrapeCreators`}</title>
+              </rect>
+              {i % 2 === 1 && (
+                <text x={x + 8} y={h + 11} textAnchor="middle" fontSize="8" fill="var(--muted)">
+                  {d.date.slice(8)}
+                </text>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+      <figcaption className="flex gap-4 text-xs text-muted">
+        <span>
+          <span className="mr-1 inline-block size-2 rounded-sm bg-signal" />
+          Appels à Claude
+        </span>
+        <span>
+          <span className="mr-1 inline-block size-2 rounded-sm bg-link opacity-70" />
+          Crédits ScrapeCreators
+        </span>
+      </figcaption>
+    </figure>
+  );
+}
+
+function SourceChips({ list, tone }: { list: SourceDoctor[]; tone: string }) {
+  return (
+    <ul className="flex flex-wrap gap-1.5">
+      {list.map((s) => (
+        <li key={s.name} className={`rounded-full px-2.5 py-0.5 text-sm ring-1 ${tone}`}>
+          {sourceLabel(s.name)}
+        </li>
+      ))}
+    </ul>
   );
 }
 
 export default async function SettingsPage() {
   const cfg = config();
   const [d, doc] = await Promise.all([diagnose(), doctor()]);
+  const usage = usageSummary();
   const credits = readCredits();
   const hasScKey = Boolean(scrapeCreatorsKey());
+  const prefs = readingPrefsRepo();
+  const mutes = prefs.activeMutes();
+  const store = dashboardStore();
+  const backups = listBackups(path.join(cfg.dataDir, "sauvegardes"));
   let zones: Record<string, string> = {};
   try {
     const t = loadTrendsConfig();
@@ -77,185 +141,241 @@ export default async function SettingsPage() {
   } catch {
     /* configuration illisible : signalée sur la page Tendances */
   }
-  const store = dashboardStore();
-  const prefs = readingPrefsRepo();
-  const mutes = prefs.activeMutes();
-  const missing = d.credentials.filter((c) => !c.present);
-  const present = d.credentials.filter((c) => c.present);
+  const sources = doc.ok ? doc.sources : [];
+  const by = (a: SourceDoctor["audit"]) => sources.filter((s) => s.audit === a);
+  const weeksLeft = credits && usage.scrapecreators.week > 0 ? Math.floor(credits.remaining / usage.scrapecreators.week) : null;
 
   return (
-    <div className="max-w-3xl space-y-14">
-      <header className="space-y-3">
+    <div className="space-y-8">
+      <header className="space-y-4">
         <h1 className="display text-[clamp(2.2rem,5vw,3.6rem)]">Réglages</h1>
-        <p className="text-lg text-muted">
-          Ces valeurs se changent dans <code className="text-ink">.env.local</code>, puis en relançant Newsa.
-        </p>
+        <nav aria-label="Sections" className="flex flex-wrap gap-1.5">
+          {SECTIONS.map(([id, label]) => (
+            <a key={id} href={`#${id}`} className="rounded-full px-3 py-1 text-sm text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
+              {label}
+            </a>
+          ))}
+        </nav>
       </header>
 
-      <section aria-labelledby="cfg">
-        <h2 id="cfg" className="mb-2 text-xl font-semibold">
-          Newsa
-        </h2>
-        <dl>
-          <Row k="Rédaction des briefs" v={cfg.synthProvider === "claude-code" ? `Claude Code (${cfg.claudeBin}${cfg.claudeModel ? `, modèle ${cfg.claudeModel}` : ""})` : "Aucune IA : brief brut"} />
-          <Row k="Langue des briefs" v={cfg.briefLanguage} />
-          <Row k="Python" v={cfg.python} />
-          <Row k="Moteur last30days" v={cfg.engineDir} />
-          <Row k="Base de données" v={cfg.dbPath} />
-          <Row
-            k="Sauvegardes"
-            v={(() => {
-              const list = listBackups(path.join(cfg.dataDir, "sauvegardes"));
-              return list.length
-                ? `${list.length} copie(s) quotidienne(s), la plus récente : ${list[0]} (dans ${path.join(cfg.dataDir, "sauvegardes")})`
-                : "Aucune pour l'instant (la première est faite au démarrage de Newsa).";
-            })()}
-          />
-          {cfg.mock && <Row k="Mode démo" v={<span className="text-warn">Activé : données factices du moteur</span>} />}
-        </dl>
-      </section>
-
-      <section id="lecture" aria-labelledby="lecture-titre" className="space-y-5">
-        <h2 id="lecture-titre" className="text-xl font-semibold">
-          Lecture
-        </h2>
-        <div className="space-y-2">
-          <h3 className="text-sm font-semibold">Mots surlignés</h3>
-          <p className="text-sm text-muted">Noms, entreprises, lieux que tu suis : ils ressortent partout dans Newsa (briefs, tendances, fiches). Un par ligne.</p>
-          <form action={saveHighlights} className="space-y-2">
-            <textarea name="terms" rows={4} defaultValue={prefs.highlights().join("\n")} placeholder={"Godot\nNvidia\nAssemblée nationale"} className={`${inputCls} max-w-md font-mono text-sm`} />
-            <button className={quietBtn}>Enregistrer</button>
-          </form>
-        </div>
-        <div className="space-y-2">
-          <h3 className="text-sm font-semibold">Masqués</h3>
-          {mutes.length ? (
-            <ul className="space-y-1 text-sm">
-              {mutes.map((m) => (
-                <li key={m.id} className="flex flex-wrap items-center gap-x-3">
-                  <span>
-                    {m.kind === "sujet" ? "Sujet" : "Mot"} « {m.label} »
-                  </span>
-                  <span className="text-muted">{m.until ? `jusqu'à ${formatDateTime(m.until)}` : "pour toujours"}</span>
-                  <form action={unmute}>
-                    <input type="hidden" name="id" value={m.id} />
-                    <input type="hidden" name="back" value="/reglages#lecture" />
-                    <button className="text-link hover:underline">Ne plus masquer</button>
-                  </form>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-muted">Rien de masqué. Sur le tableau des tendances, chaque sujet a une action « Masquer ».</p>
-          )}
-          <form action={muteWord} className="flex flex-wrap items-center gap-2 pt-1">
-            <input name="word" required minLength={2} maxLength={60} placeholder="Masquer un mot, ex. F1" className={`${inputCls} w-56`} />
-            <select name="days" defaultValue="7" className={selectCls}>
-              <option value="1">1 jour</option>
-              <option value="7">7 jours</option>
-              <option value="30">30 jours</option>
-              <option value="toujours">Toujours</option>
-            </select>
-            <button className={quietBtn}>Masquer</button>
-          </form>
-        </div>
-      </section>
-
-      <section aria-labelledby="etat" className="space-y-4">
-        <h2 id="etat" className="text-xl font-semibold">
-          État des sources (recherches)
-        </h2>
-        {doc.ok ? <DoctorSection sources={doc.sources} /> : <p className="text-sm text-warn">Diagnostic indisponible : {doc.error}</p>}
-      </section>
-
-      <section aria-labelledby="sc" className="space-y-2">
-        <h2 id="sc" className="text-xl font-semibold">
-          ScrapeCreators
-        </h2>
-        {hasScKey ? (
-          <p>
-            Clé présente.{" "}
-            {credits ? (
-              <>
-                <span className="font-semibold">{credits.remaining.toLocaleString("fr-FR")} crédits restants</span>
-                <span className="text-muted"> (constaté {relativeTime(credits.at)})</span>
-              </>
-            ) : (
-              <span className="text-muted">Crédits restants connus après le prochain relevé des tendances.</span>
-            )}
-          </p>
-        ) : (
-          <p className="text-warn">Pas de clé : Reddit reste limité. Elle se crée en se connectant avec GitHub (10 000 crédits gratuits).</p>
-        )}
-        <p className="text-sm text-muted">Utilisée pour Reddit (recherches quand l&apos;accès gratuit est trop maigre, et tableau des tendances : 1 crédit par subreddit et par relevé).</p>
-      </section>
-
-      {Object.keys(zones).length > 0 && (
-        <section aria-labelledby="tab" className="space-y-3">
-          <h2 id="tab" className="text-xl font-semibold">
-            Tableau des tendances
-          </h2>
-          {Object.entries(zones).map(([z, label]) => {
-            const last = store.recentDone(z, 1)[0];
-            return (
-              <div key={z} className="text-sm">
-                <p className="font-medium">
-                  {label} : {last ? `dernier relevé ${relativeTime(last.finishedAt ?? last.createdAt)}` : "aucun relevé"}
-                </p>
-                {last && (
-                  <p className="text-muted">
-                    {last.signals.map((s) => `${SIGNAL_LABELS[s.signal]} ${s.ok ? `✓ ${s.count}` : `✗ ${s.error ?? ""}`}`).join(" · ")}
-                  </p>
-                )}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card id="consommation" title="Consommation" wide>
+          <div className="grid gap-8 md:grid-cols-2 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)]">
+            <div className="space-y-4">
+              <h3 className="text-sm font-semibold">Claude (ton abonnement)</h3>
+              <div className="grid grid-cols-3 gap-4">
+                <Stat value={String(usage.claude.today)} label="appels aujourd'hui" />
+                <Stat value={String(usage.claude.week)} label="sur 7 jours" />
+                <Stat value={String(usage.claude.month)} label="sur 30 jours" />
               </div>
-            );
-          })}
-          <p className="text-xs text-muted">Relevés lancés uniquement au clic (page Tendances). Sources dans config/tendances.json.</p>
-        </section>
-      )}
-
-      <section aria-labelledby="src" className="space-y-4">
-        <h2 id="src" className="text-xl font-semibold">
-          Identifiants et outils
-        </h2>
-        {!d.ok ? (
-          <pre className="whitespace-pre-wrap rounded-lg border border-line bg-surface p-4 text-sm text-warn">{d.error}</pre>
-        ) : (
-          <>
-            <p>
-              <span className="text-muted">Actives sans configuration : </span>
-              {d.availableSources.map(sourceLabel).join(", ") || "aucune"}
-            </p>
-            {present.length > 0 && (
-              <p>
-                <span className="text-muted">Identifiants trouvés : </span>
-                {present.map((c) => c.label).join(", ")}
-              </p>
-            )}
-            <details className="rounded-lg border border-line bg-surface p-4">
-              <summary className="cursor-pointer font-medium">Activer plus de sources ({missing.length} identifiants optionnels)</summary>
-              <div className="mt-3 space-y-3 text-sm">
-                <p>
-                  Ajoute les clés voulues dans <code>~/.config/last30days/.env</code> (une par ligne, <code>NOM=valeur</code>). Les plus utiles :
-                  une clé Brave Search pour le web, une clé ScrapeCreators pour TikTok/Instagram, <code>yt-dlp</code> installé pour YouTube.
+              {usage.claude.tokensWeek > 0 && (
+                <p className="text-sm text-muted" title="Jetons d'entrée (cache compris) et de sortie annoncés par Claude Code">
+                  ≈ {formatCount(usage.claude.tokensWeek)} jetons traités en 7 jours
                 </p>
-                <ul className="columns-2 gap-6 text-muted">
-                  {missing.map((c) => (
-                    <li key={c.key}>{c.label}</li>
+              )}
+              {usage.claude.failedWeek > 0 && <p className="text-sm text-warn">{usage.claude.failedWeek} appel(s) en échec cette semaine</p>}
+              <Breakdown items={usage.claude.byPurposeWeek.map((p) => ({ label: p.purpose, value: p.calls }))} unit="appels" />
+            </div>
+            <div className="space-y-4">
+              <h3 className="text-sm font-semibold">ScrapeCreators (Reddit, réseaux)</h3>
+              {hasScKey && credits ? (
+                <>
+                  <Stat value={credits.remaining.toLocaleString("fr-FR")} label={`crédits restants (constaté ${relativeTime(credits.at)})`} />
+                  <div className="h-2 rounded-full bg-line" role="img" aria-label={`${Math.round((credits.remaining / SC_FREE_CREDITS) * 100)} % des crédits gratuits restants`}>
+                    <div className="h-full rounded-full bg-link" style={{ width: `${Math.min(100, (credits.remaining / SC_FREE_CREDITS) * 100)}%` }} />
+                  </div>
+                  <p className="text-sm text-muted">
+                    {usage.scrapecreators.week} crédit(s) en 7 jours, {usage.scrapecreators.month} en 30 jours
+                    {weeksLeft !== null && ` · à ce rythme, environ ${weeksLeft} semaine(s)`}
+                  </p>
+                </>
+              ) : hasScKey ? (
+                <p className="text-sm text-muted">Clé présente ; le solde s&apos;affichera après le prochain relevé avec Reddit.</p>
+              ) : (
+                <p className="text-sm text-warn">Pas de clé : Reddit reste limité.</p>
+              )}
+              <Breakdown items={usage.scrapecreators.byPurposeWeek.map((p) => ({ label: p.purpose, value: p.credits }))} unit="crédits" />
+              <p className="text-xs text-muted">Les recherches peuvent aussi en dépenser quand Reddit répond peu : visible dans le solde, pas dans le détail.</p>
+            </div>
+            <div className="space-y-2 md:col-span-2 2xl:col-span-1">
+              <h3 className="text-sm font-semibold">14 derniers jours</h3>
+              <DaysChart days={usage.days} />
+              <p className="text-xs text-muted">Mesure en place depuis le 2 décembre : les jours d&apos;avant restent à zéro.</p>
+            </div>
+          </div>
+        </Card>
+
+        <Card id="sources" title="Sources des recherches" wide>
+          {!doc.ok ? (
+            <p className="text-sm text-warn">Diagnostic indisponible : {doc.error}</p>
+          ) : (
+            <div className="space-y-4">
+              {by("working").length > 0 && (
+                <div className="space-y-1.5">
+                  <h3 className="text-sm font-semibold text-ok">Fonctionnent</h3>
+                  <SourceChips list={by("working")} tone="text-ink ring-ok/50" />
+                </div>
+              )}
+              {by("unverified").length > 0 && (
+                <div className="space-y-1.5">
+                  <h3 className="text-sm font-semibold">Activées, pas encore vérifiées</h3>
+                  <SourceChips list={by("unverified")} tone="text-ink ring-line" />
+                </div>
+              )}
+              {by("not-working").length > 0 && (
+                <div className="space-y-1.5">
+                  <h3 className="text-sm font-semibold text-warn">Ne fonctionnent pas</h3>
+                  <ul className="space-y-1 text-sm">
+                    {by("not-working").map((s) => (
+                      <li key={s.name}>
+                        <span className="font-medium">{sourceLabel(s.name)}</span>
+                        {s.name === "web" || s.name === "grounding" ? (
+                          <span className="text-muted"> : couverte par la recherche presse de Newsa (Google News et tes flux).</span>
+                        ) : (
+                          s.fix && <span className="text-muted"> : {s.fix}</span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <details className="text-sm">
+                <summary className="cursor-pointer text-muted hover:text-ink">
+                  {by("could-be-on").length} sources disponibles avec un réglage, {by("opt-in").length} optionnelles désactivées
+                </summary>
+                <ul className="mt-2 space-y-1">
+                  {by("could-be-on").map((s) => (
+                    <li key={s.name}>
+                      <span className="font-medium">{sourceLabel(s.name)}</span>
+                      {s.fix && <span className="text-muted"> : {s.fix}</span>}
+                    </li>
                   ))}
                 </ul>
+              </details>
+              {d.ok && (
+                <details className="text-sm">
+                  <summary className="cursor-pointer text-muted hover:text-ink">Identifiants et outils détectés</summary>
+                  <div className="mt-2 space-y-2">
+                    <p>
+                      <span className="text-muted">Identifiants : </span>
+                      {d.credentials.filter((c) => c.present).map((c) => c.label).join(", ") || "aucun"}
+                    </p>
+                    <p>
+                      <span className="text-muted">Outils : </span>
+                      {Object.entries(d.externalCommands)
+                        .filter(([, ok]) => ok)
+                        .map(([k]) => k)
+                        .join(", ") || "aucun"}
+                    </p>
+                    <p className="text-muted">
+                      Clés et mots de passe dans <code>~/.config/last30days/.env</code> (une par ligne, <code>NOM=valeur</code>).
+                    </p>
+                  </div>
+                </details>
+              )}
+            </div>
+          )}
+        </Card>
+
+        <Card id="lecture" title="Lecture">
+          <div className="space-y-2">
+            <h3 className="text-sm font-semibold">Mots surlignés</h3>
+            <p className="text-sm text-muted">Noms, entreprises, lieux que tu suis : ils ressortent partout. Un par ligne.</p>
+            <form action={saveHighlights} className="space-y-2">
+              <textarea name="terms" rows={3} defaultValue={prefs.highlights().join("\n")} placeholder={"Godot\nNvidia\nAssemblée nationale"} className={`${inputCls} font-mono text-sm`} />
+              <button className={quietBtn}>Enregistrer</button>
+            </form>
+          </div>
+          <div className="space-y-2 border-t border-line pt-4">
+            <h3 className="text-sm font-semibold">Masqués</h3>
+            {mutes.length ? (
+              <ul className="space-y-1 text-sm">
+                {mutes.map((m) => (
+                  <li key={m.id} className="flex flex-wrap items-center gap-x-3">
+                    <span>
+                      {m.kind === "sujet" ? "Sujet" : "Mot"} « {m.label} »
+                    </span>
+                    <span className="text-muted">{m.until ? `jusqu'à ${formatDateTime(m.until)}` : "pour toujours"}</span>
+                    <form action={unmute}>
+                      <input type="hidden" name="id" value={m.id} />
+                      <input type="hidden" name="back" value="/reglages#lecture" />
+                      <button className="text-link hover:underline">Ne plus masquer</button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted">Rien de masqué. Chaque sujet du tableau des tendances a une action « Masquer ».</p>
+            )}
+            <form action={muteWord} className="flex flex-wrap items-center gap-2 pt-1">
+              <input name="word" required minLength={2} maxLength={60} placeholder="Masquer un mot, ex. F1" className={`${inputCls} w-48`} />
+              <select name="days" defaultValue="7" className={selectCls}>
+                <option value="1">1 jour</option>
+                <option value="7">7 jours</option>
+                <option value="30">30 jours</option>
+                <option value="toujours">Toujours</option>
+              </select>
+              <button className={quietBtn}>Masquer</button>
+            </form>
+          </div>
+        </Card>
+
+        <Card id="tendances" title="Tableau des tendances">
+          {Object.keys(zones).length ? (
+            <ul className="space-y-3 text-sm">
+              {Object.entries(zones).map(([z, label]) => {
+                const last = store.recentDone(z, 1)[0];
+                return (
+                  <li key={z} className="space-y-1">
+                    <p className="font-medium">
+                      {label} <span className="font-normal text-muted">· {last ? `relevé ${relativeTime(last.finishedAt ?? last.createdAt)}` : "aucun relevé"}</span>
+                    </p>
+                    {last && (
+                      <ul className="flex flex-wrap gap-1">
+                        {last.signals.map((s) => (
+                          <li key={s.signal} className={`rounded-full px-2 py-0.5 text-xs ring-1 ${s.ok ? "ring-line" : "text-warn ring-warn/40"}`} title={s.error}>
+                            {SIGNAL_LABELS[s.signal]} {s.ok ? s.count : "✗"}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">Configuration des tendances illisible.</p>
+          )}
+          <p className="text-xs text-muted">Relevés lancés uniquement au clic. Sources dans config/tendances.json.</p>
+        </Card>
+
+        <Card id="systeme" title="Système" wide>
+          <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            {(
+              [
+                ["Rédaction des briefs", cfg.synthProvider === "claude-code" ? `Claude Code${cfg.claudeModel ? ` (${cfg.claudeModel})` : ""}` : "Sans IA (brief brut)"],
+                ["Langue des briefs", cfg.briefLanguage],
+                ["Python", cfg.python],
+                ["Moteur last30days", cfg.engineDir],
+                ["Base de données", cfg.dbPath],
+                ["Sauvegardes", backups.length ? `${backups.length} copie(s), la dernière : ${backups[0]}` : "aucune pour l'instant"],
+              ] as const
+            ).map(([k, v]) => (
+              <div key={k} className="min-w-0">
+                <dt className="text-xs text-muted">{k}</dt>
+                <dd className="break-words">{v}</dd>
               </div>
-            </details>
-            <p className="text-sm text-muted">
-              Outils externes détectés :{" "}
-              {Object.entries(d.externalCommands)
-                .filter(([, ok]) => ok)
-                .map(([k]) => k)
-                .join(", ") || "aucun"}
-            </p>
-          </>
-        )}
-      </section>
+            ))}
+            {cfg.mock && (
+              <div>
+                <dt className="text-xs text-muted">Mode démo</dt>
+                <dd className="text-warn">Activé : données factices</dd>
+              </div>
+            )}
+          </dl>
+          <p className="text-xs text-muted">Ces valeurs se changent dans .env.local, puis en relançant Newsa.</p>
+        </Card>
+      </div>
     </div>
   );
 }

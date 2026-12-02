@@ -288,6 +288,7 @@ export async function fuseSignals(input: {
     try {
       input.log?.(`[Tableau] Fusion de ${refs.size} éléments par Claude…`);
       const text = await askClaude({
+      purpose: "tableau des tendances",
         system: SYSTEM,
         prompt: buildFusionPrompt({ refs, previous: input.previous, themes: input.themes, zoneLabel: input.zoneLabel, language: input.language }),
         signal: input.signal,

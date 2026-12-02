@@ -110,7 +110,7 @@ export function buildWeekPrompt(week: WeekData, zones: Readonly<Record<string, s
 export async function writeWeek(db: DB, zones: Readonly<Record<string, string>>, language: string, now: Date = new Date()): Promise<string> {
   const week = collectWeek(db, now);
   if (!week.topics.length && !week.briefs.length) throw new Error("Rien à résumer : aucun relevé ni brief cette semaine.");
-  const md = await askClaude({ system: WEEK_SYSTEM, prompt: buildWeekPrompt(week, zones, language), timeoutMs: 3 * 60_000 });
+  const md = await askClaude({ purpose: "ta semaine",  system: WEEK_SYSTEM, prompt: buildWeekPrompt(week, zones, language), timeoutMs: 3 * 60_000 });
   db.prepare(`INSERT INTO prefs (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).run(
     `semaine:${isoWeek(now)}`,
     JSON.stringify({ markdown: md, at: now.toISOString() }),

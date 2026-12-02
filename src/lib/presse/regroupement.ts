@@ -187,6 +187,7 @@ export async function groupArticles(input: {
     try {
       input.log?.(`[Presse] Regroupement de ${articles.length} articles par Claude…`);
       const text = await askClaude({
+      purpose: "regroupement presse",
         system: CLAUDE_SYSTEM,
         prompt: buildGroupingPrompt(articles, input.themeLabel, input.language),
         signal: input.signal,

@@ -92,6 +92,7 @@ export async function judgeNominations(input: {
   try {
     input.log?.(`[Communautés] Tri de ${input.bundle.nominations.length} sujets candidats par Claude…`);
     const text = await askClaude({
+      purpose: "tri des communautés",
       system: SYSTEM,
       prompt: buildJudgePrompt(input.bundle, input, input.language),
       signal: input.signal,

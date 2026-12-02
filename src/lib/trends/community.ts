@@ -104,6 +104,7 @@ export async function directCommunity(input: {
     try {
       input.log(`[Communautés] Tri de ${posts.length} publications par Claude…`);
       const text = await askClaude({
+      purpose: "tri des communautés",
         system: SYSTEM,
         prompt: buildCommunityPrompt(posts, input, input.language),
         signal: input.signal,

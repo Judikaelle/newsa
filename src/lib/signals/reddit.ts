@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { config } from "../config";
 import type { SignalItem } from "./index";
+import { recordUsage } from "../usage";
 
 /**
  * Reddit et Hacker News en direct pour le tableau de bord.
@@ -101,8 +102,9 @@ export async function redditHot(subreddits: readonly string[], signal?: AbortSig
       });
       if (res.status === 402) throw new Error("crédits ScrapeCreators épuisés");
       if (!res.ok) throw new Error(`r/${sub} : ScrapeCreators HTTP ${res.status}`);
-      const data = (await res.json()) as { posts?: RedditPost[]; credits_remaining?: number };
+      const data = (await res.json()) as { posts?: RedditPost[]; credits_remaining?: number; credits_charged?: number };
       if (typeof data.credits_remaining === "number") saveCredits(data.credits_remaining);
+      recordUsage({ service: "scrapecreators", purpose: `Reddit r/${sub}`, units: data.credits_charged ?? 1, ok: true });
       return data.posts ?? [];
     }),
   );

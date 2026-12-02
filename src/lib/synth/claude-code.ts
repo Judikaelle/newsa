@@ -3,6 +3,7 @@ import { z } from "zod";
 import { RunCancelledError } from "../cancel";
 import { config } from "../config";
 import { runProcess } from "../proc";
+import { recordUsage } from "../usage";
 import { buildSynthesisPrompt, SYSTEM_PROMPT } from "./prompt";
 import type { Synthesizer } from "./index";
 
@@ -53,6 +54,8 @@ export function parseClaudeOutput(stdout: string): string {
 export interface AskClaudeInput {
   readonly system: string;
   readonly prompt: string;
+  /** Usage, pour la consommation affichée dans Réglages (« brief », « fiche »…). */
+  readonly purpose?: string;
   readonly signal?: AbortSignal;
   readonly timeoutMs?: number;
 }
@@ -62,7 +65,44 @@ export interface AskClaudeInput {
  * Le prompt passe par stdin ; aucun outil n'est autorisé, et on s'exécute dans le
  * dossier temporaire pour ne charger aucun CLAUDE.md de projet.
  */
-export async function askClaude({ system, prompt, signal, timeoutMs = TIMEOUT_MS }: AskClaudeInput): Promise<string> {
+/** Volume et durée annoncés par Claude Code dans sa réponse JSON (si présents). Pure, testée. */
+export function claudeMeta(stdout: string): { inputTokens?: number; outputTokens?: number; durationMs?: number } {
+  try {
+    const d = JSON.parse(stdout.trim()) as {
+      usage?: { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number };
+      duration_ms?: number;
+    };
+    const u = d.usage ?? {};
+    const input = (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0);
+    return {
+      ...(d.usage ? { inputTokens: input, outputTokens: u.output_tokens ?? 0 } : {}),
+      ...(typeof d.duration_ms === "number" ? { durationMs: d.duration_ms } : {}),
+    };
+  } catch {
+    return {};
+  }
+}
+
+export async function askClaude(input: AskClaudeInput): Promise<string> {
+  const started = Date.now();
+  let stdout = "";
+  let ok = false;
+  try {
+    const out = await askClaudeOnce(input, (s) => (stdout = s));
+    ok = true;
+    return out;
+  } finally {
+    recordUsage({
+      service: "claude",
+      purpose: input.purpose ?? "autre",
+      units: 1,
+      ok,
+      detail: { durationMs: Date.now() - started, ...claudeMeta(stdout) },
+    });
+  }
+}
+
+async function askClaudeOnce({ system, prompt, signal, timeoutMs = TIMEOUT_MS }: AskClaudeInput, keepStdout: (s: string) => void): Promise<string> {
   const cfg = config();
   let res;
   try {
@@ -80,6 +120,7 @@ export async function askClaude({ system, prompt, signal, timeoutMs = TIMEOUT_MS
         : `Impossible de lancer Claude Code : ${(e as Error).message}`,
     );
   }
+  keepStdout(res.stdout);
   if (res.aborted) throw new RunCancelledError();
   if (res.timedOut) throw new SynthesisError("Claude Code a dépassé le délai.");
   if (res.code !== 0) {
@@ -114,6 +155,6 @@ export const claudeCodeSynthesizer: Synthesizer = {
     const cfg = config();
     const prompt = buildSynthesisPrompt({ topic, parsed, language: cfg.briefLanguage, previousBrief, press });
     onLog?.(`[Newsa] Synthèse avec Claude Code (${Math.round(prompt.length / 1000)} k caractères de preuves)…`);
-    return askClaude({ system: SYSTEM_PROMPT, prompt, signal });
+    return askClaude({ system: SYSTEM_PROMPT, prompt, signal, purpose: "brief" });
   },
 };

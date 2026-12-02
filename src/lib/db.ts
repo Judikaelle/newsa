@@ -99,6 +99,17 @@ const MIGRATIONS: readonly string[] = [
    );`,
   // 6 — presse trouvée pour une recherche (Google News + flux), à côté des réseaux.
   `ALTER TABLE runs ADD COLUMN press_json TEXT;`,
+  // 7 — consommation : appels à Claude, crédits ScrapeCreators.
+  `CREATE TABLE usage_events (
+     id      INTEGER PRIMARY KEY AUTOINCREMENT,
+     at      TEXT NOT NULL,
+     service TEXT NOT NULL,
+     purpose TEXT NOT NULL,
+     units   REAL NOT NULL,
+     ok      INTEGER NOT NULL,
+     detail  TEXT
+   );
+   CREATE INDEX usage_events_at ON usage_events(at);`,
 ];
 
 /** Exécute `fn` dans une transaction (BEGIN IMMEDIATE … COMMIT / ROLLBACK). */

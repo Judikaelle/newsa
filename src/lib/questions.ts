@@ -99,7 +99,7 @@ export async function answerQuestion(run: Run, question: string): Promise<BriefQ
   const repo = questionsRepo();
   const prompt = buildQuestionPrompt(run, repo.list(run.id), question, config().briefLanguage);
   try {
-    const answer = await askClaude({ system: QUESTION_SYSTEM, prompt, timeoutMs: 3 * 60_000 });
+    const answer = await askClaude({ purpose: "question sur un brief",  system: QUESTION_SYSTEM, prompt, timeoutMs: 3 * 60_000 });
     return repo.add(run.id, question, answer, null);
   } catch (e) {
     return repo.add(run.id, question, null, e instanceof Error ? e.message.split("\n")[0] ?? "Erreur" : String(e));

@@ -69,6 +69,7 @@ export async function summarizeSnapshot(input: {
   const dropped = previous ? store.topicsOf(previous.id).filter((t) => !keys.has(t.key)).slice(0, 5) : [];
   const at = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(current.createdAt));
   const md = await askClaude({
+      purpose: "résumé des tendances",
     system: SUMMARY_SYSTEM,
     prompt: buildSummaryPrompt({ zoneLabel: input.zoneLabel, at, topics: input.topics, dropped, language: input.language }),
     timeoutMs: 3 * 60_000,
