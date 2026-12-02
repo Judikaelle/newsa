@@ -14,7 +14,7 @@ export interface Evidence {
   readonly detail: string;
   readonly magnitude: number;
   /** Articles ou publications à lire (presse surtout). */
-  readonly links?: ReadonlyArray<{ title: string; url: string; source: string }>;
+  readonly links?: ReadonlyArray<{ title: string; url: string; source: string; video?: boolean }>;
   readonly image?: string | null;
 }
 

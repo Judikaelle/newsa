@@ -9,6 +9,7 @@ const ArticleSchema = z.object({
   published: z.string().nullable(),
   summary: z.string().nullable().default(null),
   image: z.string().nullable().optional(),
+  video: z.boolean().optional(),
 });
 
 const TopicSchema = z.object({

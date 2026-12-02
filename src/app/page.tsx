@@ -6,6 +6,13 @@ import { StatusTag } from "@/components/ui";
 import { cookies } from "next/headers";
 import { dashboardView, seenCookie, type DashboardView } from "@/lib/dashboard/view";
 import { MarkSeen } from "@/components/mark-seen";
+import { Markdown } from "@/components/markdown";
+import { MorningPoller } from "@/components/morning-poller";
+import { SubmitButton } from "@/components/submit-button";
+import { primaryBtn, quietBtn } from "@/components/ui";
+import { startMorningPoint } from "@/app/actions";
+import { morningStatus } from "@/lib/dashboard/morning";
+import { dashboardStore } from "@/lib/dashboard/scheduler";
 import { relativeTime } from "@/lib/format";
 import { isCancelled } from "@/lib/cancel";
 import { runsRepo, watchesRepo } from "@/lib/repo";
@@ -14,6 +21,54 @@ import { loadTrendsConfig } from "@/lib/trends/config";
 export const dynamic = "force-dynamic";
 
 type Props = { searchParams: Promise<{ zone?: string }> };
+
+/** Ton point du matin : bouton, avancement, puis les briefs du jour par zone. */
+function MorningPoint({ zones }: { zones: Record<string, string> }) {
+  const status = morningStatus();
+  const store = dashboardStore();
+  const today = new Date().toDateString();
+  const briefs = Object.entries(zones)
+    .map(([z, label]) => ({ z, label, snap: store.recentDone(z, 1)[0] }))
+    .filter((b) => b.snap?.summary && new Date(b.snap.createdAt).toDateString() === today);
+  return (
+    <section id="point-du-matin" aria-labelledby="matin" className="space-y-4 rounded-xl border border-line bg-surface p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="matin" className="text-xl font-semibold">
+          {briefs.length ? "Ton point du jour" : "Mon point du matin"}
+        </h2>
+        {!status.running && (
+          <form action={startMorningPoint}>
+            <SubmitButton
+              label={briefs.length ? "Refaire le point" : "Faire mon point du matin"}
+              pending="Lancement…"
+              className={briefs.length ? quietBtn : primaryBtn}
+            />
+          </form>
+        )}
+      </div>
+      {status.running && <MorningPoller initial={{ running: true, steps: status.steps }} />}
+      {!status.running && !briefs.length && (
+        <p className="text-sm text-muted">
+          En un clic : les relevés {Object.values(zones).join(" et ")} puis leur brief rédigé, à lire en quelques minutes. Rien ne part sans ce clic.
+        </p>
+      )}
+      {!status.running &&
+        briefs.map((b) => (
+          <details key={b.z} open={briefs.length === 1 || b.z === Object.keys(zones)[0]} className="border-t border-line pt-3">
+            <summary className="cursor-pointer font-semibold">
+              {b.label} <span className="text-sm font-normal text-muted">· relevé {relativeTime(b.snap!.createdAt)}</span>
+            </summary>
+            <div className="mt-3">
+              <Markdown>{b.snap!.summary!}</Markdown>
+              <Link href={`/tendances?zone=${b.z}`} className="text-sm text-link hover:underline">
+                Voir le tableau {b.label}
+              </Link>
+            </div>
+          </details>
+        ))}
+    </section>
+  );
+}
 
 function TrendsTeaser({ view, zones }: { view: DashboardView; zones: Record<string, string> }) {
   const top = view.topics.slice(0, 5);
@@ -52,7 +107,7 @@ function TrendsTeaser({ view, zones }: { view: DashboardView; zones: Record<stri
                 <span className="display text-xl text-muted">{i + 1}</span>
                 <div className="min-w-0 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <Link href={`/tendances?zone=${view.zone}`} className="font-semibold leading-tight hover:underline">
+                    <Link href={`/tendances/sujet/${t.key}`} className="font-semibold leading-tight hover:underline">
                       {t.name}
                     </Link>
                     <MomentumBadge m={t.momentum} />
@@ -100,6 +155,8 @@ export default async function Home({ searchParams }: Props) {
   return (
     <div className="space-y-14">
       <ResearchForm />
+
+      {Object.keys(zones).length > 0 && <MorningPoint zones={zones} />}
 
       <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="min-w-0 space-y-12">

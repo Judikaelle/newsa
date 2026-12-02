@@ -239,3 +239,22 @@ describe("brief des tendances", async () => {
     expect(p).toContain("## Ce qui retombe");
   });
 });
+
+describe("courbe d'attention", async () => {
+  const { parseDailyViews, attentionTrend } = await import("@/lib/signals/attention");
+  it("vues quotidiennes et tendance de la dernière semaine", () => {
+    const days = parseDailyViews({ items: [{ timestamp: "2026120100", views: 10 }, { timestamp: "2026120200", views: 30 }, { foo: 1 }] });
+    expect(days).toEqual([{ date: "2026-12-01", views: 10 }, { date: "2026-12-02", views: 30 }]);
+    const flat = Array.from({ length: 30 }, () => ({ views: 100 }));
+    expect(attentionTrend(flat).label).toBe("intérêt stable");
+    expect(attentionTrend([...flat.slice(0, 23), ...Array.from({ length: 7 }, () => ({ views: 500 }))]).label).toBe("intérêt ×5 cette semaine");
+    expect(attentionTrend([...Array.from({ length: 23 }, () => ({ views: 0 })), { views: 40 }]).label).toBe("intérêt tout neuf");
+  });
+});
+
+describe("point du matin", async () => {
+  const { morningSteps } = await import("@/lib/dashboard/morning");
+  it("un relevé puis un brief par zone, dans l'ordre", () => {
+    expect(morningSteps([["france", "France"], ["monde", "Monde"]]).map((s) => s.label)).toEqual(["Relevé France", "Brief France", "Relevé Monde", "Brief Monde"]);
+  });
+});

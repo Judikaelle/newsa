@@ -40,7 +40,8 @@ export function isDue(lastCreatedAt: string | null, intervalHours: number, now: 
   return now.getTime() - new Date(lastCreatedAt).getTime() >= intervalHours * 3600_000;
 }
 
-async function runZone(zone: string): Promise<void> {
+/** Relève une zone et attend la fin (sans effet si un relevé tourne déjà). */
+export async function runZone(zone: string): Promise<void> {
   const s = state();
   if (s.running) return;
   s.running = zone;

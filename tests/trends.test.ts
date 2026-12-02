@@ -159,3 +159,14 @@ describe("communautés en lecture directe", async () => {
     expect(p).toContain("thème « Politique »");
   });
 });
+
+describe("flux YouTube", () => {
+  it("titre, lien, date et vignette d'une vidéo", () => {
+    const entry = fs.readFileSync(new URL("./fixtures/youtube-entry.xml", import.meta.url), "utf8");
+    const [v] = parseFeed(`<feed>${entry}</feed>`);
+    expect(v?.url).toMatch(/^https:\/\/www\.youtube\.com\/watch\?v=/);
+    expect(v?.title.length).toBeGreaterThan(5);
+    expect(v?.published).toBeInstanceOf(Date);
+    expect(v?.image).toMatch(/^https:\/\/i\d?\.ytimg\.com\//);
+  });
+});

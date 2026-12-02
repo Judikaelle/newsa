@@ -14,6 +14,8 @@ const FeedSchema = z.object({
   theme: z.string().min(1),
   /** Nom du média, si le nom du flux ne suffit pas à le déduire. */
   media: z.string().optional(),
+  /** « video » pour une chaîne (YouTube…) : signalée par ▶ dans les listes. */
+  format: z.enum(["texte", "video"]).default("texte"),
   /** Rubriques de l'éditeur à ignorer (bons plans, promos…), comparées sans la casse. */
   ecarter: z.array(z.string()).default([]),
 });

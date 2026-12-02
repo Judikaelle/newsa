@@ -172,6 +172,25 @@ export function createDashboardStore(db: DB) {
         .all(zone, since, limit) as unknown as PreviousTopic[];
     },
 
+    /** Toutes les apparitions d'un sujet, de la plus ancienne à la plus récente. */
+    historyOf(key: string): Array<StoredTopic & { zone: string; createdAt: string }> {
+      return (
+        db
+          .prepare(
+            `SELECT t.*, s.zone AS zone, s.created_at AS created_at FROM trend_topics t JOIN trend_snapshots s ON s.id = t.snapshot_id
+              WHERE t.key = ? AND s.status = 'done' ORDER BY s.created_at`,
+          )
+          .all(key) as unknown as Array<TopicRow & { zone: string; created_at: string }>
+      ).map((r) => ({ ...toTopic(r), zone: r.zone, createdAt: r.created_at }));
+    },
+
+    /** Relevés réussis d'une zone depuis une date, du plus ancien au plus récent. */
+    doneSince(zone: string, since: string): Snapshot[] {
+      return (
+        db.prepare(`SELECT * FROM trend_snapshots WHERE zone = ? AND status = 'done' AND created_at >= ? ORDER BY created_at`).all(zone, since) as unknown as SnapshotRow[]
+      ).map(toSnapshot);
+    },
+
     /** Première apparition d'une clé (pour « depuis… »). */
     firstSeen(keys: readonly string[]): Map<string, string> {
       if (!keys.length) return new Map();

@@ -8,6 +8,7 @@ export interface PressArticle {
   readonly published: string | null;
   readonly summary: string | null;
   readonly image?: string | null;
+  readonly video?: boolean;
 }
 
 export interface FeedStatus {
@@ -71,6 +72,7 @@ async function fetchFeed(feed: PressFeed, since: Date, signal?: AbortSignal): Pr
         published: e.published?.toISOString() ?? null,
         summary: e.summary,
         image: e.image,
+        ...(feed.format === "video" ? { video: true } : {}),
       }));
     return { articles, status: { nom: feed.nom, ok: true, count: articles.length } };
   } catch (e) {

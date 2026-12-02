@@ -962,6 +962,142 @@
       "url": "https://www.courrierinternational.com/feed/all/rss.xml",
       "zone": "europe",
       "theme": "tout"
+    },
+    {
+      "nom": "HugoDécrypte (YouTube)",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCAcAnMF0OrCtUep3Y4M-ZPw",
+      "zone": "france",
+      "theme": "tout",
+      "media": "HugoDécrypte",
+      "format": "video"
+    },
+    {
+      "nom": "franceinfo (YouTube)",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCO6K_kkdP-lnSCiO3tPx7WA",
+      "zone": "france",
+      "theme": "tout",
+      "media": "France Info",
+      "format": "video"
+    },
+    {
+      "nom": "Le Monde (YouTube)",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCYpRDnhk5H8h16jpS84uqsA",
+      "zone": "france",
+      "theme": "tout",
+      "media": "Le Monde",
+      "format": "video"
+    },
+    {
+      "nom": "France 24 (YouTube)",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCCPCZNChQdGa9EkATeye4g",
+      "zone": "france",
+      "theme": "tout",
+      "media": "France 24",
+      "format": "video"
+    },
+    {
+      "nom": "BFMTV (YouTube)",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCXwDLMDV86ldKoFVc_g8P0g",
+      "zone": "france",
+      "theme": "tout",
+      "media": "BFMTV",
+      "format": "video"
+    },
+    {
+      "nom": "TF1 Info (YouTube)",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCsrPUA0ZSDCNZC6wyRlR7ZA",
+      "zone": "france",
+      "theme": "tout",
+      "media": "TF1 Info",
+      "format": "video"
+    },
+    {
+      "nom": "LCI (YouTube)",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCewhc0fvja891XkpIPGRMxQ",
+      "zone": "france",
+      "theme": "tout",
+      "media": "LCI",
+      "format": "video"
+    },
+    {
+      "nom": "Le Figaro (YouTube)",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCDz_XYeKWd0OIyjp95dqyQ",
+      "zone": "france",
+      "theme": "tout",
+      "media": "Le Figaro",
+      "format": "video"
+    },
+    {
+      "nom": "Libération (YouTube)",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC9x4Iyu-D257P0P-VDRwSzw",
+      "zone": "france",
+      "theme": "tout",
+      "media": "Libération",
+      "format": "video"
+    },
+    {
+      "nom": "Mediapart (YouTube)",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCdnaDhU-LDQrIEEmSIfq0-Q",
+      "zone": "france",
+      "theme": "tout",
+      "media": "Mediapart",
+      "format": "video"
+    },
+    {
+      "nom": "BBC News (YouTube)",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC16niRr50-MSBwiO3YDb3RA",
+      "zone": "monde",
+      "theme": "tout",
+      "media": "BBC",
+      "format": "video"
+    },
+    {
+      "nom": "Al Jazeera English (YouTube)",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCNye-wNBqNL5ZzHSJj3l8Bg",
+      "zone": "monde",
+      "theme": "tout",
+      "media": "Al Jazeera",
+      "format": "video"
+    },
+    {
+      "nom": "DW News (YouTube)",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCknLrEdhRCp1aegoMqRaCZg",
+      "zone": "monde",
+      "theme": "tout",
+      "media": "DW",
+      "format": "video"
+    },
+    {
+      "nom": "Reuters (YouTube)",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UChqUTb7kYRX8-EiaN3XFrSQ",
+      "zone": "monde",
+      "theme": "tout",
+      "media": "Reuters",
+      "format": "video"
+    },
+    {
+      "nom": "France 24 English (YouTube)",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCQfwfsi5VrQ8yKZ-UWmAEFg",
+      "zone": "monde",
+      "theme": "tout",
+      "media": "France 24",
+      "format": "video"
+    },
+    {
+      "nom": "Guardian News (YouTube)",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCIRYBXDze5krPDzAEOxFGVA",
+      "zone": "monde",
+      "theme": "tout",
+      "media": "The Guardian",
+      "format": "video"
+    },
+    {
+      "nom": "Vox (YouTube)",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCLXo7UDZvByw2ixzpQCufnA",
+      "zone": "monde",
+      "theme": "tout",
+      "media": "Vox",
+      "format": "video"
     }
   ]
 }

@@ -31,7 +31,7 @@ async function pressSignal(zone: string, signal: AbortSignal, log: (l: string) =
     magnitude: (t.independent ?? t.outlets.length) + 0.3 * (t.outlets.length - (t.independent ?? t.outlets.length)),
     detail: copiesText(t.outlets.length, t.independent),
     context: [t.why, ...t.articles.slice(0, 2).map((a) => a.title)].filter(Boolean),
-    links: t.articles.slice(0, 12).map((a) => ({ title: a.title, url: a.url, source: a.source })),
+    links: t.articles.slice(0, 12).map((a) => ({ title: a.title, url: a.url, source: a.source, ...(a.video ? { video: true } : {}) })),
     image: t.articles.find((a) => a.image)?.image ?? null,
   }));
 }

@@ -7,6 +7,7 @@ import { Markdown } from "@/components/markdown";
 import { RunProgress } from "@/components/run-progress";
 import { BriefQuestions } from "@/components/questions";
 import { PrintButton } from "@/components/print-button";
+import { AttentionChart } from "@/components/attention-chart";
 import { ReadingTools } from "@/components/reading-tools";
 import { cookies } from "next/headers";
 import { parseScale, SCALE_COOKIE } from "@/lib/prefs";
@@ -197,6 +198,7 @@ function ResearchBody({ run, reportJson }: { run: Run; reportJson: string }) {
         <div className="print:hidden"><BriefQuestions runId={run.id} questions={questionsRepo().list(run.id)} enabled={config().synthProvider === "claude-code"} /></div>
       </div>
       <aside className="space-y-10 xl:border-l xl:border-line xl:pl-8 print:hidden">
+        <AttentionChart query={run.topic} langs={["fr", "en"]} />
         <h2 className="text-xl font-semibold">Ce qui a fait réagir</h2>
         {reports.map(({ label, report }) => (
           <EvidenceRail key={label ?? "single"} report={report} label={label} limit={reports.length > 1 ? 6 : 10} />

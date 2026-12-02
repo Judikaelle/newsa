@@ -75,6 +75,7 @@ function PressSection({ signal }: { signal: Signal<PressReport> }) {
                       {t.articles.slice(0, 5).map((a) => (
                         <li key={a.url} className="text-sm leading-snug">
                           <a href={a.url} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">
+                            {a.video && <span title="Vidéo">▶ </span>}
                             {truncate(a.title, 120)}
                           </a>
                           <span className="block text-xs text-muted">

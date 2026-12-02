@@ -41,7 +41,7 @@ export function Sparkline({ values }: { values: readonly number[] }) {
   );
 }
 
-type Link_ = { title: string; url: string; source: string };
+type Link_ = { title: string; url: string; source: string; video?: boolean };
 
 /** Les lectures d'un sujet : articles de presse d'abord, puis les autres preuves. */
 function topicLinks(t: TopicView): Link_[] {
@@ -49,7 +49,7 @@ function topicLinks(t: TopicView): Link_[] {
   return t.evidence
     .flatMap((e) =>
       e.links?.length
-        ? e.links.map((l) => ({ title: l.title, url: l.url, source: l.source }))
+        ? e.links.map((l) => ({ title: l.title, url: l.url, source: l.source, video: l.video }))
         : e.url
           ? [{ title: e.title, url: e.url, source: hostOf(e.url) || SIGNAL_LABELS[e.signal] }]
           : [],
@@ -131,6 +131,7 @@ function ArticleList({ links, limit }: { links: Link_[]; limit?: number }) {
       {links.slice(0, limit).map((l) => (
         <li key={l.url} className="text-sm leading-snug">
           <a href={l.url} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">
+            {l.video && <span title="Vidéo">▶ </span>}
             {truncate(l.title, 120)}
           </a>
           <span className="text-xs text-muted"> — {l.source}</span>
@@ -164,7 +165,11 @@ function HeroCard({ t, rank }: { t: TopicView; rank: number }) {
             <MomentumBadge m={t.momentum} />
           </div>
         </div>
-        <h3 className="display text-[1.55rem] leading-tight">{t.name}</h3>
+        <h3 className="display text-[1.55rem] leading-tight">
+          <Link href={`/tendances/sujet/${t.key}`} className="hover:underline">
+            {t.name}
+          </Link>
+        </h3>
         {t.summary && <p className="line-clamp-4 font-serif leading-relaxed">{t.summary}</p>}
         <SignalPills t={t} max={4} />
         <div className="mt-auto space-y-3 pt-2">
@@ -204,7 +209,11 @@ function TopicRow({ t, rank }: { t: TopicView; rank: number }) {
       </span>
       <div className="min-w-0 space-y-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h3 className="text-lg font-semibold leading-tight">{t.name}</h3>
+          <h3 className="text-lg font-semibold leading-tight">
+            <Link href={`/tendances/sujet/${t.key}`} className="hover:underline">
+              {t.name}
+            </Link>
+          </h3>
           <MomentumBadge m={t.momentum} />
           {t.newForYou && <NewForYou />}
         </div>

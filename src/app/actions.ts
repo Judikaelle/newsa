@@ -162,3 +162,10 @@ export async function summarizeDashboard(form: FormData): Promise<void> {
   revalidatePath("/tendances");
   redirect(`/tendances?zone=${zone}&theme=${theme}${failed ? "&resume=echec" : ""}#brief-tendances`);
 }
+
+export async function startMorningPoint(): Promise<void> {
+  const { startMorning } = await import("@/lib/dashboard/morning");
+  startMorning();
+  revalidatePath("/");
+  redirect("/#point-du-matin");
+}
