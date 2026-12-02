@@ -194,11 +194,7 @@ function HeroCard({ t, rank, back, zones }: { t: TopicView; rank: number; back: 
   const lead = links[0];
   return (
     <li className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface">
-      {image && (
-        <div className="aspect-[16/9] overflow-hidden bg-line">
-          <SafeImage src={image} alt="" className="size-full object-cover" />
-        </div>
-      )}
+      {image && <SafeImage src={image} alt="" className="size-full object-cover" wrapperClassName="aspect-[16/9] overflow-hidden bg-line" />}
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex items-center justify-between gap-2">
           <span className="display text-3xl text-muted" aria-label={`Rang ${rank}`}>

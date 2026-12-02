@@ -207,3 +207,31 @@ describe("onglet Actu", async () => {
     expect(latest.map((x) => x.source)).toEqual(["Ouest-France", "HuffPost", "Le Monde"]);
   });
 });
+
+describe("Actu : regroupement strict", async () => {
+  const { buildActu } = await import("@/lib/presse/actu");
+  const a = (title: string, source: string, h: number) => ({ title, url: `https://ex.fr/${source}/${h}`, source, sourceUrl: null, published: new Date(Date.UTC(2026, 11, 2, h)).toISOString(), summary: null });
+  it("pas d'enchaînement entre histoires voisines", () => {
+    const { stories } = buildActu([
+      a("Présidentielle 2027 : Tondelier enterre ses ambitions", "Le Figaro", 10),
+      a("Présidentielle 2027 : Tondelier rejoint Mélenchon", "Le Monde", 9),
+      a("Présidentielle 2027 : Lecornu face au 49.3 et au budget", "Ouest-France", 8),
+      a("Budget 2027 : Lecornu pourrait utiliser le 49.3", "Libération", 7),
+    ]);
+    expect(stories.map((s) => s.outlets.sort().join("+"))).toEqual(["Le Figaro+Le Monde", "Libération+Ouest-France"]);
+  });
+});
+
+describe("Actu : blocs horaires du fil", async () => {
+  const { timeBucket } = await import("@/lib/presse/actu");
+  it("dans l'heure, matin, après-midi, soir, hier, jour nommé", () => {
+    const now = new Date(2026, 11, 2, 20, 30);
+    expect(timeBucket(new Date(2026, 11, 2, 20, 0).toISOString(), now)).toBe("Dans l'heure");
+    expect(timeBucket(new Date(2026, 11, 2, 9).toISOString(), now)).toBe("Ce matin");
+    expect(timeBucket(new Date(2026, 11, 2, 14).toISOString(), now)).toBe("Cet après-midi");
+    expect(timeBucket(new Date(2026, 11, 2, 18, 30).toISOString(), now)).toBe("Ce soir");
+    expect(timeBucket(new Date(2026, 11, 1, 22).toISOString(), now)).toBe("Hier");
+    expect(timeBucket(new Date(2026, 10, 29, 10).toISOString(), now)).toBe("Dimanche 29 novembre");
+    expect(timeBucket(null, now)).toBe("Sans date");
+  });
+});

@@ -1,7 +1,7 @@
 import { config } from "../config";
 import { loadTrendsConfig, selectionFor } from "../trends/config";
 import { pressWindowHours } from "../trends/run";
-import { groupByWords } from "./regroupement";
+import { significantWords } from "./regroupement";
 import { collectPress, mockPress, type PressArticle } from "./releve";
 import { parseNewsSearch, type PressHit } from "./search";
 
@@ -45,6 +45,8 @@ export function googleNewsSection(zone: string, theme: string): string | null {
 
 export interface ActuStory {
   readonly title: string;
+  /** L'article qui porte l'histoire (titre, chapô, image). */
+  readonly lead: PressHit;
   readonly outlets: string[];
   readonly latest: string | null;
   readonly articles: PressHit[];
@@ -63,18 +65,54 @@ export interface Actu {
 const TTL_MS = 10 * 60_000;
 const cache = new Map<string, { at: number; value: Actu }>();
 
-/** Histoires (≥ 2 rédactions) et fil chronologique à partir d'articles. Pure, testée. */
+/** Similarité de deux titres : mots significatifs communs rapportés au plus court. */
+function similarity(a: Set<string>, b: Set<string>): { shared: number; ratio: number } {
+  let shared = 0;
+  for (const w of a) if (b.has(w)) shared++;
+  return { shared, ratio: shared / Math.max(1, Math.min(a.size, b.size)) };
+}
+
+/**
+ * Histoires (≥ 2 rédactions) et fil chronologique. Regroupement strict : un article
+ * rejoint une histoire s'il ressemble à son article de référence (pas d'enchaînement
+ * de proche en proche). Le titre retenu est le plus représentatif du groupe. Pure, testée.
+ */
 export function buildActu(articles: readonly PressHit[]): { stories: ActuStory[]; latest: PressHit[] } {
   const sorted = [...articles].sort((a, b) => (b.published ?? "").localeCompare(a.published ?? ""));
-  const stories = groupByWords(sorted)
+  const words = sorted.map((a) => significantWords(a.title));
+  const groups: number[][] = [];
+  sorted.forEach((_, i) => {
+    const target = groups.find((g) => {
+      const s = similarity(words[g[0]!]!, words[i]!);
+      return s.shared >= 2 && s.ratio >= 0.5;
+    });
+    if (target) target.push(i);
+    else groups.push([i]);
+  });
+  const stories = groups
     .map((g) => {
-      const members = g.indices.map((i) => sorted[i]!);
+      const members = g.map((i) => sorted[i]!);
+      // Titre représentatif : l'article le plus proche des autres.
+      const central = g.reduce(
+        (best, i) => {
+          const score = g.reduce((sum, j) => (i === j ? sum : sum + similarity(words[i]!, words[j]!).shared), 0);
+          return score > best.score ? { i, score } : best;
+        },
+        { i: g[0]!, score: -1 },
+      ).i;
+      const lead = sorted[central]!;
       const outlets = [...new Set(members.map((a) => a.source))];
-      return { title: g.name, outlets, latest: members[0]?.published ?? null, articles: members };
+      return {
+        title: lead.title,
+        lead,
+        outlets,
+        latest: members[0]?.published ?? null,
+        articles: [lead, ...members.filter((a) => a !== lead)],
+      };
     })
     .filter((s) => s.outlets.length >= 2)
     .sort((a, b) => b.outlets.length - a.outlets.length || (b.latest ?? "").localeCompare(a.latest ?? ""))
-    .slice(0, 12);
+    .slice(0, 9);
   return { stories, latest: sorted.slice(0, 80) };
 }
 
@@ -104,4 +142,16 @@ export async function loadActu(zone: string, theme: string, force = false): Prom
   const value: Actu = { zone, theme, hours, fetchedAt: new Date().toISOString(), ...buildActu(articles), feedErrors: errors };
   cache.set(key, { at: Date.now(), value });
   return value;
+}
+
+/** Bloc horaire d'un article pour le fil : « Dans l'heure », « Ce matin », « Hier »… Pure, testée. */
+export function timeBucket(iso: string | null, now: Date = new Date()): string {
+  if (!iso) return "Sans date";
+  const d = new Date(iso);
+  if (now.getTime() - d.getTime() < 3600_000) return "Dans l'heure";
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diffDays = Math.round((day(now) - day(d)) / 86400_000);
+  if (diffDays === 0) return d.getHours() < 12 ? "Ce matin" : d.getHours() < 18 ? "Cet après-midi" : "Ce soir";
+  if (diffDays === 1) return "Hier";
+  return new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(d).replace(/^./, (c) => c.toUpperCase());
 }

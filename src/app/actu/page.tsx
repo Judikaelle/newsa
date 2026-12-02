@@ -2,39 +2,20 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { MarkVisit } from "@/components/mark-visit";
-import { ReliabilityBadge } from "@/components/reliability-badge";
+import { Feed, StoryCard } from "@/components/actu";
 import { inputCls, primaryBtn, quietBtn } from "@/components/ui";
 import { startResearch } from "@/app/actions";
 import { formatDateTime, relativeTime, truncate } from "@/lib/format";
 import { loadActu } from "@/lib/presse/actu";
-import { searchPress, type PressHit } from "@/lib/presse/search";
+import { searchPress } from "@/lib/presse/search";
 import { loadTrendsConfig } from "@/lib/trends/config";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Actu" };
 
-type Props = { searchParams: Promise<{ zone?: string; theme?: string; q?: string; frais?: string }> };
+type Props = { searchParams: Promise<{ zone?: string; theme?: string; q?: string; frais?: string; plus?: string }> };
 
 const VISIT_COOKIE = "newsa-actu-vu";
-
-function ArticleLine({ a, lastVisit }: { a: PressHit; lastVisit: string | null }) {
-  const isNew = Boolean(lastVisit && a.published && a.published > lastVisit);
-  return (
-    <li className="text-sm leading-snug">
-      {isNew && <span className="mr-1.5 inline-block size-2 rounded-full bg-link align-middle" title="Nouveau depuis ton dernier passage" />}
-      <a href={a.url} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">
-        {a.video && <span title="Vidéo">▶ </span>}
-        {truncate(a.title, 140)}
-      </a>
-      <span className="text-xs text-muted">
-        {" "}
-        — {a.source}
-        {a.published ? `, ${relativeTime(a.published)}` : ""}
-      </span>
-      <ReliabilityBadge url={a.sourceUrl ?? a.url} />
-    </li>
-  );
-}
 
 export default async function ActuPage({ searchParams }: Props) {
   const p = await searchParams;
@@ -47,6 +28,7 @@ export default async function ActuPage({ searchParams }: Props) {
 
   const search = q ? await searchPress(q, 30) : null;
   const actu = q ? null : await loadActu(zone, theme, p.frais === "1");
+  const showAll = p.plus === "1";
   const newCount = actu && lastVisitIso ? actu.latest.filter((a) => a.published && a.published > lastVisitIso).length : 0;
 
   return (
@@ -78,11 +60,7 @@ export default async function ActuPage({ searchParams }: Props) {
             </Link>
           </div>
           {search.errors.length > 0 && <p className="text-sm text-warn">En partie indisponible : {search.errors.join(" ; ")}</p>}
-          {search.hits.length ? (
-            <ul className="space-y-2.5">{search.hits.map((a) => <ArticleLine key={a.url} a={a} lastVisit={null} />)}</ul>
-          ) : (
-            <p className="text-muted">Aucun article trouvé.</p>
-          )}
+          {search.hits.length ? <Feed articles={search.hits} lastVisit={null} limit={60} /> : <p className="text-muted">Aucun article trouvé.</p>}
           <form action={startResearch} className="flex flex-wrap items-center gap-3 pt-2">
             <input type="hidden" name="topic" value={q} />
             <input type="hidden" name="depth" value="default" />
@@ -125,45 +103,40 @@ export default async function ActuPage({ searchParams }: Props) {
               </Link>
             </p>
             <MarkVisit cookie={VISIT_COOKIE} at={actu.fetchedAt} />
-            {actu.feedErrors.length > 0 && <p className="text-xs text-warn">Indisponibles : {actu.feedErrors.join(", ")}</p>}
+            {actu.feedErrors.length > 0 && (
+              <details className="text-xs text-muted">
+                <summary className="cursor-pointer">{actu.feedErrors.length} source(s) indisponible(s)</summary>
+                <p className="mt-1">{actu.feedErrors.join(", ")}</p>
+              </details>
+            )}
 
-            <div className="grid gap-12 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-              <section aria-labelledby="histoires" className="space-y-5">
-                <h2 id="histoires" className="text-xl font-semibold">
-                  Les histoires du moment
+            {actu.stories.length > 0 && (
+              <section aria-labelledby="une" className="space-y-4">
+                <h2 id="une" className="text-xl font-semibold">
+                  À la une
                 </h2>
-                {actu.stories.length ? (
-                  <ol className="space-y-6">
-                    {actu.stories.map((s) => (
-                      <li key={s.title} className="space-y-2">
-                        <h3 className="font-semibold leading-snug">{s.title}</h3>
-                        <p className="text-xs text-muted">
-                          {s.outlets.length} rédactions{s.latest ? `, dernier article ${relativeTime(s.latest)}` : ""}
-                        </p>
-                        <ul className="space-y-1.5 border-l border-line pl-3">
-                          {s.articles.slice(0, 4).map((a) => (
-                            <ArticleLine key={a.url} a={a} lastVisit={lastVisitIso} />
-                          ))}
-                        </ul>
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <p className="text-muted">Pas d&apos;histoire reprise par plusieurs rédactions sur la période.</p>
-                )}
-              </section>
-              <section aria-labelledby="fil" className="space-y-4">
-                <h2 id="fil" className="text-xl font-semibold">
-                  Toutes les dernières
-                </h2>
-                <ul className="space-y-2.5">
-                  {actu.latest.map((a) => (
-                    <ArticleLine key={a.url} a={a} lastVisit={lastVisitIso} />
+                <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                  {actu.stories.map((s, i) => (
+                    <div key={s.lead.url} className={i === 0 ? "md:col-span-2 xl:col-span-2 xl:row-span-2" : ""}>
+                      <StoryCard s={s} lastVisit={lastVisitIso} big={i === 0} />
+                    </div>
                   ))}
-                </ul>
-                <p className="text-xs text-muted">Relevé du {formatDateTime(actu.fetchedAt)}, gardé 10 minutes.</p>
+                </div>
               </section>
-            </div>
+            )}
+
+            <section aria-labelledby="fil" className="max-w-3xl space-y-4">
+              <h2 id="fil" className="text-xl font-semibold">
+                Le fil
+              </h2>
+              <Feed articles={actu.latest} lastVisit={lastVisitIso} limit={showAll ? 200 : 40} />
+              {!showAll && actu.latest.length > 40 && (
+                <Link href={`/actu?zone=${zone}&theme=${theme}&plus=1#fil`} className="inline-block text-sm text-link hover:underline">
+                  Afficher les {actu.latest.length - 40} suivants
+                </Link>
+              )}
+              <p className="text-xs text-muted">Relevé du {formatDateTime(actu.fetchedAt)}, gardé 10 minutes.</p>
+            </section>
           </>
         )
       )}

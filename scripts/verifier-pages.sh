@@ -8,15 +8,23 @@ cd "$(dirname "$0")/.."
 PORT="${NEWSA_TEST_PORT:-3099}"
 DATA="$(mktemp -d)"
 LOG="$DATA/serveur.log"
-cleanup() { [ -n "${PID:-}" ] && kill "$PID" 2>/dev/null; wait "$PID" 2>/dev/null; rm -rf "$DATA"; }
+# Le serveur tourne dans son propre groupe de processus : on arrête tout le groupe.
+cleanup() { [ -n "${PID:-}" ] && kill -TERM -- "-$PID" 2>/dev/null; wait "$PID" 2>/dev/null; rm -rf "$DATA"; }
 trap cleanup EXIT
 
 [ -d .next ] || { echo "Pas de build : lance d'abord npm run build" >&2; exit 2; }
 
+if curl -fs -o /dev/null "http://127.0.0.1:$PORT/" 2>/dev/null; then echo "Le port $PORT est déjà pris" >&2; exit 2; fi
 NEWSA_DATA_DIR="$DATA" NEWSA_MOCK=1 NEWSA_NOTIFY=0 NEWSA_SYNTH_PROVIDER=none NODE_NO_WARNINGS=1 \
-  npx next start -H 127.0.0.1 -p "$PORT" >"$LOG" 2>&1 &
+  setsid npx next start -H 127.0.0.1 -p "$PORT" >"$LOG" 2>&1 &
 PID=$!
-for _ in $(seq 1 60); do curl -fs -o /dev/null "http://127.0.0.1:$PORT/api/matin" && break; sleep 0.5; done
+# Attendre une API qui ouvre la base (donc la crée et la migre) avant d'y écrire.
+up=0
+for _ in $(seq 1 120); do
+  if curl -fs -o /dev/null "http://127.0.0.1:$PORT/api/tableau?zone=france" && [ -f "$DATA/newsa.db" ]; then up=1; break; fi
+  sleep 0.5
+done
+[ "$up" = 1 ] || { echo "Le serveur de test ne démarre pas" >&2; tail -30 "$LOG"; exit 1; }
 
 # Données factices (la base vient d'être créée et migrée par le serveur).
 IDS=$(node tests/fixtures/semer-pages.mjs "$DATA/newsa.db") || { echo "Impossible de préparer les données" >&2; cat "$LOG"; exit 1; }
