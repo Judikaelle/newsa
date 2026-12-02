@@ -1,0 +1,199 @@
+@import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque/wdth.css";
+@import "@fontsource-variable/source-serif-4/opsz.css";
+@import "@fontsource-variable/source-serif-4/opsz-italic.css";
+
+/*
+ * Newsa — palette « encre bleue + signal ».
+ * Le jaune signal est réservé à une seule chose : l'engagement mesuré.
+ *
+ * Thèmes : sans attribut data-theme, on suit le système (clair ou sombre) ;
+ * sinon clair, sombre, sépia (lecture douce) ou ardoise (sombre chaud).
+ */
+:root,
+[data-theme="clair"] {
+  --paper: #f5f7fa;
+  --surface: #ffffff;
+  --ink: #16233b;
+  --muted: #5b6b85;
+  --line: #d9e0ea;
+  --signal: #f0b429;
+  --signal-soft: #fbe7b0;
+  --link: #2459d6;
+  --ok: #1f8a70;
+  --warn: #c2410c;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --paper: #0f1b2d;
+    --surface: #16243a;
+    --ink: #e7edf6;
+    --muted: #93a3bc;
+    --line: #26364f;
+    --signal: #f5c451;
+    --signal-soft: #4a3f1f;
+    --link: #8eb1ff;
+    --ok: #4cc79f;
+    --warn: #ff8a5b;
+    color-scheme: dark;
+  }
+}
+
+[data-theme="sombre"] {
+  --paper: #0f1b2d;
+  --surface: #16243a;
+  --ink: #e7edf6;
+  --muted: #93a3bc;
+  --line: #26364f;
+  --signal: #f5c451;
+  --signal-soft: #4a3f1f;
+  --link: #8eb1ff;
+  --ok: #4cc79f;
+  --warn: #ff8a5b;
+  color-scheme: dark;
+}
+
+[data-theme="sepia"] {
+  --paper: #f4ecd8;
+  --surface: #fbf5e6;
+  --ink: #3b2f21;
+  --muted: #7a6a55;
+  --line: #e2d5b8;
+  --signal: #c98a14;
+  --signal-soft: #f1ddb0;
+  --link: #8a4b14;
+  --ok: #4f7a3a;
+  --warn: #b0451c;
+  color-scheme: light;
+}
+
+/* Ardoise : gris chaud et texte crème, pour lire le soir sans noir pur ni bleu. */
+[data-theme="ardoise"] {
+  --paper: #262522;
+  --surface: #2f2d29;
+  --ink: #e8e2d5;
+  --muted: #a9a294;
+  --line: #3e3b36;
+  --signal: #e3b34f;
+  --signal-soft: #4a3e24;
+  --link: #a7c4e0;
+  --ok: #8cc49a;
+  --warn: #f0a070;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-signal: var(--signal);
+  --color-signal-soft: var(--signal-soft);
+  --color-link: var(--link);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --font-sans: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Source Serif 4 Variable", Georgia, serif;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-variation-settings: "wdth" 100;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Titre éditorial : la largeur variable de Bricolage sert de signature. */
+.display {
+  font-variation-settings: "wdth" 75;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+}
+
+/* Corps des briefs : lecture longue en serif, mesure ~68 caractères. */
+.brief {
+  font-family: var(--font-serif);
+  /* Taille réglable par le lecteur (A− / A+), mémorisée dans un cookie. */
+  font-size: calc(1.0625rem * var(--brief-scale, 1));
+  line-height: 1.7;
+  max-width: 68ch;
+}
+.brief h1 {
+  font-family: var(--font-sans);
+  font-variation-settings: "wdth" 75;
+  font-weight: 700;
+  font-size: clamp(1.9rem, 3.6vw, 2.6rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  margin: 0 0 1.25rem;
+}
+.brief h2 {
+  scroll-margin-top: 1.5rem;
+  font-family: var(--font-sans);
+  font-weight: 650;
+  font-size: 1.2rem;
+  margin: 2.25rem 0 0.75rem;
+}
+.brief h3 {
+  font-family: var(--font-sans);
+  font-weight: 650;
+  font-size: 1.05rem;
+  margin: 1.5rem 0 0.5rem;
+}
+.brief p { margin: 0 0 1rem; }
+.brief ul, .brief ol { margin: 0 0 1rem; padding-left: 1.25rem; }
+.brief ul { list-style: disc; }
+.brief ol { list-style: decimal; }
+.brief li { margin: 0.35rem 0; }
+.brief li::marker { color: var(--muted); }
+.brief a {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.brief strong { font-weight: 650; }
+.brief blockquote {
+  border-left: 3px solid var(--signal);
+  padding-left: 1rem;
+  color: var(--muted);
+  font-style: italic;
+}
+.brief table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  margin: 0 0 1.25rem;
+}
+.brief th, .brief td {
+  border-bottom: 1px solid var(--line);
+  padding: 0.5rem 0.6rem 0.5rem 0;
+  text-align: left;
+  vertical-align: top;
+}
+.brief th { font-weight: 650; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+@keyframes pulse-bar {
+  0%, 100% { transform: scaleX(0.25); opacity: 0.6; }
+  50% { transform: scaleX(1); opacity: 1; }
+}
+.working-bar {
+  transform-origin: left;
+  animation: pulse-bar 1.6s ease-in-out infinite;
+}

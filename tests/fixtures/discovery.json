@@ -1,0 +1,297 @@
+{
+  "domain": "AI agents",
+  "feeds": {
+    "category": "ai_agent_framework",
+    "sources": [
+      "reddit",
+      "hackernews",
+      "digg",
+      "x"
+    ],
+    "subreddits": [
+      "LangChain",
+      "LocalLLaMA",
+      "AI_Agents",
+      "MachineLearning"
+    ]
+  },
+  "generated_at": "2026-12-01T16:52:21.050349Z",
+  "kind": "discovery",
+  "outcome": "ok",
+  "results": [
+    {
+      "command": "/last30days \"Agent memory protocols\"",
+      "corroboration_count": 4,
+      "covered": false,
+      "engagement": {
+        "digg": {
+          "postCount": 29,
+          "uniqueAuthors": 11
+        },
+        "hackernews": {
+          "comments": 21,
+          "points": 112
+        },
+        "reddit": {
+          "num_comments": 31
+        },
+        "x": {
+          "likes": 131,
+          "reposts": 19
+        }
+      },
+      "evidence_urls": [
+        "https://reddit.com/r/example/comments/agent-memory-protocols",
+        "https://x.com/example1/status/1",
+        "https://example.com/agent-memory-protocols",
+        "https://di.gg/ai/agent-memory-protocols"
+      ],
+      "last_surfaced": null,
+      "momentum": "new-this-week",
+      "podcast_angle": null,
+      "previously_surfaced_count": 0,
+      "rank": 1,
+      "sources": [
+        "digg",
+        "hackernews",
+        "reddit",
+        "x"
+      ],
+      "top_comment": null,
+      "topic": "Agent memory protocols",
+      "velocity_score": 805.89,
+      "why_spiking": "4 listing items on digg, hackernews, reddit and x generated 524 native interactions. Agent memory protocols",
+      "x_article_angle": null
+    },
+    {
+      "command": "/last30days \"Browser-using agents\"",
+      "corroboration_count": 4,
+      "covered": false,
+      "engagement": {
+        "digg": {
+          "postCount": 28,
+          "uniqueAuthors": 10
+        },
+        "hackernews": {
+          "comments": 22,
+          "points": 104
+        },
+        "reddit": {
+          "num_comments": 32
+        },
+        "x": {
+          "likes": 122,
+          "reposts": 20
+        }
+      },
+      "evidence_urls": [
+        "https://reddit.com/r/example/comments/browser-using-agents",
+        "https://x.com/example2/status/2",
+        "https://example.com/browser-using-agents",
+        "https://di.gg/ai/browser-using-agents"
+      ],
+      "last_surfaced": null,
+      "momentum": "new-this-week",
+      "podcast_angle": null,
+      "previously_surfaced_count": 0,
+      "rank": 2,
+      "sources": [
+        "digg",
+        "hackernews",
+        "reddit",
+        "x"
+      ],
+      "top_comment": null,
+      "topic": "Browser-using agents",
+      "velocity_score": 625.36,
+      "why_spiking": "4 listing items on digg, hackernews, reddit and x generated 498 native interactions. Browser-using agents",
+      "x_article_angle": null
+    },
+    {
+      "command": "/last30days \"Local agent runtimes\"",
+      "corroboration_count": 4,
+      "covered": false,
+      "engagement": {
+        "digg": {
+          "postCount": 27,
+          "uniqueAuthors": 9
+        },
+        "hackernews": {
+          "comments": 23,
+          "points": 96
+        },
+        "reddit": {
+          "num_comments": 33
+        },
+        "x": {
+          "likes": 113,
+          "reposts": 21
+        }
+      },
+      "evidence_urls": [
+        "https://reddit.com/r/example/comments/local-agent-runtimes",
+        "https://x.com/example3/status/3",
+        "https://example.com/local-agent-runtimes",
+        "https://di.gg/ai/local-agent-runtimes"
+      ],
+      "last_surfaced": null,
+      "momentum": "new-this-week",
+      "podcast_angle": null,
+      "previously_surfaced_count": 0,
+      "rank": 3,
+      "sources": [
+        "digg",
+        "hackernews",
+        "reddit",
+        "x"
+      ],
+      "top_comment": null,
+      "topic": "Local agent runtimes",
+      "velocity_score": 513.3,
+      "why_spiking": "4 listing items on digg, hackernews, reddit and x generated 472 native interactions. Local agent runtimes",
+      "x_article_angle": null
+    },
+    {
+      "command": "/last30days \"Multi-agent orchestration\"",
+      "corroboration_count": 4,
+      "covered": false,
+      "engagement": {
+        "digg": {
+          "postCount": 26,
+          "uniqueAuthors": 8
+        },
+        "hackernews": {
+          "comments": 24,
+          "points": 88
+        },
+        "reddit": {
+          "num_comments": 34
+        },
+        "x": {
+          "likes": 104,
+          "reposts": 22
+        }
+      },
+      "evidence_urls": [
+        "https://reddit.com/r/example/comments/multi-agent-orchestration",
+        "https://x.com/example4/status/4",
+        "https://example.com/multi-agent-orchestration",
+        "https://di.gg/ai/multi-agent-orchestration"
+      ],
+      "last_surfaced": null,
+      "momentum": "new-this-week",
+      "podcast_angle": null,
+      "previously_surfaced_count": 0,
+      "rank": 4,
+      "sources": [
+        "digg",
+        "hackernews",
+        "reddit",
+        "x"
+      ],
+      "top_comment": null,
+      "topic": "Multi-agent orchestration",
+      "velocity_score": 433.82,
+      "why_spiking": "4 listing items on digg, hackernews, reddit and x generated 446 native interactions. Multi-agent orchestration",
+      "x_article_angle": null
+    },
+    {
+      "command": "/last30days \"Agent security sandboxes\"",
+      "corroboration_count": 4,
+      "covered": false,
+      "engagement": {
+        "digg": {
+          "postCount": 25,
+          "uniqueAuthors": 7
+        },
+        "hackernews": {
+          "comments": 25,
+          "points": 80
+        },
+        "reddit": {
+          "num_comments": 35
+        },
+        "x": {
+          "likes": 95,
+          "reposts": 23
+        }
+      },
+      "evidence_urls": [
+        "https://reddit.com/r/example/comments/agent-security-sandboxes",
+        "https://x.com/example5/status/5",
+        "https://example.com/agent-security-sandboxes",
+        "https://di.gg/ai/agent-security-sandboxes"
+      ],
+      "last_surfaced": null,
+      "momentum": "new-this-week",
+      "podcast_angle": null,
+      "previously_surfaced_count": 0,
+      "rank": 5,
+      "sources": [
+        "digg",
+        "hackernews",
+        "reddit",
+        "x"
+      ],
+      "top_comment": null,
+      "topic": "Agent security sandboxes",
+      "velocity_score": 372.93,
+      "why_spiking": "4 listing items on digg, hackernews, reddit and x generated 420 native interactions. Agent security sandboxes",
+      "x_article_angle": null
+    },
+    {
+      "command": "/last30days \"Voice agent latency\"",
+      "corroboration_count": 4,
+      "covered": false,
+      "engagement": {
+        "digg": {
+          "postCount": 24,
+          "uniqueAuthors": 6
+        },
+        "hackernews": {
+          "comments": 26,
+          "points": 72
+        },
+        "reddit": {
+          "num_comments": 36
+        },
+        "x": {
+          "likes": 86,
+          "reposts": 24
+        }
+      },
+      "evidence_urls": [
+        "https://reddit.com/r/example/comments/voice-agent-latency",
+        "https://x.com/example6/status/6",
+        "https://example.com/voice-agent-latency",
+        "https://di.gg/ai/voice-agent-latency"
+      ],
+      "last_surfaced": null,
+      "momentum": "new-this-week",
+      "podcast_angle": null,
+      "previously_surfaced_count": 0,
+      "rank": 6,
+      "sources": [
+        "digg",
+        "hackernews",
+        "reddit",
+        "x"
+      ],
+      "top_comment": null,
+      "topic": "Voice agent latency",
+      "velocity_score": 323.9,
+      "why_spiking": "4 listing items on digg, hackernews, reddit and x generated 394 native interactions. Voice agent latency",
+      "x_article_angle": null
+    }
+  ],
+  "schema_version": "1.1",
+  "source_status": {
+    "digg": "ok",
+    "hackernews": "ok",
+    "reddit": "ok",
+    "x": "ok"
+  },
+  "warnings": [],
+  "weak_signal": null,
+  "window_days": 30
+}

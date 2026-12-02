@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="#0f1b2d"/>
+  <!-- Barres de signal : ce qui a fait réagir -->
+  <rect x="58" y="150" width="28" height="48" rx="8" fill="#5b6b85"/>
+  <rect x="100" y="118" width="28" height="80" rx="8" fill="#93a3bc"/>
+  <rect x="142" y="84" width="28" height="114" rx="8" fill="#e7edf6"/>
+  <rect x="184" y="52" width="28" height="146" rx="8" fill="#f5c451"/>
+</svg>

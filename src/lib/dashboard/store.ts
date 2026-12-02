@@ -1,0 +1,213 @@
+import { randomUUID } from "node:crypto";
+import { transaction, type DB } from "../db";
+import type { SignalId } from "../signals";
+import type { DashboardTopic, Evidence, PreviousTopic } from "./fusion";
+
+export type SnapshotStatus = "running" | "done" | "failed";
+
+export interface SignalStatus {
+  readonly signal: SignalId;
+  readonly ok: boolean;
+  readonly count: number;
+  readonly error?: string;
+}
+
+export interface Snapshot {
+  readonly id: string;
+  readonly zone: string;
+  readonly status: SnapshotStatus;
+  readonly createdAt: string;
+  readonly finishedAt: string | null;
+  readonly method: string | null;
+  readonly signals: SignalStatus[];
+  readonly error: string | null;
+  readonly log: string;
+}
+
+export interface StoredTopic extends DashboardTopic {
+  readonly snapshotId: string;
+  readonly rank: number;
+}
+
+interface SnapshotRow {
+  id: string;
+  zone: string;
+  status: SnapshotStatus;
+  created_at: string;
+  finished_at: string | null;
+  method: string | null;
+  signals: string;
+  error: string | null;
+  log: string;
+}
+
+interface TopicRow {
+  snapshot_id: string;
+  key: string;
+  rank: number;
+  name: string;
+  summary: string;
+  theme: string | null;
+  score: number;
+  evidence: string;
+}
+
+const toSnapshot = (r: SnapshotRow): Snapshot => ({
+  id: r.id,
+  zone: r.zone,
+  status: r.status,
+  createdAt: r.created_at,
+  finishedAt: r.finished_at,
+  method: r.method,
+  signals: JSON.parse(r.signals) as SignalStatus[],
+  error: r.error,
+  log: r.log,
+});
+
+const toTopic = (r: TopicRow): StoredTopic => ({
+  snapshotId: r.snapshot_id,
+  key: r.key,
+  rank: r.rank,
+  name: r.name,
+  summary: r.summary,
+  theme: r.theme,
+  score: r.score,
+  evidence: JSON.parse(r.evidence) as Evidence[],
+});
+
+const LOG_MAX = 20_000;
+
+export function createDashboardStore(db: DB) {
+  return {
+    create(zone: string, now: Date = new Date()): Snapshot {
+      const id = randomUUID();
+      db.prepare(`INSERT INTO trend_snapshots (id, zone, status, created_at) VALUES (?, ?, 'running', ?)`).run(id, zone, now.toISOString());
+      return this.get(id)!;
+    },
+
+    get(id: string): Snapshot | undefined {
+      const r = db.prepare(`SELECT * FROM trend_snapshots WHERE id = ?`).get(id) as unknown as SnapshotRow | undefined;
+      return r ? toSnapshot(r) : undefined;
+    },
+
+    appendLog(id: string, line: string): void {
+      db.prepare(`UPDATE trend_snapshots SET log = substr(log || ? || char(10), -${LOG_MAX}) WHERE id = ?`).run(line, id);
+    },
+
+    finish(id: string, topics: readonly DashboardTopic[], signals: readonly SignalStatus[], method: string, now: Date = new Date()): void {
+      transaction(db, () => {
+        const ins = db.prepare(
+          `INSERT INTO trend_topics (snapshot_id, key, rank, name, summary, theme, score, evidence) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        );
+        topics.forEach((t, i) => ins.run(id, t.key, i + 1, t.name, t.summary, t.theme, t.score, JSON.stringify(t.evidence)));
+        db.prepare(`UPDATE trend_snapshots SET status = 'done', finished_at = ?, signals = ?, method = ? WHERE id = ?`).run(
+          now.toISOString(),
+          JSON.stringify(signals),
+          method,
+          id,
+        );
+      });
+    },
+
+    fail(id: string, error: string, now: Date = new Date()): void {
+      db.prepare(`UPDATE trend_snapshots SET status = 'failed', finished_at = ?, error = ? WHERE id = ?`).run(now.toISOString(), error, id);
+    },
+
+    /** Au démarrage : un relevé « en cours » a été interrompu par l'arrêt du serveur. */
+    failInterrupted(): number {
+      return db
+        .prepare(`UPDATE trend_snapshots SET status = 'failed', error = 'Interrompu par l''arrêt de Newsa.', finished_at = ? WHERE status = 'running'`)
+        .run(new Date().toISOString()).changes as number;
+    },
+
+    /** Dernier relevé de la zone, quel que soit son statut. */
+    lastAny(zone: string): Snapshot | undefined {
+      const r = db.prepare(`SELECT * FROM trend_snapshots WHERE zone = ? ORDER BY created_at DESC LIMIT 1`).get(zone) as unknown as SnapshotRow | undefined;
+      return r ? toSnapshot(r) : undefined;
+    },
+
+    /** Relevés réussis, du plus récent au plus ancien. */
+    recentDone(zone: string, limit = 16): Snapshot[] {
+      return (
+        db.prepare(`SELECT * FROM trend_snapshots WHERE zone = ? AND status = 'done' ORDER BY created_at DESC LIMIT ?`).all(zone, limit) as unknown as SnapshotRow[]
+      ).map(toSnapshot);
+    },
+
+    topicsOf(snapshotId: string): StoredTopic[] {
+      return (db.prepare(`SELECT * FROM trend_topics WHERE snapshot_id = ? ORDER BY rank`).all(snapshotId) as unknown as TopicRow[]).map(toTopic);
+    },
+
+    /** Scores par clé et par relevé, pour les courbes et la dynamique. */
+    scores(snapshotIds: readonly string[]): Map<string, Map<string, number>> {
+      const out = new Map<string, Map<string, number>>();
+      if (!snapshotIds.length) return out;
+      const rows = db
+        .prepare(`SELECT snapshot_id, key, score FROM trend_topics WHERE snapshot_id IN (${snapshotIds.map(() => "?").join(",")})`)
+        .all(...snapshotIds) as unknown as Array<{ snapshot_id: string; key: string; score: number }>;
+      for (const r of rows) {
+        const m = out.get(r.key) ?? new Map<string, number>();
+        m.set(r.snapshot_id, r.score);
+        out.set(r.key, m);
+      }
+      return out;
+    },
+
+    /** Sujets vus récemment (dernier nom connu), pour que la fusion reprenne leurs clés. */
+    previousTopics(zone: string, sinceHours = 48, limit = 60, now: Date = new Date()): PreviousTopic[] {
+      const since = new Date(now.getTime() - sinceHours * 3600_000).toISOString();
+      return db
+        .prepare(
+          `SELECT t.key AS key, t.name AS name, MAX(s.created_at) AS seen, MAX(t.score) AS best
+             FROM trend_topics t JOIN trend_snapshots s ON s.id = t.snapshot_id
+            WHERE s.zone = ? AND s.status = 'done' AND s.created_at >= ?
+            GROUP BY t.key ORDER BY seen DESC, best DESC LIMIT ?`,
+        )
+        .all(zone, since, limit) as unknown as PreviousTopic[];
+    },
+
+    /** Première apparition d'une clé (pour « depuis… »). */
+    firstSeen(keys: readonly string[]): Map<string, string> {
+      if (!keys.length) return new Map();
+      const rows = db
+        .prepare(
+          `SELECT t.key AS key, MIN(s.created_at) AS first FROM trend_topics t JOIN trend_snapshots s ON s.id = t.snapshot_id
+            WHERE t.key IN (${keys.map(() => "?").join(",")}) GROUP BY t.key`,
+        )
+        .all(...keys) as unknown as Array<{ key: string; first: string }>;
+      return new Map(rows.map((r) => [r.key, r.first]));
+    },
+
+    /** Efface les relevés plus vieux que `days` jours (les sujets suivent, en cascade). */
+    prune(days = 14, now: Date = new Date()): number {
+      const before = new Date(now.getTime() - days * 86400_000).toISOString();
+      return db.prepare(`DELETE FROM trend_snapshots WHERE created_at < ?`).run(before).changes as number;
+    },
+  };
+}
+
+export type DashboardStore = ReturnType<typeof createDashboardStore>;
+
+// --- Dynamique ---------------------------------------------------------------------
+
+export type Momentum = "nouveau" | "hausse" | "stable" | "installe" | "baisse";
+
+export const MOMENTUM_LABELS: Readonly<Record<Momentum, string>> = {
+  nouveau: "Nouveau",
+  hausse: "En hausse",
+  stable: "Stable",
+  installe: "Installé",
+  baisse: "En baisse",
+};
+
+/**
+ * Dynamique d'un sujet d'après ses scores dans les relevés précédents
+ * (du plus ancien au plus récent, null quand il était absent). Pure, testée.
+ */
+export function momentumOf(history: ReadonlyArray<number | null>, current: number): Momentum {
+  const seen = history.filter((s): s is number => s !== null);
+  if (!seen.length) return "nouveau";
+  const last = [...history].reverse().find((s): s is number => s !== null)!;
+  if (current >= last * 1.3) return "hausse";
+  if (current <= last * 0.7) return "baisse";
+  return seen.length >= 3 ? "installe" : "stable";
+}

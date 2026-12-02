@@ -1,0 +1,967 @@
+{
+  "_aide": "Configuration des Tendances de Newsa. Modifiable à la main : elle est relue à chaque balayage, sans redémarrer. « presse » : un flux RSS par ligne (zone, thème ; le thème « tout » sert au thème Tout). « reddit » : les subreddits par « zone/thème ». « hackernews » : les combinaisons où Hacker News est interrogé (il est anglophone et très tech). « ecarter » : rubriques de l'éditeur à ignorer (bons plans…).",
+  "_aide_tableau": "« tableau » : le tableau de bord des tendances, relevé au clic sur « Lancer le relevé » ; « intervalle_heures » > 0 ajouterait des relevés automatiques (0 = au clic seulement, réglage actuel). Par zone : les pays Google Trends, l'édition Google News, la langue Wikipédia, l'instance Mastodon, Bluesky (anglophone, donc Monde) et les communautés Reddit/Hacker News (« communautes »).",
+  "zones": {
+    "monde": "Monde",
+    "france": "France",
+    "europe": "Europe",
+    "francophonie": "Francophonie"
+  },
+  "themes": {
+    "tout": "Tout",
+    "politique": "Politique",
+    "economie": "Économie",
+    "tech": "Tech",
+    "science": "Science",
+    "sante": "Santé",
+    "climat": "Climat",
+    "culture": "Culture",
+    "sport": "Sport",
+    "jeux": "Jeux vidéo",
+    "musique": "Musique",
+    "regions": "Régions (France)"
+  },
+  "tableau": {
+    "intervalle_heures": 0,
+    "zones": {
+      "france": {
+        "google_trends": [
+          "FR"
+        ],
+        "google_news": "hl=fr&gl=FR&ceid=FR:fr",
+        "wikipedia": "fr",
+        "mastodon": "https://piaille.fr",
+        "bluesky": false,
+        "communautes": true,
+        "reddit": [
+          "france",
+          "AskFrance",
+          "Paris"
+        ]
+      },
+      "monde": {
+        "google_trends": [
+          "US",
+          "GB"
+        ],
+        "google_news": "hl=en-US&gl=US&ceid=US:en",
+        "wikipedia": "en",
+        "mastodon": "https://mastodon.social",
+        "bluesky": true,
+        "communautes": true,
+        "reddit": [
+          "worldnews",
+          "news",
+          "technology"
+        ]
+      }
+    }
+  },
+  "reddit": {
+    "monde/tout": [
+      "all"
+    ],
+    "monde/politique": [
+      "worldnews",
+      "politics",
+      "geopolitics",
+      "europe"
+    ],
+    "monde/economie": [
+      "economics",
+      "business",
+      "finance"
+    ],
+    "monde/tech": [
+      "technology",
+      "programming",
+      "gadgets"
+    ],
+    "monde/science": [
+      "science",
+      "space",
+      "EverythingScience"
+    ],
+    "monde/sport": [
+      "sports",
+      "soccer",
+      "nba",
+      "formula1"
+    ],
+    "monde/jeux": [
+      "gaming",
+      "Games",
+      "pcgaming",
+      "Steam"
+    ],
+    "monde/musique": [
+      "Music",
+      "indieheads",
+      "hiphopheads",
+      "WeAreTheMusicMakers"
+    ],
+    "france/tout": [
+      "france",
+      "AskFrance",
+      "Paris"
+    ],
+    "france/politique": [
+      "france",
+      "AskFrance"
+    ],
+    "france/economie": [
+      "vosfinances",
+      "france"
+    ],
+    "france/tech": [
+      "developpeurs",
+      "france"
+    ],
+    "france/science": [
+      "france",
+      "AskFrance"
+    ],
+    "france/sport": [
+      "Ligue1",
+      "france"
+    ],
+    "france/jeux": [
+      "jeuxvideo",
+      "france"
+    ],
+    "france/musique": [
+      "FrenchRap",
+      "musique",
+      "france"
+    ],
+    "monde/culture": [
+      "movies",
+      "television",
+      "books"
+    ],
+    "monde/sante": [
+      "health",
+      "medicine"
+    ],
+    "monde/climat": [
+      "climate",
+      "environment"
+    ],
+    "france/culture": [
+      "france"
+    ],
+    "france/sante": [
+      "france"
+    ],
+    "france/climat": [
+      "france"
+    ],
+    "europe/tout": [
+      "europe",
+      "AskEurope"
+    ],
+    "francophonie/tout": [
+      "Quebec",
+      "belgium",
+      "Switzerland"
+    ]
+  },
+  "hackernews": [
+    "monde/tout",
+    "monde/tech",
+    "monde/science"
+  ],
+  "presse": [
+    {
+      "nom": "France Info",
+      "url": "https://www.francetvinfo.fr/titres.rss",
+      "zone": "france",
+      "theme": "tout"
+    },
+    {
+      "nom": "Le Monde",
+      "url": "https://www.lemonde.fr/rss/une.xml",
+      "zone": "france",
+      "theme": "tout"
+    },
+    {
+      "nom": "20 Minutes",
+      "url": "https://www.20minutes.fr/feeds/rss-une.xml",
+      "zone": "france",
+      "theme": "tout"
+    },
+    {
+      "nom": "Libération",
+      "url": "https://www.liberation.fr/arc/outboundfeeds/rss-all/?outputType=xml",
+      "zone": "france",
+      "theme": "tout"
+    },
+    {
+      "nom": "Ouest-France",
+      "url": "https://www.ouest-france.fr/rss/une",
+      "zone": "france",
+      "theme": "tout"
+    },
+    {
+      "nom": "Le Figaro",
+      "url": "https://www.lefigaro.fr/rss/figaro_actualites.xml",
+      "zone": "france",
+      "theme": "tout"
+    },
+    {
+      "nom": "RFI France",
+      "url": "https://www.rfi.fr/fr/france/rss",
+      "zone": "france",
+      "theme": "tout",
+      "media": "RFI"
+    },
+    {
+      "nom": "France 24 France",
+      "url": "https://www.france24.com/fr/france/rss",
+      "zone": "france",
+      "theme": "tout",
+      "media": "France 24"
+    },
+    {
+      "nom": "France Info Politique",
+      "url": "https://www.francetvinfo.fr/politique.rss",
+      "zone": "france",
+      "theme": "politique",
+      "media": "France Info"
+    },
+    {
+      "nom": "Le Monde Politique",
+      "url": "https://www.lemonde.fr/politique/rss_full.xml",
+      "zone": "france",
+      "theme": "politique",
+      "media": "Le Monde"
+    },
+    {
+      "nom": "20 Minutes Politique",
+      "url": "https://www.20minutes.fr/feeds/rss-politique.xml",
+      "zone": "france",
+      "theme": "politique",
+      "media": "20 Minutes"
+    },
+    {
+      "nom": "Le Figaro Politique",
+      "url": "https://www.lefigaro.fr/rss/figaro_politique.xml",
+      "zone": "france",
+      "theme": "politique",
+      "media": "Le Figaro"
+    },
+    {
+      "nom": "Libération Politique",
+      "url": "https://www.liberation.fr/arc/outboundfeeds/rss/category/politique/?outputType=xml",
+      "zone": "france",
+      "theme": "politique",
+      "media": "Libération"
+    },
+    {
+      "nom": "France Info Économie",
+      "url": "https://www.francetvinfo.fr/economie.rss",
+      "zone": "france",
+      "theme": "economie",
+      "media": "France Info"
+    },
+    {
+      "nom": "Le Monde Économie",
+      "url": "https://www.lemonde.fr/economie/rss_full.xml",
+      "zone": "france",
+      "theme": "economie",
+      "media": "Le Monde"
+    },
+    {
+      "nom": "20 Minutes Économie",
+      "url": "https://www.20minutes.fr/feeds/rss-economie.xml",
+      "zone": "france",
+      "theme": "economie",
+      "media": "20 Minutes"
+    },
+    {
+      "nom": "Le Figaro Économie",
+      "url": "https://www.lefigaro.fr/rss/figaro_economie.xml",
+      "zone": "france",
+      "theme": "economie",
+      "media": "Le Figaro"
+    },
+    {
+      "nom": "La Tribune",
+      "url": "https://www.latribune.fr/rss/rubriques/actualite.html",
+      "zone": "france",
+      "theme": "economie"
+    },
+    {
+      "nom": "Numerama",
+      "url": "https://www.numerama.com/feed/",
+      "zone": "france",
+      "theme": "tech",
+      "ecarter": [
+        "Bons plans",
+        "Bon plan",
+        "Promos",
+        "Deals"
+      ]
+    },
+    {
+      "nom": "Le Monde Pixels",
+      "url": "https://www.lemonde.fr/pixels/rss_full.xml",
+      "zone": "france",
+      "theme": "tech",
+      "media": "Le Monde"
+    },
+    {
+      "nom": "France Info Internet",
+      "url": "https://www.francetvinfo.fr/internet.rss",
+      "zone": "france",
+      "theme": "tech",
+      "media": "France Info"
+    },
+    {
+      "nom": "20 Minutes High-tech",
+      "url": "https://www.20minutes.fr/feeds/rss-high-tech.xml",
+      "zone": "france",
+      "theme": "tech",
+      "media": "20 Minutes"
+    },
+    {
+      "nom": "Korben",
+      "url": "https://korben.info/feed",
+      "zone": "france",
+      "theme": "tech",
+      "ecarter": [
+        "Bons plans",
+        "Bon plan",
+        "Promos",
+        "Deals"
+      ]
+    },
+    {
+      "nom": "Frandroid",
+      "url": "https://www.frandroid.com/feed",
+      "zone": "france",
+      "theme": "tech",
+      "ecarter": [
+        "Bons plans",
+        "Bon plan",
+        "Promos",
+        "Deals"
+      ]
+    },
+    {
+      "nom": "France Info Sciences",
+      "url": "https://www.francetvinfo.fr/sciences.rss",
+      "zone": "france",
+      "theme": "science",
+      "media": "France Info"
+    },
+    {
+      "nom": "Le Monde Sciences",
+      "url": "https://www.lemonde.fr/sciences/rss_full.xml",
+      "zone": "france",
+      "theme": "science",
+      "media": "Le Monde"
+    },
+    {
+      "nom": "20 Minutes Sciences",
+      "url": "https://www.20minutes.fr/feeds/rss-sciences.xml",
+      "zone": "france",
+      "theme": "science",
+      "media": "20 Minutes"
+    },
+    {
+      "nom": "The Conversation FR",
+      "url": "https://theconversation.com/fr/articles.atom",
+      "zone": "france",
+      "theme": "science"
+    },
+    {
+      "nom": "Trust My Science",
+      "url": "https://trustmyscience.com/feed/",
+      "zone": "france",
+      "theme": "science"
+    },
+    {
+      "nom": "France Info Sports",
+      "url": "https://www.francetvinfo.fr/sports.rss",
+      "zone": "france",
+      "theme": "sport",
+      "media": "France Info"
+    },
+    {
+      "nom": "Le Monde Sport",
+      "url": "https://www.lemonde.fr/sport/rss_full.xml",
+      "zone": "france",
+      "theme": "sport",
+      "media": "Le Monde"
+    },
+    {
+      "nom": "20 Minutes Sport",
+      "url": "https://www.20minutes.fr/feeds/rss-sport.xml",
+      "zone": "france",
+      "theme": "sport",
+      "media": "20 Minutes"
+    },
+    {
+      "nom": "L'Équipe",
+      "url": "https://dwh.lequipe.fr/api/edito/rss?path=/",
+      "zone": "france",
+      "theme": "sport"
+    },
+    {
+      "nom": "Le Figaro Sport",
+      "url": "https://www.lefigaro.fr/rss/figaro_sport.xml",
+      "zone": "france",
+      "theme": "sport",
+      "media": "Le Figaro"
+    },
+    {
+      "nom": "Jeuxvideo.com",
+      "url": "https://www.jeuxvideo.com/rss/rss.xml",
+      "zone": "france",
+      "theme": "jeux"
+    },
+    {
+      "nom": "Gamekult",
+      "url": "https://www.gamekult.com/feed.xml",
+      "zone": "france",
+      "theme": "jeux"
+    },
+    {
+      "nom": "JV Frandroid",
+      "url": "https://www.frandroid.com/jeux-video/feed",
+      "zone": "france",
+      "theme": "jeux",
+      "ecarter": [
+        "Bons plans",
+        "Bon plan",
+        "Promos",
+        "Deals"
+      ],
+      "media": "Frandroid"
+    },
+    {
+      "nom": "France Info Musique",
+      "url": "https://www.francetvinfo.fr/culture/musique.rss",
+      "zone": "france",
+      "theme": "musique",
+      "media": "France Info"
+    },
+    {
+      "nom": "Konbini",
+      "url": "https://www.konbini.com/fr/feed/",
+      "zone": "france",
+      "theme": "musique"
+    },
+    {
+      "nom": "BBC World",
+      "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+      "zone": "monde",
+      "theme": "tout",
+      "media": "BBC"
+    },
+    {
+      "nom": "Al Jazeera",
+      "url": "https://www.aljazeera.com/xml/rss/all.xml",
+      "zone": "monde",
+      "theme": "tout"
+    },
+    {
+      "nom": "NPR",
+      "url": "https://feeds.npr.org/1001/rss.xml",
+      "zone": "monde",
+      "theme": "tout"
+    },
+    {
+      "nom": "Le Monde International",
+      "url": "https://www.lemonde.fr/international/rss_full.xml",
+      "zone": "monde",
+      "theme": "tout",
+      "media": "Le Monde"
+    },
+    {
+      "nom": "France 24 Monde",
+      "url": "https://www.france24.com/fr/rss",
+      "zone": "monde",
+      "theme": "tout",
+      "media": "France 24"
+    },
+    {
+      "nom": "RFI",
+      "url": "https://www.rfi.fr/fr/rss",
+      "zone": "monde",
+      "theme": "tout"
+    },
+    {
+      "nom": "DW",
+      "url": "https://rss.dw.com/rdf/rss-en-all",
+      "zone": "monde",
+      "theme": "tout"
+    },
+    {
+      "nom": "The Guardian Politics",
+      "url": "https://www.theguardian.com/politics/rss",
+      "zone": "monde",
+      "theme": "politique",
+      "media": "The Guardian"
+    },
+    {
+      "nom": "BBC Politics",
+      "url": "https://feeds.bbci.co.uk/news/politics/rss.xml",
+      "zone": "monde",
+      "theme": "politique",
+      "media": "BBC"
+    },
+    {
+      "nom": "Politico Europe",
+      "url": "https://www.politico.eu/feed/",
+      "zone": "monde",
+      "theme": "politique",
+      "media": "Politico"
+    },
+    {
+      "nom": "NPR Politics",
+      "url": "https://feeds.npr.org/1014/rss.xml",
+      "zone": "monde",
+      "theme": "politique",
+      "media": "NPR"
+    },
+    {
+      "nom": "BBC Business",
+      "url": "https://feeds.bbci.co.uk/news/business/rss.xml",
+      "zone": "monde",
+      "theme": "economie",
+      "media": "BBC"
+    },
+    {
+      "nom": "The Guardian Business",
+      "url": "https://www.theguardian.com/business/rss",
+      "zone": "monde",
+      "theme": "economie",
+      "media": "The Guardian"
+    },
+    {
+      "nom": "CNBC",
+      "url": "https://www.cnbc.com/id/100003114/device/rss/rss.html",
+      "zone": "monde",
+      "theme": "economie"
+    },
+    {
+      "nom": "NPR Business",
+      "url": "https://feeds.npr.org/1006/rss.xml",
+      "zone": "monde",
+      "theme": "economie",
+      "media": "NPR"
+    },
+    {
+      "nom": "Ars Technica",
+      "url": "https://feeds.arstechnica.com/arstechnica/index",
+      "zone": "monde",
+      "theme": "tech"
+    },
+    {
+      "nom": "The Verge",
+      "url": "https://www.theverge.com/rss/index.xml",
+      "zone": "monde",
+      "theme": "tech"
+    },
+    {
+      "nom": "TechCrunch",
+      "url": "https://techcrunch.com/feed/",
+      "zone": "monde",
+      "theme": "tech"
+    },
+    {
+      "nom": "BBC Technology",
+      "url": "https://feeds.bbci.co.uk/news/technology/rss.xml",
+      "zone": "monde",
+      "theme": "tech",
+      "media": "BBC"
+    },
+    {
+      "nom": "BBC Science",
+      "url": "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml",
+      "zone": "monde",
+      "theme": "science",
+      "media": "BBC"
+    },
+    {
+      "nom": "The Guardian Science",
+      "url": "https://www.theguardian.com/science/rss",
+      "zone": "monde",
+      "theme": "science",
+      "media": "The Guardian"
+    },
+    {
+      "nom": "Nature News",
+      "url": "https://www.nature.com/nature.rss",
+      "zone": "monde",
+      "theme": "science"
+    },
+    {
+      "nom": "ScienceDaily",
+      "url": "https://www.sciencedaily.com/rss/top/science.xml",
+      "zone": "monde",
+      "theme": "science"
+    },
+    {
+      "nom": "NPR Science",
+      "url": "https://feeds.npr.org/1007/rss.xml",
+      "zone": "monde",
+      "theme": "science",
+      "media": "NPR"
+    },
+    {
+      "nom": "BBC Sport",
+      "url": "https://feeds.bbci.co.uk/sport/rss.xml",
+      "zone": "monde",
+      "theme": "sport",
+      "media": "BBC"
+    },
+    {
+      "nom": "The Guardian Sport",
+      "url": "https://www.theguardian.com/sport/rss",
+      "zone": "monde",
+      "theme": "sport",
+      "media": "The Guardian"
+    },
+    {
+      "nom": "ESPN",
+      "url": "https://www.espn.com/espn/rss/news",
+      "zone": "monde",
+      "theme": "sport"
+    },
+    {
+      "nom": "Polygon",
+      "url": "https://www.polygon.com/rss/index.xml",
+      "zone": "monde",
+      "theme": "jeux"
+    },
+    {
+      "nom": "Eurogamer",
+      "url": "https://www.eurogamer.net/feed",
+      "zone": "monde",
+      "theme": "jeux"
+    },
+    {
+      "nom": "Rock Paper Shotgun",
+      "url": "https://www.rockpapershotgun.com/feed",
+      "zone": "monde",
+      "theme": "jeux"
+    },
+    {
+      "nom": "GamesIndustry.biz",
+      "url": "https://www.gamesindustry.biz/feed",
+      "zone": "monde",
+      "theme": "jeux"
+    },
+    {
+      "nom": "Pitchfork",
+      "url": "https://pitchfork.com/rss/news/",
+      "zone": "monde",
+      "theme": "musique"
+    },
+    {
+      "nom": "The Guardian Music",
+      "url": "https://www.theguardian.com/music/rss",
+      "zone": "monde",
+      "theme": "musique",
+      "media": "The Guardian"
+    },
+    {
+      "nom": "Billboard",
+      "url": "https://www.billboard.com/feed/",
+      "zone": "monde",
+      "theme": "musique"
+    },
+    {
+      "nom": "NME",
+      "url": "https://www.nme.com/news/music/feed",
+      "zone": "monde",
+      "theme": "musique"
+    },
+    {
+      "nom": "Rolling Stone",
+      "url": "https://www.rollingstone.com/music/feed/",
+      "zone": "monde",
+      "theme": "musique"
+    },
+    {
+      "nom": "La Dépêche",
+      "url": "https://www.ladepeche.fr/rss.xml",
+      "zone": "france",
+      "theme": "regions"
+    },
+    {
+      "nom": "Sud Ouest",
+      "url": "https://www.sudouest.fr/rss.xml",
+      "zone": "france",
+      "theme": "regions"
+    },
+    {
+      "nom": "Le Télégramme",
+      "url": "https://www.letelegramme.fr/rss.xml",
+      "zone": "france",
+      "theme": "regions"
+    },
+    {
+      "nom": "Le Progrès",
+      "url": "https://www.leprogres.fr/rss",
+      "zone": "france",
+      "theme": "regions"
+    },
+    {
+      "nom": "Nice-Matin",
+      "url": "https://www.nicematin.com/rss",
+      "zone": "france",
+      "theme": "regions"
+    },
+    {
+      "nom": "Midi Libre",
+      "url": "https://www.midilibre.fr/rss.xml",
+      "zone": "france",
+      "theme": "regions"
+    },
+    {
+      "nom": "DNA",
+      "url": "https://www.dna.fr/rss",
+      "zone": "france",
+      "theme": "regions"
+    },
+    {
+      "nom": "Le Monde Culture",
+      "url": "https://www.lemonde.fr/culture/rss_full.xml",
+      "zone": "france",
+      "theme": "culture",
+      "media": "Le Monde"
+    },
+    {
+      "nom": "Le Figaro Culture",
+      "url": "https://www.lefigaro.fr/rss/figaro_culture.xml",
+      "zone": "france",
+      "theme": "culture",
+      "media": "Le Figaro"
+    },
+    {
+      "nom": "20 Minutes Culture",
+      "url": "https://www.20minutes.fr/feeds/rss-culture.xml",
+      "zone": "france",
+      "theme": "culture",
+      "media": "20 Minutes"
+    },
+    {
+      "nom": "Télérama",
+      "url": "https://www.telerama.fr/rss/une.xml",
+      "zone": "france",
+      "theme": "culture"
+    },
+    {
+      "nom": "Allociné",
+      "url": "https://www.allocine.fr/rss/news.xml",
+      "zone": "france",
+      "theme": "culture"
+    },
+    {
+      "nom": "France Info Santé",
+      "url": "https://www.francetvinfo.fr/sante.rss",
+      "zone": "france",
+      "theme": "sante",
+      "media": "France Info"
+    },
+    {
+      "nom": "Le Monde Santé",
+      "url": "https://www.lemonde.fr/sante/rss_full.xml",
+      "zone": "france",
+      "theme": "sante",
+      "media": "Le Monde"
+    },
+    {
+      "nom": "20 Minutes Santé",
+      "url": "https://www.20minutes.fr/feeds/rss-sante.xml",
+      "zone": "france",
+      "theme": "sante",
+      "media": "20 Minutes"
+    },
+    {
+      "nom": "Le Figaro Santé",
+      "url": "https://www.lefigaro.fr/rss/figaro_sante.xml",
+      "zone": "france",
+      "theme": "sante",
+      "media": "Le Figaro"
+    },
+    {
+      "nom": "Le Monde Planète",
+      "url": "https://www.lemonde.fr/planete/rss_full.xml",
+      "zone": "france",
+      "theme": "climat",
+      "media": "Le Monde"
+    },
+    {
+      "nom": "Reporterre",
+      "url": "https://reporterre.net/spip.php?page=backend",
+      "zone": "france",
+      "theme": "climat"
+    },
+    {
+      "nom": "20 Minutes Planète",
+      "url": "https://www.20minutes.fr/feeds/rss-planete.xml",
+      "zone": "france",
+      "theme": "climat",
+      "media": "20 Minutes"
+    },
+    {
+      "nom": "Vert",
+      "url": "https://vert.eco/feed",
+      "zone": "france",
+      "theme": "climat"
+    },
+    {
+      "nom": "BBC Entertainment",
+      "url": "https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml",
+      "zone": "monde",
+      "theme": "culture",
+      "media": "BBC"
+    },
+    {
+      "nom": "Variety",
+      "url": "https://variety.com/feed/",
+      "zone": "monde",
+      "theme": "culture"
+    },
+    {
+      "nom": "The Hollywood Reporter",
+      "url": "https://www.hollywoodreporter.com/feed/",
+      "zone": "monde",
+      "theme": "culture"
+    },
+    {
+      "nom": "BBC Health",
+      "url": "https://feeds.bbci.co.uk/news/health/rss.xml",
+      "zone": "monde",
+      "theme": "sante",
+      "media": "BBC"
+    },
+    {
+      "nom": "The Guardian Health",
+      "url": "https://www.theguardian.com/society/health/rss",
+      "zone": "monde",
+      "theme": "sante",
+      "media": "The Guardian"
+    },
+    {
+      "nom": "STAT News",
+      "url": "https://www.statnews.com/feed/",
+      "zone": "monde",
+      "theme": "sante"
+    },
+    {
+      "nom": "BBC Science & Env",
+      "url": "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml",
+      "zone": "monde",
+      "theme": "climat",
+      "media": "BBC"
+    },
+    {
+      "nom": "Inside Climate News",
+      "url": "https://insideclimatenews.org/feed/",
+      "zone": "monde",
+      "theme": "climat"
+    },
+    {
+      "nom": "Grist",
+      "url": "https://grist.org/feed/",
+      "zone": "monde",
+      "theme": "climat"
+    },
+    {
+      "nom": "RTBF Info",
+      "url": "https://rss.rtbf.be/article/rss/highlight_rtbf_info.xml",
+      "zone": "francophonie",
+      "theme": "tout"
+    },
+    {
+      "nom": "RTS Info",
+      "url": "https://www.rts.ch/info/?format=rss/news",
+      "zone": "francophonie",
+      "theme": "tout"
+    },
+    {
+      "nom": "Le Temps",
+      "url": "https://www.letemps.ch/articles.rss",
+      "zone": "francophonie",
+      "theme": "tout"
+    },
+    {
+      "nom": "Radio-Canada",
+      "url": "https://ici.radio-canada.ca/rss/4159",
+      "zone": "francophonie",
+      "theme": "tout"
+    },
+    {
+      "nom": "Le Devoir",
+      "url": "https://www.ledevoir.com/rss/manchettes.xml",
+      "zone": "francophonie",
+      "theme": "tout"
+    },
+    {
+      "nom": "La Presse",
+      "url": "https://www.lapresse.ca/actualites/rss",
+      "zone": "francophonie",
+      "theme": "tout"
+    },
+    {
+      "nom": "Jeune Afrique",
+      "url": "https://www.jeuneafrique.com/feed/",
+      "zone": "francophonie",
+      "theme": "tout"
+    },
+    {
+      "nom": "RFI Afrique",
+      "url": "https://www.rfi.fr/fr/afrique/rss",
+      "zone": "francophonie",
+      "theme": "tout",
+      "media": "RFI"
+    },
+    {
+      "nom": "Euronews FR",
+      "url": "https://fr.euronews.com/rss",
+      "zone": "europe",
+      "theme": "tout",
+      "media": "Euronews"
+    },
+    {
+      "nom": "Le Monde Europe",
+      "url": "https://www.lemonde.fr/europe/rss_full.xml",
+      "zone": "europe",
+      "theme": "tout",
+      "media": "Le Monde"
+    },
+    {
+      "nom": "France 24 Europe",
+      "url": "https://www.france24.com/fr/europe/rss",
+      "zone": "europe",
+      "theme": "tout",
+      "media": "France 24"
+    },
+    {
+      "nom": "DW Europe",
+      "url": "https://rss.dw.com/rdf/rss-en-eu",
+      "zone": "europe",
+      "theme": "tout",
+      "media": "DW"
+    },
+    {
+      "nom": "The Guardian Europe",
+      "url": "https://www.theguardian.com/world/europe-news/rss",
+      "zone": "europe",
+      "theme": "tout",
+      "media": "The Guardian"
+    },
+    {
+      "nom": "Courrier International",
+      "url": "https://www.courrierinternational.com/feed/all/rss.xml",
+      "zone": "europe",
+      "theme": "tout"
+    }
+  ]
+}

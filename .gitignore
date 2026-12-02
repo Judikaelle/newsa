@@ -1,0 +1,14 @@
+node_modules/
+.next/
+.next-revue/
+data/
+/engine/
+.env.local
+*.tsbuildinfo
+next-env.d.ts
+# Secrets et données locales : jamais dans le dépôt.
+.env*.local
+*.db
+*.db-wal
+*.db-shm
+.claude/settings.local.json

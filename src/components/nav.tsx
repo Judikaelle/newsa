@@ -1,0 +1,50 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ThemeId } from "@/lib/prefs";
+import { ThemePicker } from "./theme-picker";
+
+const LINKS = [
+  { href: "/", label: "Rechercher" },
+  { href: "/veille", label: "Veille" },
+  { href: "/historique", label: "Historique" },
+  { href: "/tendances", label: "Tendances" },
+  { href: "/reglages", label: "Réglages" },
+] as const;
+
+export function Nav({ theme }: { theme: ThemeId }) {
+  const pathname = usePathname();
+  const isActive = (href: string) => (href === "/" ? pathname === "/" || pathname.startsWith("/runs") : pathname.startsWith(href));
+  return (
+    <header className="print:hidden border-b border-line px-5 py-4 md:sticky md:top-0 md:h-dvh md:w-52 md:shrink-0 md:border-b-0 md:border-r md:px-6 md:py-12">
+      <Link href="/" className="display block text-[2rem] leading-none" aria-label="Newsa, accueil">
+        Newsa
+      </Link>
+      <p className="mt-2 hidden text-sm text-muted md:block">30 jours de conversations, classées par ce qui a fait réagir.</p>
+      <nav className="mt-4 flex gap-4 md:mt-10 md:flex-col md:gap-1" aria-label="Navigation principale">
+        {LINKS.map((l) => (
+          <Link
+            key={l.href}
+            href={l.href}
+            aria-current={isActive(l.href) ? "page" : undefined}
+            className="rounded-md py-1 text-[0.95rem] text-muted transition-colors hover:text-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink md:-mx-2 md:px-2 md:aria-[current=page]:bg-surface"
+          >
+            {l.label}
+          </Link>
+        ))}
+      </nav>
+      <div className="mt-10 hidden md:block">
+        <ThemePicker initial={theme} />
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event("newsa-raccourcis"))}
+          className="mt-6 text-xs text-muted hover:text-ink"
+          title="Afficher les raccourcis clavier"
+        >
+          Raccourcis clavier <kbd className="rounded border border-line px-1 font-mono">?</kbd>
+        </button>
+      </div>
+    </header>
+  );
+}

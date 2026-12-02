@@ -1,0 +1,115 @@
+import fs from "node:fs";
+import { describe, expect, it } from "vitest";
+import { parseResearchJson } from "@/lib/engine/schema";
+import { buildSynthesisPrompt, MAX_EVIDENCE_PER_REPORT } from "@/lib/synth/prompt";
+import { claudeArgs, parseClaudeOutput } from "@/lib/synth/claude-code";
+import { rawBrief } from "@/lib/synth/raw";
+
+const fixture = (n: string) => fs.readFileSync(new URL(`./fixtures/${n}`, import.meta.url), "utf8");
+
+describe("prompt de synthèse", () => {
+  const parsed = parseResearchJson(fixture("research.json"));
+  it("contient les preuves balisées et la langue", () => {
+    const p = buildSynthesisPrompt({ topic: "AI coding agents", parsed, language: "français" });
+    expect(p).toContain("<preuves>");
+    expect(p).toContain("en français");
+    expect(p).not.toContain("Nouveau depuis le dernier brief");
+    expect((p.match(/^\[\d+\]/gm) ?? []).length).toBeLessThanOrEqual(MAX_EVIDENCE_PER_REPORT);
+  });
+  it("ajoute la section nouveautés quand un brief précédent existe", () => {
+    const p = buildSynthesisPrompt({
+      topic: "t",
+      parsed,
+      language: "français",
+      previousBrief: { date: "2026-11-24T08:00:00Z", markdown: "# Ancien" },
+    });
+    expect(p).toContain("<brief_precedent>");
+    expect(p).toContain("Nouveau depuis le dernier brief");
+  });
+  it("ajoute un tableau comparatif pour X vs Y", () => {
+    const p = buildSynthesisPrompt({ topic: "Cursor vs Windsurf", parsed: parseResearchJson(fixture("comparison.json")), language: "français" });
+    expect(p).toContain("Entité comparée : Cursor");
+    expect(p).toContain("## Comparaison");
+  });
+});
+
+describe("Claude Code", () => {
+  it("désactive tous les outils et la persistance", () => {
+    const a = claudeArgs(undefined);
+    expect(a[a.indexOf("--tools") + 1]).toBe("");
+    expect(a).toContain("--no-session-persistence");
+    expect(a).not.toContain("--model");
+    expect(claudeArgs("opus")).toEqual(expect.arrayContaining(["--model", "opus"]));
+  });
+  it("lit la sortie JSON", () => {
+    expect(parseClaudeOutput('{"type":"result","is_error":false,"result":" # Ok "}')).toBe("# Ok");
+    expect(() => parseClaudeOutput('{"is_error":true,"result":"Not logged in"}')).toThrow(/Not logged in/);
+    expect(() => parseClaudeOutput("pas du json")).toThrow();
+  });
+});
+
+describe("brief brut", () => {
+  it("liste les histoires avec leurs liens", () => {
+    const md = rawBrief("AI coding agents", parseResearchJson(fixture("research.json")));
+    expect(md).toContain("# AI coding agents");
+    expect(md).toMatch(/\]\(https?:\/\//);
+  });
+});
+
+describe("formatage", async () => {
+  const { engagementParts, plural } = await import("@/lib/format");
+  it("accorde le pluriel et traduit les compteurs", () => {
+    expect(plural(1, "réaction", "réactions")).toBe("1 réaction");
+    expect(plural(3, "réaction", "réactions")).toBe("3 réactions");
+    expect(engagementParts({ open_roles: 2, score: 120, num_comments: 48 })).toEqual(["120 votes", "48 commentaires", "2 postes ouverts"]);
+  });
+});
+
+describe("questions sur un brief", async () => {
+  const { buildQuestionPrompt } = await import("@/lib/questions");
+  it("brief, preuves, échanges précédents et question", () => {
+    const p = buildQuestionPrompt(
+      { topic: "AI coding agents", briefMd: "# Brief", reportJson: fixture("research.json") },
+      [{ id: "1", runId: "r", question: "Avant ?", answer: "Réponse.", error: null, createdAt: "" }],
+      "Qui domine ?",
+      "français",
+    );
+    expect(p).toContain("<brief>");
+    expect(p).toContain("<preuves>");
+    expect(p).toContain("Q : Avant ?");
+    expect(p).toMatch(/Question : Qui domine \?\n\nRéponds en français/);
+  });
+});
+
+describe("progression lisible", async () => {
+  const { researchProgress, snapshotProgress } = await import("@/lib/progress");
+  it("recherche : étapes et sources d'après le journal", () => {
+    const lines = ["[Newsa] Collecte…", "[Planner] Plan: …", "[HN] Searching for 'godot'", "[RedditSearch] global page 1 failed: HTTP 403"];
+    const p = researchProgress(lines, "collecting");
+    expect(p.steps.map((s) => s.state)).toEqual(["done", "active", "todo"]);
+    expect(p.sources).toEqual([{ label: "Hacker News", state: "active" }, { label: "Reddit", state: "active" }]);
+    const fin = researchProgress([...lines, "✓ Research complete (5.3s) - Reddit: 0 threads, HN: 1 story, Web: 0 results"], "synthesizing");
+    expect(fin.steps.map((s) => s.state)).toEqual(["done", "done", "active"]);
+    expect(fin.sources).toContainEqual({ label: "Hacker News", state: "done", count: 1 });
+    expect(fin.sources).toContainEqual({ label: "Web", state: "done", count: 0 });
+  });
+  it("relevé : signaux terminés ou en échec", () => {
+    const p = snapshotProgress(["[gtrends] 10 éléments", "[reddit] échec : HTTP 500", "[Tableau] Fusion de 120 éléments"], { gtrends: "Google Trends", reddit: "Reddit" });
+    expect(p.sources).toEqual([{ label: "Google Trends", state: "done", count: 10 }, { label: "Reddit", state: "failed" }]);
+    expect(p.steps.map((s) => s.state)).toEqual(["done", "active"]);
+  });
+});
+
+describe("aides à la lecture", async () => {
+  const { tableOfContents, readingMinutes, slugify } = await import("@/lib/reading");
+  it("sommaire, ancres et temps de lecture", () => {
+    const md = "# Titre\n\n## Points clés\n\ntexte\n\n## Ce que disent **les gens**\n";
+    expect(tableOfContents(md)).toEqual([
+      { id: "points-cles", label: "Points clés" },
+      { id: "ce-que-disent-les-gens", label: "Ce que disent les gens" },
+    ]);
+    expect(slugify("À surveiller !")).toBe("a-surveiller");
+    expect(readingMinutes("mot ".repeat(460))).toBe(2);
+    expect(readingMinutes("court")).toBe(1);
+  });
+});

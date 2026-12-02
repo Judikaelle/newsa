@@ -1,0 +1,651 @@
+{
+  "comparison": true,
+  "entities": [
+    "Cursor",
+    "Windsurf"
+  ],
+  "reports": [
+    {
+      "entity": "Cursor",
+      "report": {
+        "clusters": [
+          {
+            "engagement_total": 8446,
+            "sources": [
+              "amazon"
+            ],
+            "summary": "Third one we've bought. They last.",
+            "title": "cursor Classic | Everyday Model - 4.7/5 (8,446 ratings)"
+          },
+          {
+            "engagement_total": 459,
+            "sources": [
+              "amazon"
+            ],
+            "summary": "The tray shifts in transit and the lid jams shut. Solid build, but arrived with a dented panel. Keeps everything cold through a full school day.",
+            "title": "cursor Pro Model | Flagship Edition - 4.4/5 (459 ratings)"
+          },
+          {
+            "engagement_total": 57,
+            "sources": [
+              "amazon"
+            ],
+            "summary": "cursor Mini | New Release - (57 ratings)",
+            "title": "cursor Mini | New Release - (57 ratings)"
+          },
+          {
+            "engagement_total": 128,
+            "sources": [
+              "trustpilot"
+            ],
+            "summary": "Across recent reviews, customers were split on cursor: some praised support, others cited delays.",
+            "title": "cursor: TrustScore 3.4"
+          },
+          {
+            "engagement_total": 8,
+            "sources": [
+              "digg"
+            ],
+            "summary": "Curated cluster summarizing recent cursor discussion across the AI 1000.",
+            "title": "Digg cluster about cursor"
+          },
+          {
+            "engagement_total": 200,
+            "sources": [
+              "x"
+            ],
+            "summary": "People on X are discussing cursor right now.",
+            "title": "People on X are discussing cursor right now."
+          },
+          {
+            "engagement_total": 120,
+            "sources": [
+              "reddit"
+            ],
+            "summary": "Strong firsthand feedback from cursor users.",
+            "title": "cursor discussion thread"
+          },
+          {
+            "engagement_total": 0,
+            "sources": [
+              "techmeme"
+            ],
+            "summary": "Major development in cursor reshapes the industry",
+            "title": "Major development in cursor reshapes the industry"
+          },
+          {
+            "engagement_total": 3,
+            "sources": [
+              "digg"
+            ],
+            "summary": "Another angle on cursor.",
+            "title": "Second Digg cluster on cursor"
+          },
+          {
+            "engagement_total": 0,
+            "sources": [
+              "grounding"
+            ],
+            "summary": "Recent web reporting about cursor.",
+            "title": "cursor article"
+          },
+          {
+            "engagement_total": 0,
+            "sources": [
+              "arxiv"
+            ],
+            "summary": "We present a comprehensive study of cursor and its recent advances.",
+            "title": "A Survey of cursor"
+          },
+          {
+            "engagement_total": 1,
+            "sources": [
+              "jobs"
+            ],
+            "summary": "Work with enterprise customers on SSO, SOC 2, security, and procurement workflows for cursor.",
+            "title": "Founding Enterprise Solutions Engineer"
+          },
+          {
+            "engagement_total": 0,
+            "sources": [
+              "dripstack"
+            ],
+            "summary": "Professional analyst coverage of cursor.",
+            "title": "Deep dive: cursor from a paid newsletter"
+          }
+        ],
+        "freshness_verdicts": [],
+        "generated_at": "2026-12-01T16:52:20.143232Z",
+        "query": "Cursor",
+        "results": [
+          {
+            "candidate_id": "https://amazon.com/dp/B0MOCK00X2",
+            "cluster": 0,
+            "engagement": {
+              "ratings": 8446
+            },
+            "published_at": "2026-12-01",
+            "relevance_score": 0.6732,
+            "source": "amazon",
+            "summary": "Third one we've bought. They last.",
+            "title": "cursor Classic | Everyday Model - 4.7/5 (8,446 ratings)",
+            "url": "https://www.amazon.com/dp/B0MOCK00X2"
+          },
+          {
+            "candidate_id": "https://amazon.com/dp/B0MOCK00X1",
+            "cluster": 1,
+            "engagement": {
+              "ratings": 459
+            },
+            "published_at": "2026-12-01",
+            "relevance_score": 0.6342,
+            "source": "amazon",
+            "summary": "The tray shifts in transit and the lid jams shut. Solid build, but arrived with a dented panel. Keeps everything cold through a full school day.",
+            "title": "cursor Pro Model | Flagship Edition - 4.4/5 (459 ratings)",
+            "url": "https://www.amazon.com/dp/B0MOCK00X1"
+          },
+          {
+            "candidate_id": "https://amazon.com/dp/B0MOCK00X3",
+            "cluster": 2,
+            "engagement": {
+              "ratings": 57
+            },
+            "published_at": "2026-12-01",
+            "relevance_score": 0.6072,
+            "source": "amazon",
+            "summary": "cursor Mini | New Release - (57 ratings)",
+            "title": "cursor Mini | New Release - (57 ratings)",
+            "url": "https://www.amazon.com/dp/B0MOCK00X3"
+          },
+          {
+            "candidate_id": "https://trustpilot.com/review/cursor.example.com",
+            "cluster": 3,
+            "engagement": {
+              "reviews": 128,
+              "trustScore": 3.4
+            },
+            "published_at": "2026-11-30",
+            "relevance_score": 0.4319,
+            "source": "trustpilot",
+            "summary": "Across recent reviews, customers were split on cursor: some praised support, others cited delays.",
+            "title": "cursor: TrustScore 3.4",
+            "url": "https://www.trustpilot.com/review/cursor.example.com"
+          },
+          {
+            "candidate_id": "https://di.gg/ai/mock1abc-cursor",
+            "cluster": 4,
+            "engagement": {
+              "postCount": 8,
+              "rank": 2,
+              "rank_score": 49.0,
+              "uniqueAuthors": 5
+            },
+            "published_at": "2026-11-28",
+            "relevance_score": 0.4111,
+            "source": "digg",
+            "summary": "Curated cluster summarizing recent cursor discussion across the AI 1000.",
+            "title": "Digg cluster about cursor",
+            "url": "https://di.gg/ai/mock1abc-cursor"
+          },
+          {
+            "candidate_id": "https://x.com/example/status/cursor-1",
+            "cluster": 5,
+            "engagement": {
+              "likes": 200,
+              "quotes": 4,
+              "replies": 18,
+              "reposts": 35
+            },
+            "published_at": "2026-11-29",
+            "relevance_score": 0.3754,
+            "source": "x",
+            "summary": "People on X are discussing cursor right now.",
+            "title": "People on X are discussing cursor right now.",
+            "url": "https://x.com/example/status/cursor-1"
+          },
+          {
+            "candidate_id": "https://reddit.com/r/example/comments/cursor-1",
+            "cluster": 6,
+            "engagement": {
+              "num_comments": 48,
+              "score": 120,
+              "upvote_ratio": 0.91
+            },
+            "published_at": "2026-11-26",
+            "relevance_score": 0.3684,
+            "source": "reddit",
+            "summary": "Strong firsthand feedback from cursor users.",
+            "title": "cursor discussion thread",
+            "url": "https://reddit.com/r/example/comments/cursor-1"
+          },
+          {
+            "candidate_id": "https://di.gg/ai/mock2def-cursor",
+            "cluster": 8,
+            "engagement": {
+              "postCount": 3,
+              "rank": 18,
+              "rank_score": 33.0,
+              "uniqueAuthors": 2
+            },
+            "published_at": "2026-11-23",
+            "relevance_score": 0.3536,
+            "source": "digg",
+            "summary": "Another angle on cursor.",
+            "title": "Second Digg cluster on cursor",
+            "url": "https://di.gg/ai/mock2def-cursor"
+          },
+          {
+            "candidate_id": "https://techmeme.com/260627/p1-cursor",
+            "cluster": 7,
+            "engagement": {},
+            "published_at": "2026-11-30",
+            "relevance_score": 0.3256,
+            "source": "techmeme",
+            "summary": "Major development in cursor reshapes the industry",
+            "title": "Major development in cursor reshapes the industry",
+            "url": "https://www.techmeme.com/260627/p1-cursor"
+          },
+          {
+            "candidate_id": "https://example.com/article/cursor",
+            "cluster": 9,
+            "engagement": {},
+            "published_at": "2026-11-24",
+            "relevance_score": 0.3239,
+            "source": "grounding",
+            "summary": "Recent web reporting about cursor.",
+            "title": "cursor article",
+            "url": "https://example.com/article/cursor"
+          },
+          {
+            "candidate_id": "https://arxiv.org/abs/2606.00001v1-cursor",
+            "cluster": 10,
+            "engagement": {},
+            "published_at": "2026-11-11",
+            "relevance_score": 0.3225,
+            "source": "arxiv",
+            "summary": "We present a comprehensive study of cursor and its recent advances.",
+            "title": "A Survey of cursor",
+            "url": "https://arxiv.org/abs/2606.00001v1-cursor"
+          },
+          {
+            "candidate_id": "https://boards.greenhouse.io/example/jobs/cursor-1",
+            "cluster": 11,
+            "engagement": {
+              "open_roles": 1
+            },
+            "published_at": "2026-11-27",
+            "relevance_score": 0.2969,
+            "source": "jobs",
+            "summary": "Work with enterprise customers on SSO, SOC 2, security, and procurement workflows for cursor.",
+            "title": "Founding Enterprise Solutions Engineer",
+            "url": "https://boards.greenhouse.io/example/jobs/cursor-1"
+          },
+          {
+            "candidate_id": "https://newsletter.example.com/deep-dive-cursor",
+            "cluster": 12,
+            "engagement": {},
+            "published_at": "2026-11-28",
+            "relevance_score": 0.2909,
+            "source": "dripstack",
+            "summary": "Professional analyst coverage of cursor.",
+            "title": "Deep dive: cursor from a paid newsletter",
+            "url": "https://newsletter.example.com/deep-dive-cursor"
+          }
+        ],
+        "schema_version": "1.4",
+        "source_status": {
+          "amazon": "ok",
+          "arxiv": "ok",
+          "bluesky": "no-results",
+          "devto": "no-results",
+          "digg": "ok",
+          "dripstack": "ok",
+          "github": "no-results",
+          "grounding": "ok",
+          "hackernews": "no-results",
+          "instagram": "no-results",
+          "jobs": "ok",
+          "juejin": "no-results",
+          "linkedin": "no-results",
+          "meta_ads": "no-results",
+          "perplexity": "no-results",
+          "pinterest": "no-results",
+          "reddit": "ok",
+          "techmeme": "ok",
+          "telegram": "no-results",
+          "threads": "no-results",
+          "tiktok": "no-results",
+          "trustpilot": "ok",
+          "truthsocial": "no-results",
+          "v2ex": "no-results",
+          "x": "ok",
+          "xiaohongshu": "no-results",
+          "youtube": "no-results"
+        },
+        "usage": null,
+        "window_days": 30
+      }
+    },
+    {
+      "entity": "Windsurf",
+      "report": {
+        "clusters": [
+          {
+            "engagement_total": 8446,
+            "sources": [
+              "amazon"
+            ],
+            "summary": "Third one we've bought. They last.",
+            "title": "windsurf Classic | Everyday Model - 4.7/5 (8,446 ratings)"
+          },
+          {
+            "engagement_total": 459,
+            "sources": [
+              "amazon"
+            ],
+            "summary": "The tray shifts in transit and the lid jams shut. Solid build, but arrived with a dented panel. Keeps everything cold through a full school day.",
+            "title": "windsurf Pro Model | Flagship Edition - 4.4/5 (459 ratings)"
+          },
+          {
+            "engagement_total": 57,
+            "sources": [
+              "amazon"
+            ],
+            "summary": "windsurf Mini | New Release - (57 ratings)",
+            "title": "windsurf Mini | New Release - (57 ratings)"
+          },
+          {
+            "engagement_total": 128,
+            "sources": [
+              "trustpilot"
+            ],
+            "summary": "Across recent reviews, customers were split on windsurf: some praised support, others cited delays.",
+            "title": "windsurf: TrustScore 3.4"
+          },
+          {
+            "engagement_total": 8,
+            "sources": [
+              "digg"
+            ],
+            "summary": "Curated cluster summarizing recent windsurf discussion across the AI 1000.",
+            "title": "Digg cluster about windsurf"
+          },
+          {
+            "engagement_total": 200,
+            "sources": [
+              "x"
+            ],
+            "summary": "People on X are discussing windsurf right now.",
+            "title": "People on X are discussing windsurf right now."
+          },
+          {
+            "engagement_total": 120,
+            "sources": [
+              "reddit"
+            ],
+            "summary": "Strong firsthand feedback from windsurf users.",
+            "title": "windsurf discussion thread"
+          },
+          {
+            "engagement_total": 0,
+            "sources": [
+              "techmeme"
+            ],
+            "summary": "Major development in windsurf reshapes the industry",
+            "title": "Major development in windsurf reshapes the industry"
+          },
+          {
+            "engagement_total": 3,
+            "sources": [
+              "digg"
+            ],
+            "summary": "Another angle on windsurf.",
+            "title": "Second Digg cluster on windsurf"
+          },
+          {
+            "engagement_total": 0,
+            "sources": [
+              "grounding"
+            ],
+            "summary": "Recent web reporting about windsurf.",
+            "title": "windsurf article"
+          },
+          {
+            "engagement_total": 0,
+            "sources": [
+              "arxiv"
+            ],
+            "summary": "We present a comprehensive study of windsurf and its recent advances.",
+            "title": "A Survey of windsurf"
+          },
+          {
+            "engagement_total": 1,
+            "sources": [
+              "jobs"
+            ],
+            "summary": "Work with enterprise customers on SSO, SOC 2, security, and procurement workflows for windsurf.",
+            "title": "Founding Enterprise Solutions Engineer"
+          },
+          {
+            "engagement_total": 0,
+            "sources": [
+              "dripstack"
+            ],
+            "summary": "Professional analyst coverage of windsurf.",
+            "title": "Deep dive: windsurf from a paid newsletter"
+          }
+        ],
+        "freshness_verdicts": [],
+        "generated_at": "2026-12-01T16:52:20.150824Z",
+        "query": "Windsurf",
+        "results": [
+          {
+            "candidate_id": "https://amazon.com/dp/B0MOCK00X2",
+            "cluster": 0,
+            "engagement": {
+              "ratings": 8446
+            },
+            "published_at": "2026-12-01",
+            "relevance_score": 0.6732,
+            "source": "amazon",
+            "summary": "Third one we've bought. They last.",
+            "title": "windsurf Classic | Everyday Model - 4.7/5 (8,446 ratings)",
+            "url": "https://www.amazon.com/dp/B0MOCK00X2"
+          },
+          {
+            "candidate_id": "https://amazon.com/dp/B0MOCK00X1",
+            "cluster": 1,
+            "engagement": {
+              "ratings": 459
+            },
+            "published_at": "2026-12-01",
+            "relevance_score": 0.6342,
+            "source": "amazon",
+            "summary": "The tray shifts in transit and the lid jams shut. Solid build, but arrived with a dented panel. Keeps everything cold through a full school day.",
+            "title": "windsurf Pro Model | Flagship Edition - 4.4/5 (459 ratings)",
+            "url": "https://www.amazon.com/dp/B0MOCK00X1"
+          },
+          {
+            "candidate_id": "https://amazon.com/dp/B0MOCK00X3",
+            "cluster": 2,
+            "engagement": {
+              "ratings": 57
+            },
+            "published_at": "2026-12-01",
+            "relevance_score": 0.6072,
+            "source": "amazon",
+            "summary": "windsurf Mini | New Release - (57 ratings)",
+            "title": "windsurf Mini | New Release - (57 ratings)",
+            "url": "https://www.amazon.com/dp/B0MOCK00X3"
+          },
+          {
+            "candidate_id": "https://trustpilot.com/review/windsurf.example.com",
+            "cluster": 3,
+            "engagement": {
+              "reviews": 128,
+              "trustScore": 3.4
+            },
+            "published_at": "2026-11-30",
+            "relevance_score": 0.4319,
+            "source": "trustpilot",
+            "summary": "Across recent reviews, customers were split on windsurf: some praised support, others cited delays.",
+            "title": "windsurf: TrustScore 3.4",
+            "url": "https://www.trustpilot.com/review/windsurf.example.com"
+          },
+          {
+            "candidate_id": "https://di.gg/ai/mock1abc-windsurf",
+            "cluster": 4,
+            "engagement": {
+              "postCount": 8,
+              "rank": 2,
+              "rank_score": 49.0,
+              "uniqueAuthors": 5
+            },
+            "published_at": "2026-11-28",
+            "relevance_score": 0.4111,
+            "source": "digg",
+            "summary": "Curated cluster summarizing recent windsurf discussion across the AI 1000.",
+            "title": "Digg cluster about windsurf",
+            "url": "https://di.gg/ai/mock1abc-windsurf"
+          },
+          {
+            "candidate_id": "https://x.com/example/status/windsurf-1",
+            "cluster": 5,
+            "engagement": {
+              "likes": 200,
+              "quotes": 4,
+              "replies": 18,
+              "reposts": 35
+            },
+            "published_at": "2026-11-29",
+            "relevance_score": 0.3754,
+            "source": "x",
+            "summary": "People on X are discussing windsurf right now.",
+            "title": "People on X are discussing windsurf right now.",
+            "url": "https://x.com/example/status/windsurf-1"
+          },
+          {
+            "candidate_id": "https://reddit.com/r/example/comments/windsurf-1",
+            "cluster": 6,
+            "engagement": {
+              "num_comments": 48,
+              "score": 120,
+              "upvote_ratio": 0.91
+            },
+            "published_at": "2026-11-26",
+            "relevance_score": 0.3684,
+            "source": "reddit",
+            "summary": "Strong firsthand feedback from windsurf users.",
+            "title": "windsurf discussion thread",
+            "url": "https://reddit.com/r/example/comments/windsurf-1"
+          },
+          {
+            "candidate_id": "https://di.gg/ai/mock2def-windsurf",
+            "cluster": 8,
+            "engagement": {
+              "postCount": 3,
+              "rank": 18,
+              "rank_score": 33.0,
+              "uniqueAuthors": 2
+            },
+            "published_at": "2026-11-23",
+            "relevance_score": 0.3536,
+            "source": "digg",
+            "summary": "Another angle on windsurf.",
+            "title": "Second Digg cluster on windsurf",
+            "url": "https://di.gg/ai/mock2def-windsurf"
+          },
+          {
+            "candidate_id": "https://techmeme.com/260627/p1-windsurf",
+            "cluster": 7,
+            "engagement": {},
+            "published_at": "2026-11-30",
+            "relevance_score": 0.3256,
+            "source": "techmeme",
+            "summary": "Major development in windsurf reshapes the industry",
+            "title": "Major development in windsurf reshapes the industry",
+            "url": "https://www.techmeme.com/260627/p1-windsurf"
+          },
+          {
+            "candidate_id": "https://example.com/article/windsurf",
+            "cluster": 9,
+            "engagement": {},
+            "published_at": "2026-11-24",
+            "relevance_score": 0.3239,
+            "source": "grounding",
+            "summary": "Recent web reporting about windsurf.",
+            "title": "windsurf article",
+            "url": "https://example.com/article/windsurf"
+          },
+          {
+            "candidate_id": "https://arxiv.org/abs/2606.00001v1-windsurf",
+            "cluster": 10,
+            "engagement": {},
+            "published_at": "2026-11-11",
+            "relevance_score": 0.3225,
+            "source": "arxiv",
+            "summary": "We present a comprehensive study of windsurf and its recent advances.",
+            "title": "A Survey of windsurf",
+            "url": "https://arxiv.org/abs/2606.00001v1-windsurf"
+          },
+          {
+            "candidate_id": "https://boards.greenhouse.io/example/jobs/windsurf-1",
+            "cluster": 11,
+            "engagement": {
+              "open_roles": 1
+            },
+            "published_at": "2026-11-27",
+            "relevance_score": 0.2969,
+            "source": "jobs",
+            "summary": "Work with enterprise customers on SSO, SOC 2, security, and procurement workflows for windsurf.",
+            "title": "Founding Enterprise Solutions Engineer",
+            "url": "https://boards.greenhouse.io/example/jobs/windsurf-1"
+          },
+          {
+            "candidate_id": "https://newsletter.example.com/deep-dive-windsurf",
+            "cluster": 12,
+            "engagement": {},
+            "published_at": "2026-11-28",
+            "relevance_score": 0.2909,
+            "source": "dripstack",
+            "summary": "Professional analyst coverage of windsurf.",
+            "title": "Deep dive: windsurf from a paid newsletter",
+            "url": "https://newsletter.example.com/deep-dive-windsurf"
+          }
+        ],
+        "schema_version": "1.4",
+        "source_status": {
+          "amazon": "ok",
+          "arxiv": "ok",
+          "bluesky": "no-results",
+          "devto": "no-results",
+          "digg": "ok",
+          "dripstack": "ok",
+          "github": "no-results",
+          "grounding": "ok",
+          "hackernews": "no-results",
+          "instagram": "no-results",
+          "jobs": "ok",
+          "juejin": "no-results",
+          "linkedin": "no-results",
+          "meta_ads": "no-results",
+          "pinterest": "no-results",
+          "reddit": "ok",
+          "techmeme": "ok",
+          "telegram": "no-results",
+          "threads": "no-results",
+          "tiktok": "no-results",
+          "trustpilot": "ok",
+          "truthsocial": "no-results",
+          "v2ex": "no-results",
+          "x": "ok",
+          "xiaohongshu": "no-results",
+          "youtube": "no-results"
+        },
+        "usage": null,
+        "window_days": 30
+      }
+    }
+  ],
+  "schema_version": "1.4"
+}

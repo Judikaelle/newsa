@@ -1,0 +1,203 @@
+import { describe, expect, it } from "vitest";
+import { openDatabase } from "@/lib/db";
+import { applyFusion, fuseByWords, itemWeight, referenceItems, topicScore, type FusionItem } from "@/lib/dashboard/fusion";
+import { isDue } from "@/lib/dashboard/scheduler";
+import { createDashboardStore, momentumOf } from "@/lib/dashboard/store";
+import { parseGoogleNews, parseGoogleTrends, parseTraffic, risingWikiPages } from "@/lib/signals";
+
+const item = (signal: FusionItem["signal"], title: string, magnitude: number, context: string[] = []): FusionItem => ({
+  signal,
+  title,
+  url: `https://ex.org/${encodeURIComponent(title)}`,
+  magnitude,
+  detail: `${magnitude}`,
+  context,
+});
+
+describe("lecteurs de signaux", () => {
+  it("Google Trends : requête, trafic, articles liés", () => {
+    const xml = `<rss><channel><item><title>barrage du salagou</title><ht:approx_traffic>2 000+</ht:approx_traffic>
+      <ht:news_item><ht:news_item_title>Rupture du barrage du Salagou</ht:news_item_title><ht:news_item_url>https://midilibre.fr/a</ht:news_item_url></ht:news_item>
+      </item></channel></rss>`;
+    expect(parseTraffic("50 000+")).toBe(50000);
+    const [g, ...rest] = parseGoogleTrends(xml);
+    expect(rest).toHaveLength(0);
+    expect(g).toMatchObject({ signal: "gtrends", title: "barrage du salagou", url: "https://midilibre.fr/a", magnitude: 2000, context: ["Rupture du barrage du Salagou"] });
+    expect(g?.detail).toMatch(/^2\s000\+ recherches$/);
+  });
+  it("Google News : titre sans la source, articles liés comptés", () => {
+    const xml = `<rss><channel><item><title>Sarkozy condamné en appel - Le Monde</title><link>https://news.google.com/x</link>
+      <description>&lt;ol&gt;&lt;li&gt;&lt;a href="u"&gt;A&lt;/a&gt;&lt;/li&gt;&lt;li&gt;&lt;a href="v"&gt;B&lt;/a&gt;&lt;/li&gt;&lt;/ol&gt;</description>
+      <source url="https://lemonde.fr">Le Monde</source></item></channel></rss>`;
+    const [n] = parseGoogleNews(xml);
+    expect(n).toMatchObject({ title: "Sarkozy condamné en appel", magnitude: 2, context: ["B"] });
+  });
+  it("Wikipédia : ne garde que les pages qui montent, sans les pages spéciales", () => {
+    const today = [
+      { article: "Wikipédia:Accueil_principal", views: 500000 },
+      { article: "Élections_espagnoles", views: 40000 },
+      { article: "France", views: 20000 },
+      { article: "Nouveauté", views: 15000 },
+    ];
+    const before = [
+      { article: "Élections_espagnoles", views: 2000 },
+      { article: "France", views: 18000 },
+      { article: "Autre", views: 1000 },
+    ];
+    expect(risingWikiPages("fr", today, before).map((i) => i.title)).toEqual(["Élections espagnoles", "Nouveauté"]);
+  });
+});
+
+describe("score", () => {
+  it("plusieurs signaux concordants pèsent plus qu'un seul fort", () => {
+    const solo = topicScore([item("gtrends", "q", 50000)]);
+    const multi = topicScore([item("presse", "p", 3), item("gtrends", "q", 2000), item("wiki", "w", 20000)]);
+    expect(multi).toBeGreaterThan(solo * 2);
+  });
+  it("le poids croît avec la grandeur", () => {
+    expect(itemWeight({ signal: "presse", magnitude: 5 })).toBeGreaterThan(itemWeight({ signal: "presse", magnitude: 2 }));
+    expect(itemWeight({ signal: "gtrends", magnitude: 50000 })).toBeGreaterThan(itemWeight({ signal: "gtrends", magnitude: 200 }));
+  });
+});
+
+describe("fusion", () => {
+  const items = [
+    item("presse", "Sarkozy condamné en appel", 5, ["Nicolas Sarkozy condamné en appel dans l'affaire libyenne"]),
+    item("gtrends", "sarkozy", 20000),
+    item("wiki", "Nicolas Sarkozy", 26000),
+    item("presse", "Tempête Ciarán", 3),
+    item("bluesky", "Michael Caine's Brexit vote", 175),
+  ];
+  const themes = { tout: "Tout", politique: "Politique" };
+
+  it("réponse de Claude : refs, clés reprises, thèmes contrôlés", () => {
+    const refs = referenceItems(items);
+    expect([...refs.keys()]).toEqual(["P1", "G1", "W1", "P2", "B1"]);
+    const topics = applyFusion(
+      {
+        sujets: [
+          { cle: "abc", nom: "Sarkozy condamné en appel", resume: "…", theme: "politique", refs: ["P1", "G1", "W1", "ZZ9"] },
+          { cle: "inconnue", nom: "Tempête", resume: "", theme: "météo", refs: ["P2", "P1"] },
+          { cle: null, nom: "Vide", refs: [] },
+        ],
+      },
+      refs,
+      [{ key: "abc", name: "Sarkozy en appel" }],
+      themes,
+    );
+    expect(topics.map((t) => [t.key === "abc", t.name, t.theme, t.evidence.length])).toEqual([
+      [true, "Sarkozy condamné en appel", "politique", 3],
+      [false, "Tempête", null, 1], // P1 déjà pris, thème inconnu écarté
+    ]);
+  });
+
+  it("repli par mots communs : rattache recherches et Wikipédia à la presse, reprend les clés", () => {
+    const topics = fuseByWords(items, [{ key: "k1", name: "Sarkozy condamné en appel libyenne" }]);
+    const sarko = topics.find((t) => t.name.startsWith("Sarkozy"))!;
+    expect(sarko.key).toBe("k1");
+    expect(sarko.evidence.map((e) => e.signal).sort()).toEqual(["gtrends", "presse", "wiki"]);
+    expect(topics.some((t) => t.name.startsWith("Michael Caine"))).toBe(true); // Bluesky seul devient un sujet
+  });
+});
+
+describe("dynamique et planification", () => {
+  it("nouveau, hausse, baisse, installé", () => {
+    expect(momentumOf([], 50)).toBe("nouveau");
+    expect(momentumOf([null, null], 50)).toBe("nouveau");
+    expect(momentumOf([20], 50)).toBe("hausse");
+    expect(momentumOf([80, null], 40)).toBe("baisse");
+    expect(momentumOf([50], 52)).toBe("stable");
+    expect(momentumOf([48, 50, 51], 52)).toBe("installe");
+  });
+  it("relevé dû selon l'intervalle", () => {
+    const now = new Date("2026-12-01T12:00:00Z");
+    expect(isDue(null, 3, now)).toBe(true);
+    expect(isDue("2026-12-01T10:00:00Z", 3, now)).toBe(false);
+    expect(isDue("2026-12-01T08:59:00Z", 3, now)).toBe(true);
+    expect(isDue(null, 0, now)).toBe(false);
+  });
+});
+
+describe("stockage du tableau", () => {
+  it("relevés, scores par clé, sujets précédents, purge", () => {
+    const store = createDashboardStore(openDatabase(":memory:"));
+    const t0 = new Date("2026-11-30T09:00:00Z");
+    const s1 = store.create("france", t0);
+    store.finish(s1.id, [{ key: "k1", name: "Sarkozy", summary: "", theme: "politique", score: 40, evidence: [] }], [{ signal: "presse", ok: true, count: 1 }], "claude", t0);
+    const t1 = new Date("2026-11-30T12:00:00Z");
+    const s2 = store.create("france", t1);
+    store.finish(
+      s2.id,
+      [
+        { key: "k1", name: "Sarkozy condamné", summary: "", theme: "politique", score: 60, evidence: [] },
+        { key: "k2", name: "Tempête", summary: "", theme: null, score: 30, evidence: [] },
+      ],
+      [],
+      "claude",
+      t1,
+    );
+    expect(store.recentDone("france").map((s) => s.id)).toEqual([s2.id, s1.id]);
+    expect(store.scores([s1.id, s2.id]).get("k1")).toEqual(new Map([[s1.id, 40], [s2.id, 60]]));
+    expect(store.previousTopics("france", 48, 60, t1).map((p) => p.key).sort()).toEqual(["k1", "k2"]);
+    expect(store.firstSeen(["k1"]).get("k1")).toBe(t0.toISOString());
+    expect(store.prune(14, new Date("2026-12-20T00:00:00Z"))).toBe(2);
+    expect(store.topicsOf(s2.id)).toHaveLength(0);
+  });
+  it("relevés interrompus marqués en échec", () => {
+    const store = createDashboardStore(openDatabase(":memory:"));
+    const s = store.create("monde");
+    expect(store.failInterrupted()).toBe(1);
+    expect(store.get(s.id)?.status).toBe("failed");
+  });
+});
+
+describe("Reddit en direct", async () => {
+  const { hotPostsToItems } = await import("@/lib/signals/reddit");
+  it("classe par vitesse, écarte épinglés, vieux et confidentiels", () => {
+    const now = Date.UTC(2026, 11, 1, 12) ;
+    const h = (n: number) => now / 1000 - n * 3600;
+    const items = hotPostsToItems(
+      [
+        { title: "Lent", score: 900, num_comments: 10, created_utc: h(30), permalink: "/r/france/a", subreddit: "france" },
+        { title: "Rapide", score: 400, num_comments: 80, created_utc: h(2), permalink: "/r/france/b", subreddit: "france" },
+        { title: "Épinglé", score: 5000, created_utc: h(1), permalink: "/r/france/c", stickied: true },
+        { title: "Trop vieux", score: 9000, created_utc: h(50), permalink: "/r/france/d" },
+        { title: "Confidentiel", score: 5, created_utc: h(1), permalink: "/r/france/e" },
+      ],
+      now,
+    );
+    expect(items.map((i) => i.title)).toEqual(["Rapide", "Lent"]);
+    expect(items[0]).toMatchObject({ signal: "reddit", url: "https://www.reddit.com/r/france/b", magnitude: 400 });
+  });
+});
+
+describe("veille ↔ tendances", async () => {
+  const { matchesWatch } = await import("@/lib/dashboard/watches");
+  const topic = {
+    name: "Sarkozy condamné en appel",
+    summary: "L'ancien président écope de cinq ans",
+    evidence: [{ signal: "presse" as const, title: "Financement libyen", url: null, detail: "", magnitude: 5, links: [{ title: "Procès libyen : la décision", url: "u", source: "Le Monde" }] }],
+  };
+  it("tous les mots significatifs de la veille doivent apparaître", () => {
+    expect(matchesWatch("Nicolas Sarkozy", topic)).toBe(false); // « nicolas » absent
+    expect(matchesWatch("Sarkozy libyen", topic)).toBe(true);
+    expect(matchesWatch("sarkozy", topic)).toBe(true);
+  });
+  it("veille courte (sigle) : mot entier seulement", () => {
+    expect(matchesWatch("IA", { name: "L'IA générative au Sénat", summary: "", evidence: [] })).toBe(true);
+    expect(matchesWatch("IA", { name: "Libye et Italie", summary: "", evidence: [] })).toBe(false);
+  });
+});
+
+describe("libellés du tableau", async () => {
+  const { signalPills, intensity } = await import("@/lib/dashboard/labels");
+  it("une pastille par signal, en clair", () => {
+    const ev = (signal: "presse" | "wiki" | "reddit", magnitude: number, detail = "") => ({ signal, title: "t", url: null, detail, magnitude });
+    const pills = signalPills([ev("presse", 4.6, "5 rédactions, dont 1 reprise de dépêche"), ev("wiki", 40000), ev("wiki", 12000), ev("reddit", 14023)]);
+    expect(pills.map((p) => p.text)).toEqual(["5 rédactions", expect.stringMatching(/^40\s?k vues Wikipédia$/), expect.stringMatching(/^14\s?k votes Reddit$/)]);
+    expect(pills[1]?.tooltip.split("\n")).toHaveLength(2);
+  });
+  it("intensité de 1 à 5", () => {
+    expect([10, 45, 80, 120, 220].map(intensity)).toEqual([1, 2, 3, 4, 5]);
+  });
+});

@@ -1,0 +1,31 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "newsa",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "start"
+      ],
+      "port": 3030
+    },
+    {
+      "name": "newsa-revue",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "next",
+        "dev",
+        "-H",
+        "127.0.0.1",
+        "-p",
+        "3031"
+      ],
+      "port": 3031,
+      "env": {
+        "NEWSA_DIST_DIR": ".next-revue",
+        "NEWSA_NOTIFY": "0",
+        "NODE_NO_WARNINGS": "1"
+      }
+    }
+  ]
+}

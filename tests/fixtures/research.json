@@ -1,0 +1,339 @@
+{
+  "clusters": [
+    {
+      "engagement_total": 8446,
+      "sources": [
+        "amazon"
+      ],
+      "summary": "Third one we've bought. They last.",
+      "title": "ai coding agents Classic | Everyday Model - 4.7/5 (8,446 ratings)"
+    },
+    {
+      "engagement_total": 57,
+      "sources": [
+        "amazon"
+      ],
+      "summary": "ai coding agents Mini | New Release - (57 ratings)",
+      "title": "ai coding agents Mini | New Release - (57 ratings)"
+    },
+    {
+      "engagement_total": 8,
+      "sources": [
+        "digg"
+      ],
+      "summary": "Curated cluster summarizing recent ai coding agents discussion across the AI 1000.",
+      "title": "Digg cluster about ai coding agents"
+    },
+    {
+      "engagement_total": 200,
+      "sources": [
+        "x"
+      ],
+      "summary": "People on X are discussing ai coding agents right now.",
+      "title": "People on X are discussing ai coding agents right now."
+    },
+    {
+      "engagement_total": 459,
+      "sources": [
+        "amazon"
+      ],
+      "summary": "The tray shifts in transit and the lid jams shut. Solid build, but arrived with a dented panel. Keeps everything cold through a full school day.",
+      "title": "ai coding agents Pro Model | Flagship Edition - 4.4/5 (459 ratings)"
+    },
+    {
+      "engagement_total": 0,
+      "sources": [
+        "techmeme"
+      ],
+      "summary": "Major development in ai coding agents reshapes the industry",
+      "title": "Major development in ai coding agents reshapes the industry"
+    },
+    {
+      "engagement_total": 1,
+      "sources": [
+        "jobs"
+      ],
+      "summary": "Work with enterprise customers on SSO, SOC 2, security, and procurement workflows for ai coding agents.",
+      "title": "Founding Enterprise Solutions Engineer"
+    },
+    {
+      "engagement_total": 0,
+      "sources": [
+        "dripstack"
+      ],
+      "summary": "Professional analyst coverage of ai coding agents.",
+      "title": "Deep dive: ai coding agents from a paid newsletter"
+    },
+    {
+      "engagement_total": 128,
+      "sources": [
+        "trustpilot"
+      ],
+      "summary": "Across recent reviews, customers were split on ai coding agents: some praised support, others cited delays.",
+      "title": "ai coding agents: TrustScore 3.4"
+    },
+    {
+      "engagement_total": 120,
+      "sources": [
+        "reddit"
+      ],
+      "summary": "Strong firsthand feedback from ai coding agents users.",
+      "title": "ai coding agents discussion thread"
+    },
+    {
+      "engagement_total": 3,
+      "sources": [
+        "digg"
+      ],
+      "summary": "Another angle on ai coding agents.",
+      "title": "Second Digg cluster on ai coding agents"
+    },
+    {
+      "engagement_total": 0,
+      "sources": [
+        "grounding"
+      ],
+      "summary": "Recent web reporting about ai coding agents.",
+      "title": "ai coding agents article"
+    },
+    {
+      "engagement_total": 0,
+      "sources": [
+        "arxiv"
+      ],
+      "summary": "We present a comprehensive study of ai coding agents and its recent advances.",
+      "title": "A Survey of ai coding agents"
+    },
+    {
+      "engagement_total": 1,
+      "sources": [
+        "jobs"
+      ],
+      "summary": "Build enterprise security, audit, and admin workflows.",
+      "title": "Security Platform Engineer"
+    }
+  ],
+  "freshness_verdicts": [],
+  "generated_at": "2026-12-01T16:52:19.297769Z",
+  "query": "AI coding agents",
+  "results": [
+    {
+      "candidate_id": "https://amazon.com/dp/B0MOCK00X2",
+      "cluster": 0,
+      "engagement": {
+        "ratings": 8446
+      },
+      "published_at": "2026-12-01",
+      "relevance_score": 0.6432,
+      "source": "amazon",
+      "summary": "Third one we've bought. They last.",
+      "title": "ai coding agents Classic | Everyday Model - 4.7/5 (8,446 ratings)",
+      "url": "https://www.amazon.com/dp/B0MOCK00X2"
+    },
+    {
+      "candidate_id": "https://amazon.com/dp/B0MOCK00X1",
+      "cluster": 4,
+      "engagement": {
+        "ratings": 459
+      },
+      "published_at": "2026-12-01",
+      "relevance_score": 0.6042,
+      "source": "amazon",
+      "summary": "The tray shifts in transit and the lid jams shut. Solid build, but arrived with a dented panel. Keeps everything cold through a full school day.",
+      "title": "ai coding agents Pro Model | Flagship Edition - 4.4/5 (459 ratings)",
+      "url": "https://www.amazon.com/dp/B0MOCK00X1"
+    },
+    {
+      "candidate_id": "https://amazon.com/dp/B0MOCK00X3",
+      "cluster": 1,
+      "engagement": {
+        "ratings": 57
+      },
+      "published_at": "2026-12-01",
+      "relevance_score": 0.5772,
+      "source": "amazon",
+      "summary": "ai coding agents Mini | New Release - (57 ratings)",
+      "title": "ai coding agents Mini | New Release - (57 ratings)",
+      "url": "https://www.amazon.com/dp/B0MOCK00X3"
+    },
+    {
+      "candidate_id": "https://di.gg/ai/mock1abc-ai-coding-agents",
+      "cluster": 2,
+      "engagement": {
+        "postCount": 8,
+        "rank": 2,
+        "rank_score": 49.0,
+        "uniqueAuthors": 5
+      },
+      "published_at": "2026-11-28",
+      "relevance_score": 0.4909,
+      "source": "digg",
+      "summary": "Curated cluster summarizing recent ai coding agents discussion across the AI 1000.",
+      "title": "Digg cluster about ai coding agents",
+      "url": "https://di.gg/ai/mock1abc-ai-coding-agents"
+    },
+    {
+      "candidate_id": "https://trustpilot.com/review/ai-coding-agents.example.com",
+      "cluster": 8,
+      "engagement": {
+        "reviews": 128,
+        "trustScore": 3.4
+      },
+      "published_at": "2026-11-30",
+      "relevance_score": 0.4733,
+      "source": "trustpilot",
+      "summary": "Across recent reviews, customers were split on ai coding agents: some praised support, others cited delays.",
+      "title": "ai coding agents: TrustScore 3.4",
+      "url": "https://www.trustpilot.com/review/ai-coding-agents.example.com"
+    },
+    {
+      "candidate_id": "https://x.com/example/status/ai-coding-agents-1",
+      "cluster": 3,
+      "engagement": {
+        "likes": 200,
+        "quotes": 4,
+        "replies": 18,
+        "reposts": 35
+      },
+      "published_at": "2026-11-29",
+      "relevance_score": 0.4636,
+      "source": "x",
+      "summary": "People on X are discussing ai coding agents right now.",
+      "title": "People on X are discussing ai coding agents right now.",
+      "url": "https://x.com/example/status/ai-coding-agents-1"
+    },
+    {
+      "candidate_id": "https://reddit.com/r/example/comments/ai-coding-agents-1",
+      "cluster": 9,
+      "engagement": {
+        "num_comments": 48,
+        "score": 120,
+        "upvote_ratio": 0.91
+      },
+      "published_at": "2026-11-26",
+      "relevance_score": 0.4482,
+      "source": "reddit",
+      "summary": "Strong firsthand feedback from ai coding agents users.",
+      "title": "ai coding agents discussion thread",
+      "url": "https://reddit.com/r/example/comments/ai-coding-agents-1"
+    },
+    {
+      "candidate_id": "https://di.gg/ai/mock2def-ai-coding-agents",
+      "cluster": 10,
+      "engagement": {
+        "postCount": 3,
+        "rank": 18,
+        "rank_score": 33.0,
+        "uniqueAuthors": 2
+      },
+      "published_at": "2026-11-23",
+      "relevance_score": 0.4376,
+      "source": "digg",
+      "summary": "Another angle on ai coding agents.",
+      "title": "Second Digg cluster on ai coding agents",
+      "url": "https://di.gg/ai/mock2def-ai-coding-agents"
+    },
+    {
+      "candidate_id": "https://techmeme.com/260627/p1-ai-coding-agents",
+      "cluster": 5,
+      "engagement": {},
+      "published_at": "2026-11-30",
+      "relevance_score": 0.4138,
+      "source": "techmeme",
+      "summary": "Major development in ai coding agents reshapes the industry",
+      "title": "Major development in ai coding agents reshapes the industry",
+      "url": "https://www.techmeme.com/260627/p1-ai-coding-agents"
+    },
+    {
+      "candidate_id": "https://example.com/article/ai-coding-agents",
+      "cluster": 11,
+      "engagement": {},
+      "published_at": "2026-11-24",
+      "relevance_score": 0.4037,
+      "source": "grounding",
+      "summary": "Recent web reporting about ai coding agents.",
+      "title": "ai coding agents article",
+      "url": "https://example.com/article/ai-coding-agents"
+    },
+    {
+      "candidate_id": "https://arxiv.org/abs/2606.00001v1-ai-coding-agents",
+      "cluster": 12,
+      "engagement": {},
+      "published_at": "2026-11-11",
+      "relevance_score": 0.3981,
+      "source": "arxiv",
+      "summary": "We present a comprehensive study of ai coding agents and its recent advances.",
+      "title": "A Survey of ai coding agents",
+      "url": "https://arxiv.org/abs/2606.00001v1-ai-coding-agents"
+    },
+    {
+      "candidate_id": "https://boards.greenhouse.io/example/jobs/ai-coding-agents-1",
+      "cluster": 6,
+      "engagement": {
+        "open_roles": 1
+      },
+      "published_at": "2026-11-27",
+      "relevance_score": 0.3725,
+      "source": "jobs",
+      "summary": "Work with enterprise customers on SSO, SOC 2, security, and procurement workflows for ai coding agents.",
+      "title": "Founding Enterprise Solutions Engineer",
+      "url": "https://boards.greenhouse.io/example/jobs/ai-coding-agents-1"
+    },
+    {
+      "candidate_id": "https://newsletter.example.com/deep-dive-ai-coding-agents",
+      "cluster": 7,
+      "engagement": {},
+      "published_at": "2026-11-28",
+      "relevance_score": 0.3707,
+      "source": "dripstack",
+      "summary": "Professional analyst coverage of ai coding agents.",
+      "title": "Deep dive: ai coding agents from a paid newsletter",
+      "url": "https://newsletter.example.com/deep-dive-ai-coding-agents"
+    },
+    {
+      "candidate_id": "https://boards.greenhouse.io/example/jobs/ai-coding-agents-2",
+      "cluster": 13,
+      "engagement": {
+        "open_roles": 1
+      },
+      "published_at": "2026-11-25",
+      "relevance_score": 0.1679,
+      "source": "jobs",
+      "summary": "Build enterprise security, audit, and admin workflows.",
+      "title": "Security Platform Engineer",
+      "url": "https://boards.greenhouse.io/example/jobs/ai-coding-agents-2"
+    }
+  ],
+  "schema_version": "1.4",
+  "source_status": {
+    "amazon": "ok",
+    "arxiv": "ok",
+    "bluesky": "no-results",
+    "devto": "no-results",
+    "digg": "ok",
+    "dripstack": "ok",
+    "github": "no-results",
+    "grounding": "ok",
+    "hackernews": "no-results",
+    "instagram": "no-results",
+    "jobs": "ok",
+    "juejin": "no-results",
+    "linkedin": "no-results",
+    "meta_ads": "no-results",
+    "perplexity": "no-results",
+    "pinterest": "no-results",
+    "reddit": "ok",
+    "techmeme": "ok",
+    "telegram": "no-results",
+    "threads": "no-results",
+    "tiktok": "no-results",
+    "trustpilot": "ok",
+    "truthsocial": "no-results",
+    "v2ex": "no-results",
+    "x": "ok",
+    "xiaohongshu": "no-results",
+    "youtube": "no-results"
+  },
+  "usage": null,
+  "window_days": 30
+}
