@@ -204,7 +204,7 @@ function ResearchBody({ run, reportJson }: { run: Run; reportJson: string }) {
         <PressList hits={run.pressJson ? (JSON.parse(run.pressJson) as PressHit[]) : []} />
         <h2 className="text-xl font-semibold">Ce qui a fait réagir</h2>
         {reports.map(({ label, report }) => (
-          <EvidenceRail key={label ?? "single"} report={report} label={label} limit={reports.length > 1 ? 6 : 10} />
+          <EvidenceRail key={label ?? "single"} report={report} label={label} limit={reports.length > 1 ? 6 : 10} pressFound={Boolean(run.pressJson && run.pressJson !== "[]")} />
         ))}
       </aside>
     </div>

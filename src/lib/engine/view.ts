@@ -26,11 +26,24 @@ export interface SourceHealth {
   readonly failing: Array<{ source: string; state: string }>;
 }
 
-export function sourceHealth(report: ResearchReport): SourceHealth {
+/** Sources du moteur couvertes par la recherche presse de Newsa (Google News + flux). */
+const WEB_SOURCES: ReadonlySet<string> = new Set(["grounding", "web"]);
+
+/**
+ * La panne d'une source compte-t-elle ? La recherche Web du moteur (sans clé chez
+ * l'utilisateur) n'est pas un trou quand la presse a trouvé des articles. Pure, testée.
+ */
+export function failureMatters(source: string, pressFound: boolean): boolean {
+  return !(pressFound && WEB_SOURCES.has(source));
+}
+
+export function sourceHealth(report: ResearchReport, opts: { pressFound?: boolean } = {}): SourceHealth {
   const entries = Object.entries(report.source_status);
   return {
     active: entries.filter(([, s]) => s === "ok" || s === "partial").map(([k]) => k),
-    failing: entries.filter(([, s]) => FAILURE_STATES.has(s)).map(([source, state]) => ({ source, state })),
+    failing: entries
+      .filter(([k, s]) => FAILURE_STATES.has(s) && failureMatters(k, Boolean(opts.pressFound)))
+      .map(([source, state]) => ({ source, state })),
   };
 }
 

@@ -1,6 +1,7 @@
 import { engagementParts, formatDate, sourceLabel, truncate } from "../format";
 import type { ParsedResearch, ResearchReport } from "../engine/schema";
 import { FAILURE_STATES, reportsOf } from "../engine/schema";
+import { failureMatters } from "../engine/view";
 import type { PressHit } from "../presse/search";
 import { lookupReliability, reliabilityText } from "../reliability";
 
@@ -28,7 +29,7 @@ function registryNote(url: string): string {
   return e ? `registre : ${reliabilityText(e)}` : "";
 }
 
-export function evidenceBlock(report: ResearchReport): string {
+export function evidenceBlock(report: ResearchReport, opts: { pressFound?: boolean } = {}): string {
   const lines: string[] = [];
   const clusters = report.clusters.slice(0, 15);
   if (clusters.length) {
@@ -52,7 +53,7 @@ export function evidenceBlock(report: ResearchReport): string {
     if (r.url) lines.push(`    URL : ${r.url}`);
     if (r.summary && r.summary !== r.title) lines.push(`    Extrait : ${truncate(r.summary, 450)}`);
   });
-  const failed = Object.entries(report.source_status).filter(([, s]) => FAILURE_STATES.has(s));
+  const failed = Object.entries(report.source_status).filter(([k, s]) => FAILURE_STATES.has(s) && failureMatters(k, Boolean(opts.pressFound)));
   if (failed.length) {
     lines.push("", `Sources à couverture incomplète : ${failed.map(([k, s]) => `${sourceLabel(k)} (${s})`).join(", ")}`);
   }
@@ -90,7 +91,7 @@ export function buildSynthesisPrompt(input: PromptInput): string {
 
   for (const { label, report } of reportsOf(parsed)) {
     if (label) parts.push(`=== Entité comparée : ${label} ===`);
-    parts.push("<preuves>", evidenceBlock(report), "</preuves>", "");
+    parts.push("<preuves>", evidenceBlock(report, { pressFound: press.length > 0 }), "</preuves>", "");
   }
 
   if (press.length) {

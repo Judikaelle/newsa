@@ -4,8 +4,8 @@ import type { ResearchReport } from "@/lib/engine/schema";
 import { SignalBar } from "./ui";
 import { ReliabilityBadge } from "./reliability-badge";
 
-export function SourceHealthLine({ report }: { report: ResearchReport }) {
-  const h = sourceHealth(report);
+export function SourceHealthLine({ report, pressFound = false }: { report: ResearchReport; pressFound?: boolean }) {
+  const h = sourceHealth(report, { pressFound });
   return (
     <div className="space-y-1.5 text-sm">
       <p>
@@ -22,13 +22,13 @@ export function SourceHealthLine({ report }: { report: ResearchReport }) {
 }
 
 /** Rail des preuves : les histoires classées, avec leur poids d'engagement. */
-export function EvidenceRail({ report, label, limit = 10 }: { report: ResearchReport; label: string | null; limit?: number }) {
+export function EvidenceRail({ report, label, limit = 10, pressFound = false }: { report: ResearchReport; label: string | null; limit?: number; pressFound?: boolean }) {
   const clusters = clusterViews(report, limit);
   const max = Math.max(1, ...clusters.map((c) => c.engagement));
   return (
     <section aria-label={label ? `Preuves pour ${label}` : "Preuves"} className="space-y-6">
       {label && <h3 className="text-lg font-semibold">{label}</h3>}
-      <SourceHealthLine report={report} />
+      <SourceHealthLine report={report} pressFound={pressFound} />
       {clusters.length === 0 && <p className="text-muted">Le moteur n&apos;a rien trouvé sur la période.</p>}
       <ol className="space-y-6">
         {clusters.map((c) => (

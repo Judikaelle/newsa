@@ -177,3 +177,23 @@ describe("aperçu « En bref »", async () => {
     expect(leadOf("# Titre\n\nPas de bref.")).toBeNull();
   });
 });
+
+describe("avertissement Web couvert par la presse", async () => {
+  const { sourceHealth, failureMatters } = await import("@/lib/engine/view");
+  const { evidenceBlock } = await import("@/lib/synth/prompt");
+  const { parseResearchJson, reportsOf } = await import("@/lib/engine/schema");
+  const base = reportsOf(parseResearchJson(fixture("research.json")))[0]!.report;
+  const report = { ...base, source_status: { ...base.source_status, grounding: "unreachable", reddit: "rate-limited" } };
+  it("Web masqué seulement quand la presse a trouvé des articles", () => {
+    expect(failureMatters("grounding", true)).toBe(false);
+    expect(failureMatters("grounding", false)).toBe(true);
+    expect(failureMatters("reddit", true)).toBe(true);
+    expect(sourceHealth(report, { pressFound: true }).failing.map((f) => f.source)).toEqual(["reddit"]);
+    expect(sourceHealth(report).failing.map((f) => f.source).sort()).toEqual(["grounding", "reddit"]);
+  });
+  it("même règle dans ce qui est dit à Claude", () => {
+    expect(evidenceBlock(report, { pressFound: true })).not.toMatch(/Web \(unreachable\)/);
+    expect(evidenceBlock(report, { pressFound: true })).toMatch(/Reddit \(rate-limited\)/);
+    expect(evidenceBlock(report)).toMatch(/Web \(unreachable\)/);
+  });
+});

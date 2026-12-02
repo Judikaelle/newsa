@@ -76,7 +76,7 @@ export function buildQuestionPrompt(run: Pick<Run, "topic" | "briefMd" | "report
   if (run.reportJson) {
     for (const { label, report } of reportsOf(parseResearchJson(run.reportJson))) {
       if (label) parts.push(`=== ${label} ===`);
-      parts.push("<preuves>", evidenceBlock(report), "</preuves>", "");
+      parts.push("<preuves>", evidenceBlock(report, { pressFound: Boolean(run.pressJson && run.pressJson !== "[]") }), "</preuves>", "");
     }
   }
   if (run.pressJson) {
