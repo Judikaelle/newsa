@@ -16,6 +16,9 @@ export interface Evidence {
   /** Articles ou publications à lire (presse surtout). */
   readonly links?: ReadonlyArray<{ title: string; url: string; source: string; video?: boolean }>;
   readonly image?: string | null;
+  /** Média d'origine derrière un lien d'agrégateur. */
+  readonly sourceName?: string;
+  readonly sourceUrl?: string | null;
 }
 
 /** Élément d'entrée de la fusion : un signal, plus ses liens éventuels. */
@@ -91,6 +94,8 @@ const toEvidence = (i: FusionItem): Evidence => ({
   magnitude: i.magnitude,
   ...(i.links ? { links: i.links } : {}),
   ...(i.image ? { image: i.image } : {}),
+  ...(i.sourceName ? { sourceName: i.sourceName } : {}),
+  ...(i.sourceUrl ? { sourceUrl: i.sourceUrl } : {}),
 });
 
 function finish(groups: Array<{ key: string; name: string; summary: string; theme: string | null; items: FusionItem[] }>): DashboardTopic[] {

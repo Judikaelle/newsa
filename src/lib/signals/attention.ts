@@ -1,3 +1,5 @@
+import { config } from "../config";
+
 /**
  * Courbe d'attention : vues quotidiennes de l'article Wikipédia d'un sujet sur 30 jours
  * (API publique Wikimedia, sans compte). Mise en cache quelques heures en mémoire.
@@ -47,6 +49,7 @@ export function parseDailyViews(data: unknown): Array<{ date: string; views: num
  * dans les langues données, dans l'ordre. Ne lève jamais.
  */
 export async function attentionFor(query: string, langs: readonly string[], article?: { lang: string; title: string }): Promise<Attention | null> {
+  if (config().mock) return null; // mode démo : aucun appel réseau
   const key = `${article ? `${article.lang}:${article.title}` : ""}|${query}|${langs.join(",")}`;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.value;

@@ -75,8 +75,9 @@ export default async function TopicPage({ params, searchParams }: Props) {
   const wikiEvidence = last.evidence.find((e) => e.signal === "wiki" && e.url);
   const wikiArticle = wikiEvidence?.url?.match(/^https:\/\/(\w+)\.wikipedia\.org\/wiki\/(.+)$/);
   const names = [...new Set(appearances.map((a) => a.name))];
-  const links = last.evidence.flatMap((e) =>
-    e.links?.length ? e.links.map((l) => ({ ...l, signal: e.signal })) : e.url ? [{ title: e.title, url: e.url, source: hostOf(e.url) || SIGNAL_LABELS[e.signal], signal: e.signal }] : [],
+  type TopicLink = { title: string; url: string; source: string; signal: string; video?: boolean; sourceUrl?: string | null };
+  const links = last.evidence.flatMap<TopicLink>((e) =>
+    e.links?.length ? e.links.map((l) => ({ ...l, signal: e.signal })) : e.url ? [{ title: e.title, url: e.url, source: e.sourceName ?? (hostOf(e.url) || SIGNAL_LABELS[e.signal]), signal: e.signal, sourceUrl: e.sourceUrl ?? null }] : [],
   );
   const best = appearances.reduce((b, a) => (a.rank < b.rank ? a : b), appearances[0]!);
   const life = lifecycle(timeline);
@@ -199,11 +200,11 @@ export default async function TopicPage({ params, searchParams }: Props) {
           {links.map((l) => (
             <li key={l.url} className="text-sm leading-snug">
               <a href={l.url} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">
-                {"video" in l && l.video && <span title="Vidéo">▶ </span>}
+                {l.video && <span title="Vidéo">▶ </span>}
                 {truncate(l.title, 120)}
               </a>
               <span className="text-xs text-muted"> — {l.source}</span>
-              <ReliabilityBadge url={l.url} />
+              <ReliabilityBadge url={l.sourceUrl ?? l.url} />
             </li>
           ))}
         </ul>

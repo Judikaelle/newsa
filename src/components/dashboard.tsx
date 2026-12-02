@@ -43,17 +43,17 @@ export function Sparkline({ values }: { values: readonly number[] }) {
   );
 }
 
-type Link_ = { title: string; url: string; source: string; video?: boolean };
+type Link_ = { title: string; url: string; source: string; video?: boolean; sourceUrl?: string | null };
 
 /** Les lectures d'un sujet : articles de presse d'abord, puis les autres preuves. */
 function topicLinks(t: TopicView): Link_[] {
   const seen = new Set<string>();
   return t.evidence
-    .flatMap((e) =>
+    .flatMap<Link_>((e) =>
       e.links?.length
         ? e.links.map((l) => ({ title: l.title, url: l.url, source: l.source, video: l.video }))
         : e.url
-          ? [{ title: e.title, url: e.url, source: hostOf(e.url) || SIGNAL_LABELS[e.signal] }]
+          ? [{ title: e.title, url: e.url, source: e.sourceName ?? (hostOf(e.url) || SIGNAL_LABELS[e.signal]), sourceUrl: e.sourceUrl ?? null }]
           : [],
     )
     .filter((l) => !seen.has(l.url) && seen.add(l.url));
@@ -180,7 +180,7 @@ function ArticleList({ links, limit }: { links: Link_[]; limit?: number }) {
             {truncate(l.title, 120)}
           </a>
           <span className="text-xs text-muted"> — {l.source}</span>
-          <ReliabilityBadge url={l.url} />
+          <ReliabilityBadge url={l.sourceUrl ?? l.url} />
         </li>
       ))}
     </ul>

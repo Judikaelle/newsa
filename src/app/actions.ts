@@ -230,3 +230,18 @@ export async function saveHighlights(form: FormData): Promise<void> {
   revalidatePath("/", "layout");
   redirect("/reglages#lecture");
 }
+
+export async function writeWeekReview(): Promise<void> {
+  const { writeWeek } = await import("@/lib/dashboard/week");
+  const { db } = await import("@/lib/db");
+  const { loadTrendsConfig } = await import("@/lib/trends/config");
+  const { config } = await import("@/lib/config");
+  let failed = false;
+  try {
+    await writeWeek(db(), loadTrendsConfig().zones, config().briefLanguage);
+  } catch {
+    failed = true;
+  }
+  revalidatePath("/");
+  redirect(`/${failed ? "?semaine=echec" : ""}#ta-semaine`);
+}

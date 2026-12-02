@@ -169,3 +169,11 @@ describe("presse dans les briefs", async () => {
     expect(without).not.toContain("## Dans la presse");
   });
 });
+
+describe("aperçu « En bref »", async () => {
+  const { leadOf } = await import("@/lib/reading");
+  it("extrait le paragraphe sans son libellé", () => {
+    expect(leadOf("**En bref** — La mort de Buffett domine.\n\n## Ce qui monte\n- x")).toBe("La mort de Buffett domine.");
+    expect(leadOf("# Titre\n\nPas de bref.")).toBeNull();
+  });
+});

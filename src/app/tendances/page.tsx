@@ -4,6 +4,7 @@ import { Dashboard } from "@/components/dashboard";
 import { RunList } from "@/components/run-list";
 import { inputCls, primaryBtn, selectCls } from "@/components/ui";
 import { cookies } from "next/headers";
+import Link from "next/link";
 import { dashboardView, seenCookie } from "@/lib/dashboard/view";
 import { runsRepo } from "@/lib/repo";
 import { loadTrendsConfig, type TrendsConfig } from "@/lib/trends/config";
@@ -80,6 +81,11 @@ export default async function TrendsPage({ searchParams }: Props) {
           Presse, recherches Google, Wikipédia, Bluesky, Mastodon, Reddit et Hacker News croisés. Un sujet présent sur plusieurs signaux
           pèse plus lourd, et chaque relevé que tu lances enrichit l&apos;historique (nouveau, en hausse, en baisse). Changer de zone ou de
           thème ne lance rien : ce sont des filtres.
+        </p>
+        <p className="text-sm">
+          <Link href={`/actu?zone=${zone}&theme=${theme}`} className="text-link hover:underline">
+            Voir ce qui s&apos;est passé (Actu){theme !== "tout" && cfg ? ` · ${cfg.themes[theme]}` : ""} →
+          </Link>
         </p>
       </header>
 

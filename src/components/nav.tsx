@@ -5,13 +5,14 @@ import { usePathname } from "next/navigation";
 import type { ThemeId } from "@/lib/prefs";
 import { ThemePicker } from "./theme-picker";
 
+/** Du plus quotidien au plus rare. */
 const LINKS = [
-  { href: "/", label: "Rechercher" },
-  { href: "/actu", label: "Actu" },
-  { href: "/veille", label: "Veille" },
-  { href: "/historique", label: "Historique" },
-  { href: "/tendances", label: "Tendances" },
-  { href: "/reglages", label: "Réglages" },
+  { href: "/", label: "Accueil", hint: "Recherche, point du jour, ce qui monte, tes briefs" },
+  { href: "/actu", label: "Actu", hint: "Ce qui s'est passé : la presse par zone et par thème" },
+  { href: "/tendances", label: "Tendances", hint: "Ce qui monte : presse, recherches et réseaux croisés" },
+  { href: "/veille", label: "Veille", hint: "Tes sujets suivis, relancés chaque jour ou semaine" },
+  { href: "/historique", label: "Historique", hint: "Tous tes briefs et balayages, avec recherche" },
+  { href: "/reglages", label: "Réglages", hint: "Sources, lecture, sauvegardes" },
 ] as const;
 
 export function Nav({ theme }: { theme: ThemeId }) {
@@ -29,6 +30,7 @@ export function Nav({ theme }: { theme: ThemeId }) {
             key={l.href}
             href={l.href}
             aria-current={isActive(l.href) ? "page" : undefined}
+            title={l.hint}
             className="rounded-md py-1 text-[0.95rem] text-muted transition-colors hover:text-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink md:-mx-2 md:px-2 md:aria-[current=page]:bg-surface"
           >
             {l.label}

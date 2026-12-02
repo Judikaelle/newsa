@@ -48,3 +48,10 @@ export function splitFollowups(md: string): { body: string; queries: string[] } 
   const body = (md.slice(0, m.index) + (end < 0 ? "" : after.slice(end))).trimEnd();
   return { body, queries };
 }
+
+/** Le paragraphe « En bref » d'un brief, sans le libellé (pour un aperçu). Pure, testée. */
+export function leadOf(md: string): string | null {
+  const para = md.split(/\n\s*\n/).find((p) => /^\s*\*\*En bref\*\*/i.test(p));
+  if (!para) return null;
+  return para.replace(/^\s*\*\*En bref\*\*\s*[—:-]?\s*/i, "").trim() || null;
+}

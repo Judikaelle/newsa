@@ -142,7 +142,10 @@ describe("stockage du tableau", () => {
     expect(store.scores([s1.id, s2.id]).get("k1")).toEqual(new Map([[s1.id, 40], [s2.id, 60]]));
     expect(store.previousTopics("france", 48, 60, t1).map((p) => p.key).sort()).toEqual(["k1", "k2"]);
     expect(store.firstSeen(["k1"]).get("k1")).toBe(t0.toISOString());
-    expect(store.prune(14, new Date("2026-12-20T00:00:00Z"))).toBe(2);
+    // 20 jours plus tard : relevés allégés mais gardés ; 100 jours plus tard : effacés.
+    expect(store.prune(new Date("2026-12-20T00:00:00Z"))).toEqual({ compacted: 0, deleted: 0 });
+    expect(store.topicsOf(s2.id)).toHaveLength(2);
+    expect(store.prune(new Date("2027-03-15T00:00:00Z")).deleted).toBe(2);
     expect(store.topicsOf(s2.id)).toHaveLength(0);
   });
   it("relevés interrompus marqués en échec", () => {
@@ -327,5 +330,51 @@ describe("propagation", async () => {
     expect(sameStory({ name: "Warren Buffett meurt à 96 ans", evidence: [] }, { name: "Mort de Warren Buffett", evidence: [] })).toBe(true);
     expect(sameStory({ name: "Sujet A", evidence: ev("https://x.org/a?utm=1") }, { name: "Autre", evidence: ev("https://x.org/a") })).toBe(true);
     expect(sameStory({ name: "Grève SNCF", evidence: [] }, { name: "Grève des dockers", evidence: [] })).toBe(false);
+  });
+});
+
+describe("liens Google News", () => {
+  it("le média d'origine est gardé (nom et site)", () => {
+    const xml = `<rss><channel><item><title>Titre - Le HuffPost</title><link>https://news.google.com/rss/articles/x</link><description></description><source url="https://www.huffingtonpost.fr">Le HuffPost</source></item></channel></rss>`;
+    expect(parseGoogleNews(xml)[0]).toMatchObject({ title: "Titre", sourceName: "Le HuffPost", sourceUrl: "https://www.huffingtonpost.fr" });
+  });
+});
+
+describe("mémoire longue", async () => {
+  const { createDashboardStore } = await import("@/lib/dashboard/store");
+  it("après 14 jours : liens et images retirés, chiffres gardés", () => {
+    const store = createDashboardStore(openDatabase(":memory:"));
+    const t0 = new Date("2026-12-01T08:00:00Z");
+    const s = store.create("france", t0);
+    const evidence = [{ signal: "presse" as const, title: "t", url: "https://a", detail: "5 rédactions", magnitude: 5, image: "https://i", links: [{ title: "l", url: "https://b", source: "Le Monde" }] }];
+    store.finish(s.id, [{ key: "k", name: "Sujet", summary: "", theme: null, score: 50, evidence }], [], "claude", t0);
+    expect(store.prune(new Date("2026-12-20T00:00:00Z"))).toEqual({ compacted: 1, deleted: 0 });
+    const [topic] = store.topicsOf(s.id);
+    expect(topic?.score).toBe(50);
+    expect(topic?.evidence).toEqual([{ signal: "presse", title: "t", url: "https://a", detail: "5 rédactions", magnitude: 5 }]);
+    expect(store.prune(new Date("2026-12-21T00:00:00Z")).compacted).toBe(0); // déjà allégé
+  });
+});
+
+describe("ta semaine", async () => {
+  const { isoWeek, collectWeek, buildWeekPrompt } = await import("@/lib/dashboard/week");
+  const { createDashboardStore } = await import("@/lib/dashboard/store");
+  it("semaine ISO", () => {
+    expect(isoWeek(new Date(2026, 11, 2))).toBe("2026-W49");
+    expect(isoWeek(new Date(2027, 0, 1))).toBe("2026-W53");
+  });
+  it("agrège les sujets de la semaine et lie leurs pages", () => {
+    const db = openDatabase(":memory:");
+    const store = createDashboardStore(db);
+    const topic = (key: string, rank: number) => ({ key, name: key.toUpperCase(), summary: "", theme: null, score: 50, evidence: [] });
+    for (const [h, keys] of [[8, ["aa11", "bb22"]], [12, ["aa11"]]] as const) {
+      const s = store.create("france", new Date(Date.UTC(2026, 11, 2, h)));
+      store.finish(s.id, keys.map((k, i) => topic(k, i + 1)), [], "claude", new Date(Date.UTC(2026, 11, 2, h)));
+    }
+    const w = collectWeek(db, new Date(Date.UTC(2026, 11, 3)));
+    expect(w.topics.map((t) => [t.key, t.appearances])).toEqual([["aa11", 2], ["bb22", 1]]);
+    const p = buildWeekPrompt(w, { france: "France" }, "français");
+    expect(p).toContain("[AA11](/tendances/sujet/aa11) — France · 2 relevé(s)");
+    expect(p).toContain("## Ce qui s'est éteint");
   });
 });

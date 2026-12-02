@@ -218,10 +218,31 @@ export function createDashboardStore(db: DB) {
       return new Map(rows.map((r) => [r.key, r.first]));
     },
 
-    /** Efface les relevés plus vieux que `days` jours (les sujets suivent, en cascade). */
-    prune(days = 14, now: Date = new Date()): number {
-      const before = new Date(now.getTime() - days * 86400_000).toISOString();
-      return db.prepare(`DELETE FROM trend_snapshots WHERE created_at < ?`).run(before).changes as number;
+    /**
+     * Mémoire longue : après `compactDays` jours, un relevé ne garde que l'essentiel
+     * (noms, scores, signaux et leurs chiffres) ; il est effacé après `deleteDays` jours.
+     */
+    prune(now: Date = new Date(), compactDays = 14, deleteDays = 90): { compacted: number; deleted: number } {
+      const compactBefore = new Date(now.getTime() - compactDays * 86400_000).toISOString();
+      const deleteBefore = new Date(now.getTime() - deleteDays * 86400_000).toISOString();
+      const deleted = db.prepare(`DELETE FROM trend_snapshots WHERE created_at < ?`).run(deleteBefore).changes as number;
+      let compacted = 0;
+      transaction(db, () => {
+        const rows = db
+          .prepare(
+            `SELECT t.snapshot_id, t.key, t.evidence FROM trend_topics t JOIN trend_snapshots s ON s.id = t.snapshot_id
+              WHERE s.created_at < ? AND (t.evidence LIKE '%"links"%' OR t.evidence LIKE '%"image"%')`,
+          )
+          .all(compactBefore) as unknown as Array<{ snapshot_id: string; key: string; evidence: string }>;
+        const upd = db.prepare(`UPDATE trend_topics SET evidence = ? WHERE snapshot_id = ? AND key = ?`);
+        for (const r of rows) {
+          const slim = (JSON.parse(r.evidence) as Evidence[]).map((e) => ({ signal: e.signal, title: e.title, url: e.url, detail: e.detail, magnitude: e.magnitude }));
+          upd.run(JSON.stringify(slim), r.snapshot_id, r.key);
+          compacted++;
+        }
+        db.prepare(`UPDATE trend_snapshots SET log = '' WHERE created_at < ? AND log != ''`).run(compactBefore);
+      });
+      return { compacted, deleted };
     },
   };
 }

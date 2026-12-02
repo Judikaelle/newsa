@@ -6,6 +6,10 @@ import { StatusTag } from "@/components/ui";
 import { cookies } from "next/headers";
 import { dashboardView, seenCookie, type DashboardView } from "@/lib/dashboard/view";
 import { MarkSeen } from "@/components/mark-seen";
+import { leadOf } from "@/lib/reading";
+import { readWeek } from "@/lib/dashboard/week";
+import { db } from "@/lib/db";
+import { writeWeekReview } from "@/app/actions";
 import { Markdown } from "@/components/markdown";
 import { MorningPoller } from "@/components/morning-poller";
 import { SubmitButton } from "@/components/submit-button";
@@ -20,7 +24,7 @@ import { loadTrendsConfig } from "@/lib/trends/config";
 
 export const dynamic = "force-dynamic";
 
-type Props = { searchParams: Promise<{ zone?: string }> };
+type Props = { searchParams: Promise<{ zone?: string; semaine?: string }> };
 
 /** Ton point du matin : bouton, avancement, puis les briefs du jour par zone. */
 function MorningPoint({ zones }: { zones: Record<string, string> }) {
@@ -53,19 +57,59 @@ function MorningPoint({ zones }: { zones: Record<string, string> }) {
         </p>
       )}
       {!status.running &&
-        briefs.map((b) => (
-          <details key={b.z} open={briefs.length === 1 || b.z === Object.keys(zones)[0]} className="border-t border-line pt-3">
-            <summary className="cursor-pointer font-semibold">
-              {b.label} <span className="text-sm font-normal text-muted">· relevé {relativeTime(b.snap!.createdAt)}</span>
-            </summary>
-            <div className="mt-3">
-              <Markdown>{b.snap!.summary!}</Markdown>
+        briefs.map((b) => {
+          const lead = leadOf(b.snap!.summary!);
+          return (
+            <div key={b.z} className="space-y-2 border-t border-line pt-3">
+              <p className="font-semibold">
+                {b.label} <span className="text-sm font-normal text-muted">· relevé {relativeTime(b.snap!.createdAt)}</span>
+              </p>
+              {lead && <Markdown>{lead}</Markdown>}
+              <details>
+                <summary className="cursor-pointer text-sm text-link hover:underline">Lire le point complet</summary>
+                <div className="mt-3">
+                  <Markdown>{b.snap!.summary!}</Markdown>
+                </div>
+              </details>
               <Link href={`/tendances?zone=${b.z}`} className="text-sm text-link hover:underline">
                 Voir le tableau {b.label}
               </Link>
             </div>
+          );
+        })}
+    </section>
+  );
+}
+
+/** Ta semaine : bilan des 7 derniers jours, rédigé à la demande. */
+function WeekReview({ failed }: { failed: boolean }) {
+  const week = readWeek(db());
+  const lead = week ? leadOf(week.markdown) : null;
+  return (
+    <section id="ta-semaine" aria-labelledby="semaine" className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="semaine" className="text-xl font-semibold">
+          Ta semaine
+        </h2>
+        <form action={writeWeekReview}>
+          <SubmitButton label={week ? "Refaire le bilan" : "Faire le bilan de ma semaine"} pending="Claude fait le bilan…" className={quietBtn} />
+        </form>
+      </div>
+      {week ? (
+        <div className="space-y-2">
+          {lead && <Markdown>{lead}</Markdown>}
+          <details>
+            <summary className="cursor-pointer text-sm text-link hover:underline">Lire le bilan complet</summary>
+            <div className="mt-3">
+              <Markdown>{week.markdown}</Markdown>
+            </div>
           </details>
-        ))}
+          <p className="text-xs text-muted">Rédigé {relativeTime(week.at)}, d&apos;après tes relevés et tes briefs des 7 derniers jours.</p>
+        </div>
+      ) : (
+        <p className="text-sm text-muted">Ce qui a dominé, ce qui est apparu, ce qui s&apos;est éteint, tes recherches : le bilan des 7 derniers jours, d&apos;après tes relevés.</p>
+      )}
+      {failed && <p className="text-sm text-warn">Le bilan n&apos;a pas pu être rédigé (rien cette semaine, ou Claude indisponible).</p>}
     </section>
   );
 }
@@ -161,6 +205,7 @@ export default async function Home({ searchParams }: Props) {
       <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="min-w-0 space-y-12">
           {view && <TrendsTeaser view={view} zones={zones} />}
+          <WeekReview failed={params.semaine === "echec"} />
           <section aria-labelledby="recent">
             <h2 id="recent" className="mb-4 text-xl font-semibold">
               Briefs récents

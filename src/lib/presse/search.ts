@@ -1,5 +1,6 @@
 import { decodeEntities } from "./rss";
-import { collectPress, type PressArticle } from "./releve";
+import { collectPress, mockPress, type PressArticle } from "./releve";
+import { config } from "../config";
 import { significantWords } from "./regroupement";
 import { loadTrendsConfig } from "../trends/config";
 
@@ -77,6 +78,10 @@ export function articleMatches(query: string, a: Pick<PressArticle, "title" | "s
  * flux de Newsa. Dédoublonnée, la plus récente d'abord. Un échec partiel est toléré.
  */
 export async function searchPress(query: string, days: number, signal?: AbortSignal): Promise<{ hits: PressHit[]; errors: string[] }> {
+  if (config().mock) {
+    // Mode démo : articles factices, aucun appel réseau.
+    return { hits: mockPress([]).articles.map((a) => ({ ...a, sourceUrl: null })), errors: [] };
+  }
   const errors: string[] = [];
   const feeds = (() => {
     try {

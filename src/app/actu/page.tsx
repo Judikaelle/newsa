@@ -54,6 +54,12 @@ export default async function ActuPage({ searchParams }: Props) {
       <header className="max-w-2xl space-y-3">
         <h1 className="display text-[clamp(2.2rem,5vw,3.6rem)]">Actu</h1>
         <p className="text-lg text-muted">Ce qui s&apos;est passé, pas seulement ce qui buzze : la presse et Google News par zone et par thème. Instantané, sans IA.</p>
+        <p className="text-sm">
+          <Link href={`/tendances?zone=${zone in cfg.tableau.zones ? zone : "france"}&theme=${theme}`} className="text-link hover:underline">
+            Voir ce qui monte en {cfg.zones[zone in cfg.tableau.zones ? zone : "france"]}
+            {theme !== "tout" ? ` · ${cfg.themes[theme]}` : ""} →
+          </Link>
+        </p>
       </header>
 
       <form role="search" className="flex max-w-3xl flex-wrap items-center gap-3">

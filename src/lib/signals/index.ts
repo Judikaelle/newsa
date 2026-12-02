@@ -34,6 +34,9 @@ export interface SignalItem {
   readonly rising?: boolean;
   /** Illustration fournie par la source, s'il y en a une. */
   readonly image?: string | null;
+  /** Média d'origine quand le lien passe par un agrégateur (Google News). */
+  readonly sourceName?: string;
+  readonly sourceUrl?: string | null;
 }
 
 export interface SignalResult {
@@ -102,6 +105,7 @@ export function parseGoogleNews(xml: string): SignalItem[] {
   return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].map((m) => {
     const block = m[1] ?? "";
     const source = tag(block, "source");
+    const sourceUrl = block.match(/<source\s+url="([^"]+)"/i)?.[1] ?? null;
     const rawTitle = tag(block, "title");
     const title = source && rawTitle.endsWith(` - ${source}`) ? rawTitle.slice(0, -source.length - 3) : rawTitle;
     // La description est une liste HTML (encodée) des articles qui couvrent la même histoire.
@@ -115,6 +119,8 @@ export function parseGoogleNews(xml: string): SignalItem[] {
       magnitude: count,
       detail: `${count} article${count > 1 ? "s" : ""} liés`,
       context: related.slice(1, 4),
+      ...(source ? { sourceName: source } : {}),
+      ...(sourceUrl ? { sourceUrl: decodeEntities(sourceUrl) } : {}),
     };
   }).filter((i) => i.title);
 }
