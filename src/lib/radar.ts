@@ -8,11 +8,12 @@ import { decodeEntities } from "./presse/rss";
  * gardés 30 minutes en mémoire.
  */
 
-export type RadarSource = "github" | "ollama" | "papers" | "producthunt" | "flathub" | "lobsters" | "jdh" | "steam";
+export type RadarSource = "github" | "ollama" | "huggingface" | "papers" | "producthunt" | "flathub" | "lobsters" | "jdh" | "steam";
 
 export const RADAR_SOURCES: ReadonlyArray<{ id: RadarSource; label: string; hint: string }> = [
   { id: "github", label: "GitHub", hint: "Dépôts qui gagnent le plus d'étoiles" },
   { id: "ollama", label: "Ollama", hint: "Modèles d'IA à installer en une commande" },
+  { id: "huggingface", label: "Hugging Face", hint: "Modèles et démos d'IA en tendance" },
   { id: "papers", label: "Papiers IA", hint: "Articles de recherche en IA votés sur Hugging Face (Daily Papers)" },
   { id: "producthunt", label: "Product Hunt", hint: "Lancements d'applications des derniers jours" },
   { id: "flathub", label: "Flathub", hint: "Applications Linux en tendance, nouvelles, mises à jour" },
@@ -35,6 +36,10 @@ export type GithubPeriod = keyof typeof GITHUB_PERIODS;
 /** « tendances » : étoiles gagnées sur la période (page github.com/trending) ; « nouveaux » : créés sur la période. */
 export const GITHUB_MODES = { tendances: "Étoiles gagnées", nouveaux: "Nouveaux projets" } as const;
 export type GithubMode = keyof typeof GITHUB_MODES;
+
+/** Hugging Face : tri « tendance », ou j'aime gagnés sur 7 / 30 jours, ou depuis toujours. */
+export const HF_PERIODS = { tendance: "trendingScore", semaine: "likes7d", mois: "likes30d", tout: "likes" } as const;
+export type HfPeriod = keyof typeof HF_PERIODS;
 
 /** Ollama : la bibliothèque, triée par date ou par téléchargements. */
 export const OLLAMA_VIEWS = { nouveaux: "Nouveaux", populaires: "Les plus téléchargés" } as const;
@@ -69,6 +74,19 @@ export const PH_CATEGORIES: Readonly<Record<string, string>> = {
   "no-code": "No-code",
 };
 export const GITHUB_LANGUAGES = ["Python", "TypeScript", "JavaScript", "Rust", "Go", "C++", "C", "Java", "Kotlin", "Swift", "C#", "Zig"] as const;
+
+export const HF_KINDS = { modeles: "Modèles", spaces: "Démos (Spaces)" } as const;
+export type HfKind = keyof typeof HF_KINDS;
+export const HF_TASKS: Readonly<Record<string, string>> = {
+  "text-generation": "Texte (LLM)",
+  "image-text-to-text": "Vision et texte",
+  "text-to-image": "Génération d'images",
+  "image-to-image": "Retouche d'images",
+  "text-to-video": "Vidéo",
+  "text-to-speech": "Synthèse vocale",
+  "automatic-speech-recognition": "Transcription",
+  "feature-extraction": "Embeddings",
+};
 
 /** Journal du Hacker : même logiciel que Lobsters, étiquettes en français. */
 export const JDH_TAGS = ["intelligence artificielle", "dev", "sysadmin", "auto-hébergement", "sécurité", "linux", "programmation", "open source", "jeux", "matériel", "libertés individuelles"] as const;
@@ -111,6 +129,9 @@ export interface RadarFilters {
   readonly category: string | null;
   readonly phPeriod: PhPeriod;
   readonly paperPeriod: PaperPeriod;
+  readonly hfPeriod: HfPeriod;
+  readonly kind: HfKind;
+  readonly task: string | null;
   readonly lbPeriod: LobstersPeriod;
   readonly language: string | null;
   readonly tag: string | null;
@@ -130,6 +151,9 @@ export function radarFilters(p: Partial<Record<string, string>>): RadarFilters {
     category: has(PH_CATEGORIES, p.categorie) ? p.categorie : null,
     phPeriod: has(PH_PERIODS, p.duree) ? p.duree : "semaine",
     paperPeriod: has(PAPER_PERIODS, p.duree) ? p.duree : "jour",
+    hfPeriod: has(HF_PERIODS, p.duree) ? p.duree : "tendance",
+    kind: has(HF_KINDS, p.type) ? p.type : "modeles",
+    task: has(HF_TASKS, p.tache) ? p.tache : null,
     // Un sujet Lobsters n'a pas de classement par période : le sujet l'emporte.
     lbPeriod: has(LOBSTERS_PERIODS, p.duree) && !p.tag ? p.duree : "maintenant",
     language: GITHUB_LANGUAGES.find((l) => l.toLowerCase() === p.langage?.toLowerCase()) ?? null,
@@ -254,7 +278,8 @@ export function ollamaSize(label: string): { params: number; moe: boolean } | nu
 const pulls = (s: string) => (/^[\d,]+$/.test(s) ? nf.format(Number(s.replace(/,/g, ""))) : s.replace(".", ",").replace(/([KMB])$/, " $1"));
 
 /** Page de la bibliothèque Ollama (pas d'API publique pour la liste). Pure, testée. */
-export function parseOllamaLibrary(page: string, limit = 40): RadarItem[] {
+// 100 : les nouveautés bougent vite (Qwen4 était 45e deux jours après sa sortie).
+export function parseOllamaLibrary(page: string, limit = 100): RadarItem[] {
   const out: RadarItem[] = [];
   for (const b of page.split('<a href="/library/').slice(1)) {
     const name = b.match(/^([\w.-]+)"/)?.[1];
@@ -289,6 +314,105 @@ export function parseOllamaLibrary(page: string, limit = 40): RadarItem[] {
     if (out.length >= limit) break;
   }
   return out;
+}
+
+// --- Hugging Face ---------------------------------------------------------------------
+
+interface HfEntry {
+  id?: string;
+  likes?: number;
+  downloads?: number;
+  trendingScore?: number;
+  pipeline_tag?: string;
+  library_name?: string;
+  sdk?: string;
+  createdAt?: string;
+  safetensors?: { total?: number } | null;
+  gguf?: { total?: number } | null;
+  tags?: string[];
+}
+
+/** 26 388 646 440 → « 26B », 1,1e12 → « 1,1T », 350e6 → « 350M ». Pure, testée. */
+export function paramSize(n: number | undefined | null): string | null {
+  if (!n || n <= 0) return null;
+  const fmt = (v: number, unit: string) => `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: v < 10 ? 1 : 0 }).format(v)}${unit}`;
+  if (n >= 1e12) return fmt(n / 1e12, "T");
+  if (n >= 1e9) return fmt(n / 1e9, "B");
+  if (n >= 1e6) return fmt(n / 1e6, "M");
+  return null;
+}
+
+const HF_EXPAND = ["likes", "downloads", "trendingScore", "pipeline_tag", "library_name", "createdAt", "safetensors", "gguf", "tags"]
+  .map((e) => `&expand[]=${e}`)
+  .join("");
+
+export function huggingFaceQuery(f: Pick<RadarFilters, "kind" | "task" | "hfPeriod">): string {
+  const sort = HF_PERIODS[f.hfPeriod];
+  if (f.kind === "spaces") return `https://huggingface.co/api/spaces?sort=${sort}&limit=30`;
+  return `https://huggingface.co/api/models?sort=${sort}&limit=30${f.task ? `&pipeline_tag=${encodeURIComponent(f.task)}` : ""}${HF_EXPAND}`;
+}
+
+export function parseHuggingFace(data: HfEntry[], kind: HfKind): RadarItem[] {
+  return (Array.isArray(data) ? data : [])
+    .filter((m) => m.id)
+    .map((m) => {
+      const size = paramSize(m.safetensors?.total ?? m.gguf?.total);
+      const gguf = !!m.gguf || m.library_name === "gguf" || (m.tags ?? []).includes("gguf");
+      return {
+      title: m.id!,
+      url: `https://huggingface.co/${kind === "spaces" ? "spaces/" : ""}${m.id}`,
+      description: null,
+      metric: plural(m.likes ?? 0, "j'aime", "j'aime"),
+      chips: kind === "spaces"
+        ? (m.sdk ? [m.sdk] : [])
+        : [...(size ? [size] : []), ...(m.pipeline_tag ? [HF_TASKS[m.pipeline_tag] ?? m.pipeline_tag] : []), ...(m.library_name && m.library_name !== "gguf" ? [m.library_name] : [])],
+      extra: [
+        ...(kind === "modeles" ? [plural(m.downloads ?? 0, "téléchargement")] : []),
+        `tendance ${nf.format(m.trendingScore ?? 0)}`,
+      ],
+      createdAt: m.createdAt ?? null,
+      badges: gguf ? [{ text: "GGUF", tone: "ok" as const, title: "Format local : Ollama, llama.cpp, LM Studio" }] : [],
+      model:
+        kind === "modeles"
+          ? {
+              params: m.safetensors?.total ?? m.gguf?.total ?? null,
+              moe: (m.tags ?? []).includes("moe") || /a\d+(\.\d+)?b/i.test(m.id!),
+              task: m.pipeline_tag ?? null,
+            }
+          : null,
+    };
+    });
+}
+
+const gAvatars = globalThis as unknown as { __newsaHfAvatars?: Map<string, string | null> };
+const hfAvatars = () => (gAvatars.__newsaHfAvatars ??= new Map());
+
+/** Avatar d'une organisation ou d'un compte Hugging Face (gardé en mémoire). */
+async function hfAvatar(author: string): Promise<string | null> {
+  if (hfAvatars().has(author)) return hfAvatars().get(author)!;
+  let url: string | null = null;
+  for (const kind of ["organizations", "users"]) {
+    try {
+      const res = await fetch(`https://huggingface.co/api/${kind}/${encodeURIComponent(author)}/avatar`, { signal: AbortSignal.timeout(8_000), headers: { "user-agent": UA } });
+      if (!res.ok) continue;
+      const u = ((await res.json()) as { avatarUrl?: string }).avatarUrl;
+      if (u && /^https:\/\//.test(u)) {
+        url = u;
+        break;
+      }
+    } catch {
+      /* avatar facultatif */
+    }
+  }
+  hfAvatars().set(author, url);
+  return url;
+}
+
+async function withHfAvatars(items: RadarItem[]): Promise<RadarItem[]> {
+  const authors = [...new Set(items.map((i) => i.title.split("/")[0]!))];
+  const urls = await pooled(authors, 8, hfAvatar);
+  const byAuthor = new Map(authors.map((a, i) => [a, urls[i] ?? null]));
+  return items.map((i) => ({ ...i, image: byAuthor.get(i.title.split("/")[0]!) ?? null }));
 }
 
 // --- Daily Papers (Hugging Face) -----------------------------------------------------------
@@ -811,6 +935,8 @@ async function fetchSource(source: RadarSource, f: RadarFilters): Promise<{ item
       return githubList(f);
     case "ollama":
       return { items: parseOllamaLibrary(await (await get(`https://ollama.com/library?sort=${f.ollama === "nouveaux" ? "newest" : "popular"}`)).text()) };
+    case "huggingface":
+      return { items: await withHfAvatars(parseHuggingFace((await (await get(huggingFaceQuery(f))).json()) as HfEntry[], f.kind)) };
     case "papers":
       return { items: parsePapers((await (await get(papersQuery(f.paperPeriod))).json()) as DailyPaper[]) };
     case "flathub": {
@@ -834,7 +960,7 @@ async function fetchSource(source: RadarSource, f: RadarFilters): Promise<{ item
 
 /** Clé d'une liste : la source et ses seuls filtres utiles. Pure. */
 export function radarKey(source: RadarSource, f: RadarFilters): string {
-  const relevant = { github: [f.mode, f.period, f.language], ollama: [f.ollama], papers: [f.paperPeriod], producthunt: [f.category, f.phPeriod], flathub: [f.flathub], lobsters: [f.tag, f.lbPeriod], jdh: [f.tag, f.lbPeriod], steam: [f.steam] }[source];
+  const relevant = { github: [f.mode, f.period, f.language], ollama: [f.ollama], huggingface: [f.kind, f.task, f.hfPeriod], papers: [f.paperPeriod], producthunt: [f.category, f.phPeriod], flathub: [f.flathub], lobsters: [f.tag, f.lbPeriod], jdh: [f.tag, f.lbPeriod], steam: [f.steam] }[source];
   return JSON.stringify([source, ...relevant]);
 }
 

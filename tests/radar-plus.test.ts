@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { briefTopic } from "@/components/radar-list";
-import { linuxBadge } from "@/lib/radar";
+import { linuxBadge, paramSize, parseHuggingFace } from "@/lib/radar";
 import { buildIndex, discussionsFor, linkKey } from "@/lib/radar-discussions";
 import { nextSeen, starGrowth, withStarPoint } from "@/lib/radar-store";
 
@@ -10,6 +10,25 @@ describe("Radar : compatibilité Linux", () => {
     expect(linuxBadge(false, { tier: "platinum", total: 366 })).toMatchObject({ text: "Proton : Platine", tone: "ok" });
     expect(linuxBadge(false, { tier: "borked", trendingTier: "bronze", total: 313 })?.title).toContain("récemment : Bronze");
     expect(linuxBadge(false, { total: 0 })?.text).toBe("ProtonDB : pas de rapport");
+  });
+  it("taille et format GGUF", () => {
+    expect(paramSize(26_388_646_440)).toBe("26B");
+    expect(paramSize(3_336_106_240)).toBe("3,3B");
+    expect(paramSize(1_105_550_933_760)).toBe("1,1T");
+    expect(paramSize(350e6)).toBe("350M");
+    expect(paramSize(null)).toBeNull();
+    const [a, b] = parseHuggingFace(
+      [
+        { id: "o/gguf-27B", gguf: { total: 26_895_998_464 }, library_name: "llama.cpp", tags: ["gguf"] },
+        { id: "o/plain", safetensors: { total: 8e9 }, library_name: "transformers" },
+      ],
+      "modeles",
+    );
+    expect(a?.chips[0]).toBe("27B");
+    expect(a?.badges?.[0]?.text).toBe("GGUF");
+    expect(a?.model).toMatchObject({ params: 26_895_998_464 });
+    expect(b?.chips[0]).toBe("8B");
+    expect(b?.badges).toEqual([]);
   });
 });
 

@@ -24,7 +24,7 @@ const nf = new Intl.NumberFormat("fr-FR");
 
 /** Sujet d'un brief : le nom lisible de l'élément. Pure. */
 export function briefTopic(row: Pick<RadarRow, "title" | "source">): string {
-  const t = row.source === "github" ? row.title.split("/").at(-1)!.replace(/[-_]+/g, " ") : row.title;
+  const t = row.source === "github" || row.source === "huggingface" ? row.title.split("/").at(-1)!.replace(/[-_]+/g, " ") : row.title;
   return t.slice(0, 200);
 }
 

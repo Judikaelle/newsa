@@ -280,7 +280,7 @@ const RadarUrl = z
   .refine((u) => u.startsWith("https://"), "lien https attendu");
 const RadarFavoriteForm = z.object({
   url: RadarUrl,
-  source: z.enum(["github", "ollama", "papers", "producthunt", "flathub", "lobsters", "jdh", "steam"]),
+  source: z.enum(["github", "ollama", "huggingface", "papers", "producthunt", "flathub", "lobsters", "jdh", "steam"]),
   title: z.string().trim().min(1).max(200),
   description: z.string().trim().max(500).optional().transform((v) => v || null),
   image: z

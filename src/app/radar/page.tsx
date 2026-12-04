@@ -14,6 +14,9 @@ import {
   GITHUB_MODES,
   GITHUB_PERIODS,
   FLATHUB_VIEWS,
+  HF_KINDS,
+  HF_PERIODS,
+  HF_TASKS,
   LOBSTERS_PERIODS,
   OLLAMA_VIEWS,
   PAPER_PERIODS,
@@ -38,6 +41,7 @@ export const dynamic = "force-dynamic";
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 const PERIOD_LABELS: Record<keyof typeof GITHUB_PERIODS, string> = { jour: "Aujourd'hui", semaine: "Cette semaine", mois: "Ce mois-ci", annee: "Cette année" };
+const HF_PERIOD_LABELS: Record<keyof typeof HF_PERIODS, string> = { tendance: "Tendance", semaine: "7 jours", mois: "30 jours", tout: "Depuis toujours" };
 const FLATHUB_LABELS: Record<keyof typeof FLATHUB_VIEWS, string> = { tendances: "En tendance", populaires: "Les plus installées", nouvelles: "Nouvelles", maj: "Mises à jour" };
 const LB_PERIOD_LABELS: Record<keyof typeof LOBSTERS_PERIODS, string> = { maintenant: "À la une", jour: "24 h", semaine: "7 jours", mois: "30 jours", annee: "12 mois" };
 
@@ -48,17 +52,25 @@ const tabCls =
   "rounded-lg border border-line px-4 py-1.5 text-sm font-medium text-muted hover:text-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-paper";
 const pillCls = "rounded-full border border-line px-3 py-1 text-sm text-muted hover:text-ink aria-[current=page]:border-signal aria-[current=page]:text-ink";
 
+/** Onglet : une source, ou « ia » qui montre Ollama et Hugging Face côte à côte. */
+type Tab = RadarSource | "ia";
+const tabOf = (s: RadarSource): Tab => (s === "ollama" || s === "huggingface" ? "ia" : s);
+const TABS: ReadonlyArray<{ id: Tab; label: string; hint: string }> = RADAR_SOURCES.flatMap((s): Array<{ id: Tab; label: string; hint: string }> =>
+  s.id === "huggingface" ? [] : s.id === "ollama" ? [{ id: "ia" as const, label: "Modèles IA", hint: "Ollama et Hugging Face côte à côte" }] : [s],
+);
+
 /** Lien vers la même page avec un paramètre changé (et sans « frais »). */
-function hrefWith(source: RadarSource, f: RadarFilters, change: Record<string, string | null>): string {
+function hrefWith(tab: Tab, f: RadarFilters, change: Record<string, string | null>): string {
   const base: Record<string, string | null> = {
-    source,
+    source: tab,
     periode: f.period,
     classement: f.mode,
     categorie: f.category,
-    duree: source === "papers" ? f.paperPeriod : source === "lobsters" || source === "jdh" ? f.lbPeriod : f.phPeriod,
+    duree: tab === "ia" ? f.hfPeriod : tab === "papers" ? f.paperPeriod : tab === "lobsters" || tab === "jdh" ? f.lbPeriod : f.phPeriod,
     langage: f.language,
     tag: f.tag,
-    vue: source === "ollama" ? f.ollama : source === "flathub" ? f.flathub : f.steam,
+    vue: tab === "ia" ? f.ollama : tab === "flathub" ? f.flathub : f.steam,
+    ...(tab === "ia" ? { type: f.kind, tache: f.task } : {}),
   };
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries({ ...base, ...change })) if (v) p.set(k, v);
@@ -79,7 +91,7 @@ function Pills({ label, options, current, href }: { label: string; options: Read
 }
 
 function Filters({ source, f }: { source: RadarSource; f: RadarFilters }) {
-  const go = (change: Record<string, string | null>) => hrefWith(source, f, change);
+  const go = (change: Record<string, string | null>) => hrefWith(tabOf(source), f, change);
   switch (source) {
     case "github":
       return (
@@ -96,6 +108,14 @@ function Filters({ source, f }: { source: RadarSource; f: RadarFilters }) {
       );
     case "ollama":
       return <Pills label="Liste" options={Object.entries(OLLAMA_VIEWS)} current={f.ollama} href={(v) => go({ vue: v })} />;
+    case "huggingface":
+      return (
+        <>
+          <Pills label="Type" options={Object.entries(HF_KINDS)} current={f.kind} href={(v) => go({ type: v, tache: null })} />
+          <Pills label="Classement" options={Object.entries(HF_PERIOD_LABELS)} current={f.hfPeriod} href={(v) => go({ duree: v })} />
+          {f.kind === "modeles" && <Pills label="Tâche" options={[[null, "Toutes"], ...Object.entries(HF_TASKS)]} current={f.task} href={(v) => go({ tache: v })} />}
+        </>
+      );
     case "papers":
       return <Pills label="Les plus votés" options={Object.entries(PAPER_PERIODS)} current={f.paperPeriod} href={(v) => go({ duree: v })} />;
     case "flathub":
@@ -138,10 +158,10 @@ function RadarHeader() {
   );
 }
 
-function SourceTabs({ current, count }: { current: RadarSource | "favoris"; count: number }) {
+function SourceTabs({ current, count }: { current: Tab | "favoris"; count: number }) {
   return (
     <nav aria-label="Sources" className="flex flex-wrap gap-2">
-      {RADAR_SOURCES.map((s) => (
+      {TABS.map((s) => (
         <Link key={s.id} href={`/radar?source=${s.id}`} aria-current={s.id === current ? "page" : undefined} title={s.hint} className={tabCls}>
           {s.label}
         </Link>
@@ -162,6 +182,12 @@ function listTitle(source: RadarSource, f: RadarFilters): string {
         : `Nouveaux projets ${{ jour: "du jour", semaine: "de la semaine", mois: "du mois", annee: "de l'année" }[f.period]}${f.language ? ` · ${f.language}` : ""}`;
     case "ollama":
       return f.ollama === "nouveaux" ? "Nouveaux modèles dans Ollama" : "Modèles Ollama les plus téléchargés";
+    case "huggingface": {
+      const what = f.kind === "spaces" ? "Démos (Spaces)" : "Modèles";
+      const e = f.kind === "spaces" ? "es" : "s";
+      const how = { tendance: "en tendance", semaine: `les plus aimé${e} sur 7 jours`, mois: `les plus aimé${e} sur 30 jours`, tout: `les plus aimé${e} depuis toujours` }[f.hfPeriod];
+      return `${what} ${how}${f.kind === "modeles" && f.task ? ` · ${HF_TASKS[f.task]}` : ""}`;
+    }
     case "papers":
       return `Articles de recherche les plus votés ${{ jour: "ces derniers jours", semaine: "cette semaine", mois: "ce mois-ci" }[f.paperPeriod]}`;
     case "flathub":
@@ -238,36 +264,81 @@ export default async function RadarPage({ searchParams }: Props) {
     );
   }
 
-  const [{ items, fetchedAt, error, notice }, talk] = await Promise.all([loadRadar(source, f, p.frais === "1"), discussionIndex(source)]);
+  const tab: Tab = p.source === "ia" ? "ia" : tabOf(source);
+  const shared = { f, favs, briefCost, briefEnabled, refresh: p.frais };
+  const pc = tab === "ia" ? { hw: await detectHardware(), locals: localModels() } : null;
+
+  return (
+    <div className="space-y-8">
+      <RadarHeader />
+      <SourceTabs current={tab} count={favs.size} />
+      {tab === "ia" ? (
+        <>
+          <div className="grid gap-x-10 gap-y-12 xl:grid-cols-2">
+            <SourceList source="ollama" pc={pc} {...shared} />
+            <SourceList source="huggingface" pc={pc} {...shared} />
+          </div>
+          {pc && (
+            <p className="text-xs text-muted">
+              Repères « pour ton PC » : {pc.hw.gpu ? `${pc.hw.gpu} (${pc.hw.vramGiB.toLocaleString("fr-FR")} Gio)` : "pas de carte NVIDIA détectée"},{" "}
+              {pc.hw.ramGiB.toLocaleString("fr-FR")} Gio de mémoire vive, estimation en Q4 (pour Ollama, la plus grande taille qui tient ; texte et embeddings seulement)
+              {pc.locals.length ? ` ; comparés à tes modèles Ollama : ${pc.locals.map((l) => l.name).join(", ")}` : ""}.
+            </p>
+          )}
+        </>
+      ) : (
+        <SourceList source={source} pc={null} {...shared} />
+      )}
+    </div>
+  );
+}
+
+/** Une liste du Radar : filtres, titre, lignes et note de bas. */
+async function SourceList({
+  source,
+  f,
+  favs,
+  briefCost,
+  briefEnabled,
+  refresh,
+  pc,
+}: {
+  source: RadarSource;
+  f: RadarFilters;
+  favs: ReadonlySet<string>;
+  briefCost: string | null;
+  briefEnabled: boolean;
+  refresh: string | undefined;
+  pc: { hw: Hardware; locals: LocalModel[] } | null;
+}) {
+  const [{ items, fetchedAt, error, notice }, talk] = await Promise.all([loadRadar(source, f, refresh === "1" || refresh === source), discussionIndex(source)]);
   const fresh = items.length && !config().mock ? markSeen(radarKey(source, f), items) : new Set<string>();
-  // Hugging Face : repères « pour ton PC » d'après ta carte graphique et tes modèles Ollama.
-  const pc: { hw: Hardware; locals: LocalModel[] } | null = source === "ollama" ? { hw: await detectHardware(), locals: localModels() } : null;
   const rows: RadarRow[] = items.map((it) => ({
     ...it,
+    // Repères « pour ton PC » d'après ta carte graphique et tes modèles Ollama.
     badges: [...(pc ? pcBadges({ id: it.title, createdAt: it.createdAt, model: it.model }, pc.hw, pc.locals) : []), ...(it.badges ?? [])],
     source,
     isNew: fresh.has(it.url),
     favorite: favs.has(it.url),
     discussions: discussionsFor(talk, it),
   }));
+  const tab = tabOf(source);
+  const id = `liste-${source}`;
 
   return (
-    <div className="space-y-8">
-      <RadarHeader />
-      <SourceTabs current={source} count={favs.size} />
-
+    <section aria-labelledby={id} className="min-w-0 max-w-4xl space-y-4">
       <div className="space-y-3">
         <Filters source={source} f={f} />
       </div>
-
-      <section aria-labelledby="liste" className="max-w-4xl space-y-2">
+      <div className="space-y-2">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 id="liste" className="text-xl font-semibold">
+          <h2 id={id} className="text-xl font-semibold">
+            {tab === "ia" && <span className="text-muted">{source === "ollama" ? "Ollama" : "Hugging Face"} · </span>}
             {listTitle(source, f)}
           </h2>
           <span className="text-sm text-muted">
             {fetchedAt && <>Mis à jour {relativeTime(fetchedAt)} · </>}
-            <Link href={`${hrefWith(source, f, {})}&frais=1`} className="text-link hover:underline" prefetch={false}>
+            <Link href={`${hrefWith(tab, f, {})}&frais=${tab === "ia" ? source : "1"}`} className="text-link hover:underline" prefetch={false}>
               Actualiser
             </Link>
           </span>
@@ -294,13 +365,12 @@ export default async function RadarPage({ searchParams }: Props) {
               nouveautes: "Les 30 nouveautés mises en avant par la boutique Steam.",
               avenir: "Les 50 sorties à venir les plus attendues ; prix pour les 10 premières seulement.",
             }[f.steam]}
-          {pc && (
-            <>
-              Repères « pour ton PC » : {pc.hw.gpu ? `${pc.hw.gpu} (${pc.hw.vramGiB.toLocaleString("fr-FR")} Gio)` : "pas de carte NVIDIA détectée"},{" "}
-              {pc.hw.ramGiB.toLocaleString("fr-FR")} Gio de mémoire vive, estimation en Q4 pour la plus grande taille qui tient (texte et embeddings seulement)
-              {pc.locals.length ? ` ; comparés à tes modèles Ollama : ${pc.locals.map((l) => l.name).join(", ")}` : ""}.{" "}
-            </>
-          )}
+          {source === "huggingface" &&
+            (f.hfPeriod === "tendance"
+              ? "Classement « tendance » de Hugging Face (j'aime récents, pondérés). "
+              : f.hfPeriod === "tout"
+                ? "Classés par j'aime cumulés depuis la création. "
+                : `Classés par j'aime gagnés sur les ${f.hfPeriod === "semaine" ? "7" : "30"} derniers jours ; le chiffre affiché reste le total. `)}
           {source === "ollama" && "Bibliothèque officielle d'Ollama ; la date est celle de la dernière mise à jour du modèle. "}
           {source === "papers" && "Daily Papers de Hugging Face : articles de recherche proposés et votés chaque jour par la communauté, jusqu'à 30. "}
           {source === "flathub" && "Flathub : la boutique d'applications Linux (Flatpak) utilisée par Bazzite. "}
@@ -308,7 +378,7 @@ export default async function RadarPage({ searchParams }: Props) {
           {source === "jdh" && "Journal du Hacker : liens francophones sur la tech et le libre, votés par la communauté."}
           {" "}Listes gardées 30 minutes.
         </p>
-      </section>
-    </div>
+      </div>
+    </section>
   );
 }
