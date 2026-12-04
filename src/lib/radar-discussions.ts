@@ -85,6 +85,7 @@ const DOMAIN: Readonly<Record<RadarSource, string | null>> = {
   steam: "store.steampowered.com",
   producthunt: "producthunt.com",
   lobsters: null,
+  jdh: null,
 };
 
 async function json<T>(url: string): Promise<T | null> {

@@ -17,6 +17,7 @@ import {
   LOBSTERS_PERIODS,
   HF_KINDS,
   HF_TASKS,
+  JDH_TAGS,
   LOBSTERS_TAGS,
   PH_CATEGORIES,
   PH_PERIODS,
@@ -54,7 +55,7 @@ function hrefWith(source: RadarSource, f: RadarFilters, change: Record<string, s
     periode: f.period,
     classement: f.mode,
     categorie: f.category,
-    duree: source === "huggingface" ? f.hfPeriod : source === "lobsters" ? f.lbPeriod : f.phPeriod,
+    duree: source === "huggingface" ? f.hfPeriod : source === "lobsters" || source === "jdh" ? f.lbPeriod : f.phPeriod,
     langage: f.language,
     type: f.kind,
     tache: f.task,
@@ -108,6 +109,13 @@ function Filters({ source, f }: { source: RadarSource; f: RadarFilters }) {
         <>
           <Pills label="Meilleurs" options={Object.entries(LB_PERIOD_LABELS)} current={f.tag ? null : f.lbPeriod} href={(v) => go({ duree: v, tag: null })} />
           <Pills label="Sujet" options={[[null, "Tous"], ...LOBSTERS_TAGS.map((t) => [t, t] as [string, string])]} current={f.tag} href={(v) => go({ tag: v, duree: null })} />
+        </>
+      );
+    case "jdh":
+      return (
+        <>
+          <Pills label="Meilleurs" options={Object.entries(LB_PERIOD_LABELS)} current={f.tag ? null : f.lbPeriod} href={(v) => go({ duree: v, tag: null })} />
+          <Pills label="Sujet" options={[[null, "Tous"], ...JDH_TAGS.map((t) => [t, t] as [string, string])]} current={f.tag} href={(v) => go({ tag: v, duree: null })} />
         </>
       );
     case "steam":
@@ -168,6 +176,10 @@ function listTitle(source: RadarSource, f: RadarFilters): string {
       return f.tag
         ? `Lobsters · ${f.tag}`
         : { maintenant: "À la une de Lobsters", jour: "Meilleurs liens des 24 dernières heures", semaine: "Meilleurs liens de la semaine", mois: "Meilleurs liens du mois", annee: "Meilleurs liens de l'année" }[f.lbPeriod];
+    case "jdh":
+      return f.tag
+        ? `Journal du Hacker · ${f.tag}`
+        : { maintenant: "À la une du Journal du Hacker", jour: "Meilleurs liens des 24 dernières heures", semaine: "Meilleurs liens de la semaine", mois: "Meilleurs liens du mois", annee: "Meilleurs liens de l'année" }[f.lbPeriod];
     case "steam":
       return STEAM_VIEWS[f.steam];
   }
@@ -300,6 +312,7 @@ export default async function RadarPage({ searchParams }: Props) {
                 ? "Classés par j'aime cumulés depuis la création."
                 : `Classés par j'aime gagnés sur les ${f.hfPeriod === "semaine" ? "7" : "30"} derniers jours ; le chiffre affiché reste le total.`)}
           {source === "lobsters" && "Lobsters : communauté de développeurs sur invitation, plus pointue que Hacker News."}
+          {source === "jdh" && "Journal du Hacker : liens francophones sur la tech et le libre, votés par la communauté."}
           {" "}Listes gardées 30 minutes.
         </p>
       </section>

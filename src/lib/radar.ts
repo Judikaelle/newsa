@@ -2,18 +2,19 @@ import { config } from "./config";
 import { decodeEntities } from "./presse/rss";
 
 /**
- * Radar : les listes brutes de GitHub, Hugging Face, Product Hunt, Lobsters et Steam,
+ * Radar : les listes brutes de GitHub, Hugging Face, Product Hunt, Lobsters, Journal du Hacker et Steam,
  * sans fusion ni IA. Appels publics et gratuits, faits à l'ouverture de la page et
  * gardés 30 minutes en mémoire.
  */
 
-export type RadarSource = "github" | "huggingface" | "producthunt" | "lobsters" | "steam";
+export type RadarSource = "github" | "huggingface" | "producthunt" | "lobsters" | "jdh" | "steam";
 
 export const RADAR_SOURCES: ReadonlyArray<{ id: RadarSource; label: string; hint: string }> = [
   { id: "github", label: "GitHub", hint: "Dépôts qui gagnent le plus d'étoiles" },
   { id: "huggingface", label: "Hugging Face", hint: "Modèles et démos d'IA en tendance" },
   { id: "producthunt", label: "Product Hunt", hint: "Lancements d'applications des derniers jours" },
   { id: "lobsters", label: "Lobsters", hint: "Les liens qui font discuter les développeurs" },
+  { id: "jdh", label: "Journal du Hacker", hint: "Le Lobsters francophone : tech, libre, auto-hébergement" },
   { id: "steam", label: "Steam", hint: "Jeux qui grimpent, plus joués, ventes, sorties" },
 ];
 
@@ -71,6 +72,8 @@ export const HF_TASKS: Readonly<Record<string, string>> = {
   "feature-extraction": "Embeddings",
 };
 
+/** Journal du Hacker : même logiciel que Lobsters, étiquettes en français. */
+export const JDH_TAGS = ["intelligence artificielle", "dev", "sysadmin", "auto-hébergement", "sécurité", "linux", "programmation", "open source", "jeux", "matériel", "libertés individuelles"] as const;
 export const LOBSTERS_TAGS = ["ai", "programming", "security", "linux", "rust", "python", "web", "devops", "hardware", "release", "privacy"] as const;
 
 export interface RadarItem {
@@ -129,7 +132,7 @@ export function radarFilters(p: Partial<Record<string, string>>): RadarFilters {
     language: GITHUB_LANGUAGES.find((l) => l.toLowerCase() === p.langage?.toLowerCase()) ?? null,
     kind: has(HF_KINDS, p.type) ? p.type : "modeles",
     task: has(HF_TASKS, p.tache) ? p.tache : null,
-    tag: LOBSTERS_TAGS.find((t) => t === p.tag) ?? null,
+    tag: [...LOBSTERS_TAGS, ...JDH_TAGS].find((t) => t === p.tag) ?? null,
     steam: has(STEAM_VIEWS, p.vue) ? p.vue : "grimpe",
   };
 }
@@ -457,6 +460,34 @@ export function lobstersQuery(f: Pick<RadarFilters, "tag" | "lbPeriod">): string
   return f.tag ? `https://lobste.rs/t/${f.tag}.json` : "https://lobste.rs/hottest.json";
 }
 
+const JDH = "https://www.journalduhacker.net";
+
+export function jdhQuery(f: Pick<RadarFilters, "tag" | "lbPeriod">): string {
+  const top = LOBSTERS_PERIODS[f.lbPeriod];
+  if (top) return `${JDH}/top/${top}`;
+  return f.tag ? `${JDH}/t/${encodeURIComponent(f.tag)}.json` : `${JDH}/hottest.json`;
+}
+
+/** Page « top » du Journal du Hacker (version plus ancienne du HTML de Lobsters, sans date). Pure, testée. */
+export function parseJdhTop(page: string): RadarItem[] {
+  const stories: LobstersStory[] = [];
+  for (const b of page.split('<li id="story_').slice(1)) {
+    const link = b.match(/<span class="link">\s*<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/);
+    if (!link) continue;
+    const href = decodeEntities(link[1]!);
+    const discussion = b.match(/href="(\/s\/[^"]+)"/)?.[1];
+    stories.push({
+      title: strip(link[2] ?? ""),
+      url: href.startsWith("/") ? `${JDH}${href}` : href,
+      comments_url: discussion ? `${JDH}${discussion}` : undefined,
+      score: Number(b.match(/<div class="score">\s*(\d+)/)?.[1] ?? 0),
+      comment_count: Number(b.match(/class="mobile_comments[^"]*"[\s\S]*?<a [^>]*>\s*(\d+)\s*<\/a>/)?.[1] ?? 0),
+      tags: [...b.matchAll(/class="tag tag_[^"]*"[^>]*>([^<]+)<\/a>/g)].map((m) => m[1]!.trim()),
+    });
+  }
+  return parseLobstersStories(stories);
+}
+
 /** Page « top » de Lobsters (pas de JSON pour les périodes) : mêmes champs que l'API. Pure, testée. */
 export function parseLobstersTop(page: string): RadarItem[] {
   const stories: LobstersStory[] = [];
@@ -745,6 +776,10 @@ async function fetchSource(source: RadarSource, f: RadarFilters): Promise<{ item
       return LOBSTERS_PERIODS[f.lbPeriod]
         ? { items: parseLobstersTop(await (await get(lobstersQuery(f))).text()) }
         : { items: parseLobstersStories((await (await get(lobstersQuery(f))).json()) as LobstersStory[]) };
+    case "jdh":
+      return LOBSTERS_PERIODS[f.lbPeriod]
+        ? { items: parseJdhTop(await (await get(jdhQuery(f))).text()) }
+        : { items: parseLobstersStories((await (await get(jdhQuery(f))).json()) as LobstersStory[]) };
     case "steam":
       return { items: await steamList(f.steam) };
   }
@@ -752,7 +787,7 @@ async function fetchSource(source: RadarSource, f: RadarFilters): Promise<{ item
 
 /** Clé d'une liste : la source et ses seuls filtres utiles. Pure. */
 export function radarKey(source: RadarSource, f: RadarFilters): string {
-  const relevant = { github: [f.mode, f.period, f.language], huggingface: [f.kind, f.task, f.hfPeriod], producthunt: [f.category, f.phPeriod], lobsters: [f.tag, f.lbPeriod], steam: [f.steam] }[source];
+  const relevant = { github: [f.mode, f.period, f.language], huggingface: [f.kind, f.task, f.hfPeriod], producthunt: [f.category, f.phPeriod], lobsters: [f.tag, f.lbPeriod], jdh: [f.tag, f.lbPeriod], steam: [f.steam] }[source];
   return JSON.stringify([source, ...relevant]);
 }
 

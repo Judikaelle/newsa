@@ -57,7 +57,7 @@ function Row({ row, rank, briefCost, briefEnabled }: { row: RadarRow; rank: numb
   return (
     <li className="flex gap-4 border-b border-line py-4 last:border-b-0">
       <span className="w-6 shrink-0 pt-0.5 text-right font-mono text-sm text-muted">{rank}</span>
-      {row.source !== "lobsters" && <RadarThumb src={row.image} name={row.title} wide={wide} />}
+      {row.source !== "lobsters" && row.source !== "jdh" && <RadarThumb src={row.image} name={row.title} wide={wide} />}
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
