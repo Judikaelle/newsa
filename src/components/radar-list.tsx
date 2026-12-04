@@ -52,32 +52,48 @@ function BriefButton() {
   );
 }
 
+/** « 3 841 j'aime » → le nombre en gras, l'unité en petit dessous. Pure, testée. */
+export function splitMetric(text: string): { value: string; unit: string } {
+  // L'unité commence par une lettre : « 59,99 € » reste d'un seul tenant.
+  const m = text.match(/^([+\-−]?[\d\s\u202f,.]*\d(?:\s?[KMB])?)\s+(\p{L}.*)$/u);
+  return m ? { value: m[1]!, unit: m[2]! } : { value: text, unit: "" };
+}
+
+function Metric({ text }: { text: string }) {
+  const { value, unit } = splitMetric(text);
+  return (
+    <span className="leading-tight">
+      <span className="block font-semibold tabular-nums text-ink">{value}</span>
+      {unit && <span className="block text-xs text-muted">{unit}</span>}
+    </span>
+  );
+}
+
 function Row({ row, rank, briefCost, briefEnabled }: { row: RadarRow; rank: number; briefCost: string | null; briefEnabled: boolean }) {
   const wide = row.source === "steam" || row.source === "papers";
   return (
     <li className="flex gap-4 border-b border-line py-4 last:border-b-0">
       <span className="w-6 shrink-0 pt-0.5 text-right font-mono text-sm text-muted">{rank}</span>
+      {/* Colonne fixe : le chiffre (votes, étoiles, j'aime…) et le favori restent alignés d'une ligne à l'autre. */}
+      <div className="flex w-24 shrink-0 flex-col items-start gap-1">
+        {row.metric && <Metric text={row.metric} />}
+        <form action={toggleRadarFavorite}>
+          <input type="hidden" name="url" value={row.url} />
+          <input type="hidden" name="source" value={row.source} />
+          <input type="hidden" name="title" value={row.title} />
+          {row.description && <input type="hidden" name="description" value={row.description.slice(0, 500)} />}
+          {row.image && <input type="hidden" name="image" value={row.image} />}
+          {row.metric && <input type="hidden" name="metric" value={row.metric.slice(0, 80)} />}
+          <FavoriteButton on={row.favorite} />
+        </form>
+      </div>
       {row.source !== "lobsters" && row.source !== "jdh" && <RadarThumb src={row.image} name={row.title} wide={wide} />}
       <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-            {row.isNew && <span className="rounded-full bg-signal-soft px-1.5 py-0.5 text-[0.7rem] font-semibold uppercase tracking-wide text-ink">Nouveau</span>}
-            <a href={row.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink [overflow-wrap:anywhere] hover:text-link hover:underline">
-              {row.title}
-            </a>
-          </span>
-          <span className="flex shrink-0 items-center gap-2">
-            {row.metric && <span className="text-sm font-medium tabular-nums">{row.metric}</span>}
-            <form action={toggleRadarFavorite}>
-              <input type="hidden" name="url" value={row.url} />
-              <input type="hidden" name="source" value={row.source} />
-              <input type="hidden" name="title" value={row.title} />
-              {row.description && <input type="hidden" name="description" value={row.description.slice(0, 500)} />}
-              {row.image && <input type="hidden" name="image" value={row.image} />}
-              {row.metric && <input type="hidden" name="metric" value={row.metric.slice(0, 80)} />}
-              <FavoriteButton on={row.favorite} />
-            </form>
-          </span>
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          {row.isNew && <span className="rounded-full bg-signal-soft px-1.5 py-0.5 text-[0.7rem] font-semibold uppercase tracking-wide text-ink">Nouveau</span>}
+          <a href={row.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink [overflow-wrap:anywhere] hover:text-link hover:underline">
+            {row.title}
+          </a>
         </div>
         {row.description && <p className="text-sm text-muted">{row.description}</p>}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">

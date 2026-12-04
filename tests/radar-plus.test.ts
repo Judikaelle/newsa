@@ -89,3 +89,15 @@ describe("Radar : en discussion", () => {
     expect(briefTopic({ source: "steam", title: "Hollow Knight: Silksong" })).toBe("Hollow Knight: Silksong");
   });
 });
+
+describe("Radar : colonne du chiffre", () => {
+  it("sépare le nombre de son unité", async () => {
+    const { splitMetric } = await import("@/components/radar-list");
+    expect(splitMetric("215 votes")).toEqual({ value: "215", unit: "votes" });
+    expect(splitMetric("3 841 j'aime")).toEqual({ value: "3 841", unit: "j'aime" });
+    expect(splitMetric("+1 234 étoiles cette semaine")).toEqual({ value: "+1 234", unit: "étoiles cette semaine" });
+    expect(splitMetric("121,6 M téléchargements")).toEqual({ value: "121,6 M", unit: "téléchargements" });
+    expect(splitMetric("Gratuit")).toEqual({ value: "Gratuit", unit: "" });
+    expect(splitMetric("59,99 €")).toEqual({ value: "59,99 €", unit: "" });
+  });
+});
