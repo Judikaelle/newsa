@@ -13,10 +13,10 @@ import {
   GITHUB_LANGUAGES,
   GITHUB_MODES,
   GITHUB_PERIODS,
-  HF_PERIODS,
+  FLATHUB_VIEWS,
   LOBSTERS_PERIODS,
-  HF_KINDS,
-  HF_TASKS,
+  OLLAMA_VIEWS,
+  PAPER_PERIODS,
   JDH_TAGS,
   LOBSTERS_TAGS,
   PH_CATEGORIES,
@@ -38,7 +38,7 @@ export const dynamic = "force-dynamic";
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 const PERIOD_LABELS: Record<keyof typeof GITHUB_PERIODS, string> = { jour: "Aujourd'hui", semaine: "Cette semaine", mois: "Ce mois-ci", annee: "Cette année" };
-const HF_PERIOD_LABELS: Record<keyof typeof HF_PERIODS, string> = { tendance: "Tendance", semaine: "7 jours", mois: "30 jours", tout: "Depuis toujours" };
+const FLATHUB_LABELS: Record<keyof typeof FLATHUB_VIEWS, string> = { tendances: "En tendance", populaires: "Les plus installées", nouvelles: "Nouvelles", maj: "Mises à jour" };
 const LB_PERIOD_LABELS: Record<keyof typeof LOBSTERS_PERIODS, string> = { maintenant: "À la une", jour: "24 h", semaine: "7 jours", mois: "30 jours", annee: "12 mois" };
 
 const PH_PERIOD_LABELS: Record<keyof typeof PH_PERIODS, string> = { jour: "Aujourd'hui", semaine: "7 jours", mois: "30 jours", annee: "12 mois" };
@@ -55,12 +55,10 @@ function hrefWith(source: RadarSource, f: RadarFilters, change: Record<string, s
     periode: f.period,
     classement: f.mode,
     categorie: f.category,
-    duree: source === "huggingface" ? f.hfPeriod : source === "lobsters" || source === "jdh" ? f.lbPeriod : f.phPeriod,
+    duree: source === "papers" ? f.paperPeriod : source === "lobsters" || source === "jdh" ? f.lbPeriod : f.phPeriod,
     langage: f.language,
-    type: f.kind,
-    tache: f.task,
     tag: f.tag,
-    vue: f.steam,
+    vue: source === "ollama" ? f.ollama : source === "flathub" ? f.flathub : f.steam,
   };
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries({ ...base, ...change })) if (v) p.set(k, v);
@@ -96,14 +94,12 @@ function Filters({ source, f }: { source: RadarSource; f: RadarFilters }) {
           <Pills label="Langage" options={[[null, "Tous"], ...GITHUB_LANGUAGES.map((l) => [l, l] as [string, string])]} current={f.language} href={(v) => go({ langage: v })} />
         </>
       );
-    case "huggingface":
-      return (
-        <>
-          <Pills label="Type" options={Object.entries(HF_KINDS)} current={f.kind} href={(v) => go({ type: v, tache: null })} />
-          <Pills label="Classement" options={Object.entries(HF_PERIOD_LABELS)} current={f.hfPeriod} href={(v) => go({ duree: v })} />
-          {f.kind === "modeles" && <Pills label="Tâche" options={[[null, "Toutes"], ...Object.entries(HF_TASKS)]} current={f.task} href={(v) => go({ tache: v })} />}
-        </>
-      );
+    case "ollama":
+      return <Pills label="Liste" options={Object.entries(OLLAMA_VIEWS)} current={f.ollama} href={(v) => go({ vue: v })} />;
+    case "papers":
+      return <Pills label="Les plus votés" options={Object.entries(PAPER_PERIODS)} current={f.paperPeriod} href={(v) => go({ duree: v })} />;
+    case "flathub":
+      return <Pills label="Liste" options={Object.entries(FLATHUB_LABELS)} current={f.flathub} href={(v) => go({ vue: v })} />;
     case "lobsters":
       return (
         <>
@@ -164,12 +160,12 @@ function listTitle(source: RadarSource, f: RadarFilters): string {
       return f.mode === "tendances"
         ? `Dépôts qui gagnent le plus d'étoiles ${{ jour: "aujourd'hui", semaine: "cette semaine", mois: "ce mois-ci", annee: "ce mois-ci" }[f.period]}${f.language ? ` · ${f.language}` : ""}`
         : `Nouveaux projets ${{ jour: "du jour", semaine: "de la semaine", mois: "du mois", annee: "de l'année" }[f.period]}${f.language ? ` · ${f.language}` : ""}`;
-    case "huggingface": {
-      const what = f.kind === "spaces" ? "Démos (Spaces)" : "Modèles";
-      const e = f.kind === "spaces" ? "es" : "s";
-      const how = { tendance: "en tendance", semaine: `les plus aimé${e} sur 7 jours`, mois: `les plus aimé${e} sur 30 jours`, tout: `les plus aimé${e} depuis toujours` }[f.hfPeriod];
-      return `${what} ${how}${f.kind === "modeles" && f.task ? ` · ${HF_TASKS[f.task]}` : ""}`;
-    }
+    case "ollama":
+      return f.ollama === "nouveaux" ? "Nouveaux modèles dans Ollama" : "Modèles Ollama les plus téléchargés";
+    case "papers":
+      return `Articles de recherche les plus votés ${{ jour: "ces derniers jours", semaine: "cette semaine", mois: "ce mois-ci" }[f.paperPeriod]}`;
+    case "flathub":
+      return `Flathub · ${FLATHUB_LABELS[f.flathub]}`;
     case "producthunt":
       return `Lancements ${PH_PERIOD_TITLE[f.phPeriod]}${f.category ? ` · ${PH_CATEGORIES[f.category]}` : ""}`;
     case "lobsters":
@@ -245,7 +241,7 @@ export default async function RadarPage({ searchParams }: Props) {
   const [{ items, fetchedAt, error, notice }, talk] = await Promise.all([loadRadar(source, f, p.frais === "1"), discussionIndex(source)]);
   const fresh = items.length && !config().mock ? markSeen(radarKey(source, f), items) : new Set<string>();
   // Hugging Face : repères « pour ton PC » d'après ta carte graphique et tes modèles Ollama.
-  const pc: { hw: Hardware; locals: LocalModel[] } | null = source === "huggingface" ? { hw: await detectHardware(), locals: localModels() } : null;
+  const pc: { hw: Hardware; locals: LocalModel[] } | null = source === "ollama" ? { hw: await detectHardware(), locals: localModels() } : null;
   const rows: RadarRow[] = items.map((it) => ({
     ...it,
     badges: [...(pc ? pcBadges({ id: it.title, createdAt: it.createdAt, model: it.model }, pc.hw, pc.locals) : []), ...(it.badges ?? [])],
@@ -298,19 +294,16 @@ export default async function RadarPage({ searchParams }: Props) {
               nouveautes: "Les 30 nouveautés mises en avant par la boutique Steam.",
               avenir: "Les 50 sorties à venir les plus attendues ; prix pour les 10 premières seulement.",
             }[f.steam]}
-          {pc && f.kind === "modeles" && (
+          {pc && (
             <>
               Repères « pour ton PC » : {pc.hw.gpu ? `${pc.hw.gpu} (${pc.hw.vramGiB.toLocaleString("fr-FR")} Gio)` : "pas de carte NVIDIA détectée"},{" "}
-              {pc.hw.ramGiB.toLocaleString("fr-FR")} Gio de mémoire vive, estimation en Q4 (texte et embeddings seulement)
+              {pc.hw.ramGiB.toLocaleString("fr-FR")} Gio de mémoire vive, estimation en Q4 pour la plus grande taille qui tient (texte et embeddings seulement)
               {pc.locals.length ? ` ; comparés à tes modèles Ollama : ${pc.locals.map((l) => l.name).join(", ")}` : ""}.{" "}
             </>
           )}
-          {source === "huggingface" &&
-            (f.hfPeriod === "tendance"
-              ? "Classement « tendance » de Hugging Face (j'aime récents, pondérés)."
-              : f.hfPeriod === "tout"
-                ? "Classés par j'aime cumulés depuis la création."
-                : `Classés par j'aime gagnés sur les ${f.hfPeriod === "semaine" ? "7" : "30"} derniers jours ; le chiffre affiché reste le total.`)}
+          {source === "ollama" && "Bibliothèque officielle d'Ollama ; la date est celle de la dernière mise à jour du modèle. "}
+          {source === "papers" && "Daily Papers de Hugging Face : articles de recherche proposés et votés chaque jour par la communauté, jusqu'à 30. "}
+          {source === "flathub" && "Flathub : la boutique d'applications Linux (Flatpak) utilisée par Bazzite. "}
           {source === "lobsters" && "Lobsters : communauté de développeurs sur invitation, plus pointue que Hacker News."}
           {source === "jdh" && "Journal du Hacker : liens francophones sur la tech et le libre, votés par la communauté."}
           {" "}Listes gardées 30 minutes.

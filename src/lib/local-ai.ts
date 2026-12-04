@@ -166,11 +166,13 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
  * seulement qu'il mérite d'être essayé à côté. Pure, testée.
  */
 export function compareToLocal(
-  m: { id: string; params: number | null; kind: ModelKind; createdAt: string | null },
+  m: { id: string; params: number | null; kind: ModelKind; createdAt: string | null; exact?: boolean },
   locals: readonly LocalModel[],
 ): { installed: LocalModel | null; rival: LocalModel | null } {
   const short = norm(m.id.split("/").at(-1)!.replace(/[-_.]?(gguf|instruct|it|chat|hf)$/i, ""));
+  // Nom Ollama : correspondance exacte (« nomic-embed-text-v2-moe » n'est pas « nomic-embed-text »).
   const installed = locals.find((l) => {
+    if (m.exact) return l.name.split(":")[0] === m.id;
     const n = norm(l.name.split(":")[0]!);
     return n.length >= 4 && (short === n || short.startsWith(n) || n.startsWith(short));
   });
@@ -199,32 +201,48 @@ export interface PcBadge {
 const gb = (n: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: n < 10 ? 1 : 0 }).format(n);
 const pcount = (n: number) => (n >= 1e9 ? `${gb(n / 1e9)}B` : `${gb(n / 1e6)}M`);
 
-/** Repères « pour ton PC » d'un modèle Hugging Face. Pure, testée. */
+/**
+ * Taille à conseiller parmi celles proposées : la plus grande qui tient sur la carte,
+ * sinon la plus petite. Pure, testée.
+ */
+export function bestSize<T extends { params: number }>(sizes: readonly T[], hw: Hardware): T | null {
+  const sorted = [...sizes].sort((a, b) => a.params - b.params);
+  return sorted.filter((x) => fitOn(x.params, hw).fit === "vram").at(-1) ?? sorted[0] ?? null;
+}
+
+/** Repères « pour ton PC » d'un modèle (Ollama : une entrée par taille proposée). Pure, testée. */
 export function pcBadges(
-  m: { id: string; createdAt: string | null; model: { params: number | null; moe: boolean; task: string | null } | null | undefined },
+  m: {
+    id: string;
+    createdAt: string | null;
+    model: { params: number | null; moe: boolean; task: string | null; sizes?: ReadonlyArray<{ label: string; params: number }> } | null | undefined;
+  },
   hw: Hardware,
   locals: readonly LocalModel[],
 ): PcBadge[] {
   if (!m.model) return [];
   const kind = kindOfTask(m.model.task);
-  const { installed, rival } = compareToLocal({ id: m.id, params: m.model.params, kind, createdAt: m.createdAt }, locals);
+  const size = m.model.sizes?.length ? bestSize(m.model.sizes, hw) : null;
+  const params = size?.params ?? m.model.params;
+  const { installed, rival } = compareToLocal({ id: m.id, params, kind, createdAt: m.createdAt, exact: Boolean(m.model.sizes) }, locals);
   if (installed) {
     return [{ text: "Installé chez toi", tone: "ok", title: `${installed.name} dans Ollama (${installed.quant ?? "?"}, ${gb(installed.sizeGiB)} Gio)` }];
   }
-  if (!m.model.params || kind === "autre" || (!hw.vramGiB && !hw.ramGiB)) return [];
-  const { fit, needGiB } = fitOn(m.model.params, hw);
-  const size = `≈ ${gb(needGiB)} Gio en Q4`;
+  if (!params || kind === "autre" || (!hw.vramGiB && !hw.ramGiB)) return [];
+  const { fit, needGiB } = fitOn(params, hw);
+  const tag = size && m.model.sizes!.length > 1 ? ` en ${size.label}` : "";
+  const need = `≈ ${gb(needGiB)} Gio en Q4`;
   const out: PcBadge[] = [];
-  if (fit === "vram") out.push({ text: "Rapide sur ton PC", tone: "ok", title: `${size} : tient dans les ${gb(hw.vramGiB)} Gio de ta carte` });
+  if (fit === "vram") out.push({ text: `Rapide sur ton PC${tag}`, tone: "ok", title: `${need} : tient dans les ${gb(hw.vramGiB)} Gio de ta carte` });
   else if (fit === "mixte" && m.model.moe)
-    out.push({ text: "Possible sur ton PC (MoE)", tone: "ok", title: `${size} : déborde en mémoire vive, mais un MoE n'active qu'une partie de ses paramètres` });
-  else if (fit === "mixte") out.push({ text: "Lent sur ton PC", tone: "warn", title: `${size} : déborde de ta carte (${gb(hw.vramGiB)} Gio) vers la mémoire vive` });
-  else out.push({ text: "Trop gros pour ton PC", tone: "muted", title: `${size} : plus que ta carte et ta mémoire vive réunies` });
+    out.push({ text: `Possible sur ton PC${tag} (MoE)`, tone: "ok", title: `${need} : déborde en mémoire vive, mais un MoE n'active qu'une partie de ses paramètres` });
+  else if (fit === "mixte") out.push({ text: `Lent sur ton PC${tag}`, tone: "warn", title: `${need} : déborde de ta carte (${gb(hw.vramGiB)} Gio) vers la mémoire vive` });
+  else out.push({ text: "Trop gros pour ton PC", tone: "muted", title: `${need} : plus que ta carte et ta mémoire vive réunies` });
   if (rival && fit !== "trop") {
     out.push({
       text: `À comparer à ton ${rival.name}`,
       tone: "ok",
-      title: `Même usage, taille voisine (${pcount(m.model.params)} contre ${rival.params ? pcount(rival.params) : "?"}), plus récent que ton modèle`,
+      title: `Même usage, taille voisine (${pcount(params)} contre ${rival.params ? pcount(rival.params) : "?"}), plus récent que ton modèle`,
     });
   }
   return out;

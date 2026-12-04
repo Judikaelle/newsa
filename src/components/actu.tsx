@@ -17,9 +17,17 @@ export function StoryCard({ s, lastVisit, big = false }: { s: ActuStory; lastVis
   const others = s.articles.slice(1);
   const shown = s.outlets.slice(0, 2);
   return (
-    <article className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface">
-      {image && <SafeImage src={image} alt="" className="size-full object-cover" wrapperClassName={`${big ? "aspect-[21/9]" : "aspect-[2/1]"} overflow-hidden bg-line`} />}
-      <div className="flex flex-1 flex-col gap-2 p-4">
+    <article className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface">
+      {/* En grand écran, la une occupe deux rangées : son image s'étire pour remplir la hauteur des cartes voisines. */}
+      {image && (
+        <SafeImage
+          src={image}
+          alt=""
+          className={`size-full object-cover ${big ? "xl:absolute xl:inset-0" : ""}`}
+          wrapperClassName={`${big ? "relative aspect-[21/9] xl:aspect-auto xl:min-h-56 xl:flex-1" : "aspect-[2/1]"} overflow-hidden bg-line`}
+        />
+      )}
+      <div className={`flex flex-col gap-2 p-4 ${big ? "xl:flex-none" : "flex-1"}`}>
         <a href={s.lead.url} target="_blank" rel="noopener noreferrer" className="group">
           <h3 className={`${big ? "display text-[1.45rem]" : "text-[1.05rem] font-semibold"} leading-snug text-ink group-hover:underline`}>
             {isNew(s.lead, lastVisit) && <NewDot />}

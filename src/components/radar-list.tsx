@@ -24,7 +24,7 @@ const nf = new Intl.NumberFormat("fr-FR");
 
 /** Sujet d'un brief : le nom lisible de l'élément. Pure. */
 export function briefTopic(row: Pick<RadarRow, "title" | "source">): string {
-  const t = row.source === "github" || row.source === "huggingface" ? row.title.split("/").at(-1)!.replace(/[-_]+/g, " ") : row.title;
+  const t = row.source === "github" ? row.title.split("/").at(-1)!.replace(/[-_]+/g, " ") : row.title;
   return t.slice(0, 200);
 }
 
@@ -53,7 +53,7 @@ function BriefButton() {
 }
 
 function Row({ row, rank, briefCost, briefEnabled }: { row: RadarRow; rank: number; briefCost: string | null; briefEnabled: boolean }) {
-  const wide = row.source === "steam";
+  const wide = row.source === "steam" || row.source === "papers";
   return (
     <li className="flex gap-4 border-b border-line py-4 last:border-b-0">
       <span className="w-6 shrink-0 pt-0.5 text-right font-mono text-sm text-muted">{rank}</span>

@@ -1,18 +1,21 @@
 import { config } from "./config";
+import { isoWeek } from "./dashboard/week";
 import { decodeEntities } from "./presse/rss";
 
 /**
- * Radar : les listes brutes de GitHub, Hugging Face, Product Hunt, Lobsters, Journal du Hacker et Steam,
+ * Radar : les listes brutes de GitHub, Ollama, Daily Papers, Product Hunt, Flathub, Lobsters, Journal du Hacker et Steam,
  * sans fusion ni IA. Appels publics et gratuits, faits à l'ouverture de la page et
  * gardés 30 minutes en mémoire.
  */
 
-export type RadarSource = "github" | "huggingface" | "producthunt" | "lobsters" | "jdh" | "steam";
+export type RadarSource = "github" | "ollama" | "papers" | "producthunt" | "flathub" | "lobsters" | "jdh" | "steam";
 
 export const RADAR_SOURCES: ReadonlyArray<{ id: RadarSource; label: string; hint: string }> = [
   { id: "github", label: "GitHub", hint: "Dépôts qui gagnent le plus d'étoiles" },
-  { id: "huggingface", label: "Hugging Face", hint: "Modèles et démos d'IA en tendance" },
+  { id: "ollama", label: "Ollama", hint: "Modèles d'IA à installer en une commande" },
+  { id: "papers", label: "Papiers IA", hint: "Articles de recherche en IA votés sur Hugging Face (Daily Papers)" },
   { id: "producthunt", label: "Product Hunt", hint: "Lancements d'applications des derniers jours" },
+  { id: "flathub", label: "Flathub", hint: "Applications Linux en tendance, nouvelles, mises à jour" },
   { id: "lobsters", label: "Lobsters", hint: "Les liens qui font discuter les développeurs" },
   { id: "jdh", label: "Journal du Hacker", hint: "Le Lobsters francophone : tech, libre, auto-hébergement" },
   { id: "steam", label: "Steam", hint: "Jeux qui grimpent, plus joués, ventes, sorties" },
@@ -33,9 +36,17 @@ export type GithubPeriod = keyof typeof GITHUB_PERIODS;
 export const GITHUB_MODES = { tendances: "Étoiles gagnées", nouveaux: "Nouveaux projets" } as const;
 export type GithubMode = keyof typeof GITHUB_MODES;
 
-/** Hugging Face : tri « tendance », ou j'aime gagnés sur 7 / 30 jours, ou depuis toujours. */
-export const HF_PERIODS = { tendance: "trendingScore", semaine: "likes7d", mois: "likes30d", tout: "likes" } as const;
-export type HfPeriod = keyof typeof HF_PERIODS;
+/** Ollama : la bibliothèque, triée par date ou par téléchargements. */
+export const OLLAMA_VIEWS = { nouveaux: "Nouveaux", populaires: "Les plus téléchargés" } as const;
+export type OllamaView = keyof typeof OLLAMA_VIEWS;
+
+/** Daily Papers : les articles les plus votés du jour, de la semaine, du mois. */
+export const PAPER_PERIODS = { jour: "Aujourd'hui", semaine: "Cette semaine", mois: "Ce mois-ci" } as const;
+export type PaperPeriod = keyof typeof PAPER_PERIODS;
+
+/** Flathub : vue → collection de l'API. */
+export const FLATHUB_VIEWS = { tendances: "trending", populaires: "popular", nouvelles: "recently-added", maj: "recently-updated" } as const;
+export type FlathubView = keyof typeof FLATHUB_VIEWS;
 
 /** Lobsters : « à la une » (maintenant) ou meilleurs liens du jour, de la semaine, du mois, de l'année. */
 export const LOBSTERS_PERIODS = { maintenant: null, jour: "1d", semaine: "1w", mois: "1m", annee: "1y" } as const;
@@ -59,19 +70,6 @@ export const PH_CATEGORIES: Readonly<Record<string, string>> = {
 };
 export const GITHUB_LANGUAGES = ["Python", "TypeScript", "JavaScript", "Rust", "Go", "C++", "C", "Java", "Kotlin", "Swift", "C#", "Zig"] as const;
 
-export const HF_KINDS = { modeles: "Modèles", spaces: "Démos (Spaces)" } as const;
-export type HfKind = keyof typeof HF_KINDS;
-export const HF_TASKS: Readonly<Record<string, string>> = {
-  "text-generation": "Texte (LLM)",
-  "image-text-to-text": "Vision et texte",
-  "text-to-image": "Génération d'images",
-  "image-to-image": "Retouche d'images",
-  "text-to-video": "Vidéo",
-  "text-to-speech": "Synthèse vocale",
-  "automatic-speech-recognition": "Transcription",
-  "feature-extraction": "Embeddings",
-};
-
 /** Journal du Hacker : même logiciel que Lobsters, étiquettes en français. */
 export const JDH_TAGS = ["intelligence artificielle", "dev", "sysadmin", "auto-hébergement", "sécurité", "linux", "programmation", "open source", "jeux", "matériel", "libertés individuelles"] as const;
 export const LOBSTERS_TAGS = ["ai", "programming", "security", "linux", "rust", "python", "web", "devops", "hardware", "release", "privacy"] as const;
@@ -90,10 +88,15 @@ export interface RadarItem {
   /** Lien vers la discussion, s'il diffère du lien principal. */
   readonly discussionUrl?: string | null;
   readonly image?: string | null;
-  /** Repères colorés : compatibilité Linux (Steam), format local, adapté à ton PC (Hugging Face)… */
+  /** Repères colorés : compatibilité Linux (Steam), éditeur vérifié (Flathub), adapté à ton PC (Ollama)… */
   readonly badges?: readonly RadarBadge[];
-  /** Hugging Face : de quoi juger si le modèle tourne sur ton PC. */
-  readonly model?: { readonly params: number | null; readonly moe: boolean; readonly task: string | null } | null;
+  /** Ollama : de quoi juger si le modèle tourne sur ton PC (une entrée par taille proposée). */
+  readonly model?: {
+    readonly params: number | null;
+    readonly moe: boolean;
+    readonly task: string | null;
+    readonly sizes?: ReadonlyArray<{ readonly label: string; readonly params: number }>;
+  } | null;
 }
 
 export interface RadarBadge {
@@ -107,13 +110,13 @@ export interface RadarFilters {
   readonly mode: GithubMode;
   readonly category: string | null;
   readonly phPeriod: PhPeriod;
-  readonly hfPeriod: HfPeriod;
+  readonly paperPeriod: PaperPeriod;
   readonly lbPeriod: LobstersPeriod;
   readonly language: string | null;
-  readonly kind: HfKind;
-  readonly task: string | null;
   readonly tag: string | null;
   readonly steam: SteamView;
+  readonly ollama: OllamaView;
+  readonly flathub: FlathubView;
 }
 
 const has = <T extends object>(o: T, k: string | undefined): k is Extract<keyof T, string> => typeof k === "string" && Object.hasOwn(o, k);
@@ -126,14 +129,14 @@ export function radarFilters(p: Partial<Record<string, string>>): RadarFilters {
     mode: has(GITHUB_MODES, p.classement) ? p.classement : "tendances",
     category: has(PH_CATEGORIES, p.categorie) ? p.categorie : null,
     phPeriod: has(PH_PERIODS, p.duree) ? p.duree : "semaine",
-    hfPeriod: has(HF_PERIODS, p.duree) ? p.duree : "tendance",
+    paperPeriod: has(PAPER_PERIODS, p.duree) ? p.duree : "jour",
     // Un sujet Lobsters n'a pas de classement par période : le sujet l'emporte.
     lbPeriod: has(LOBSTERS_PERIODS, p.duree) && !p.tag ? p.duree : "maintenant",
     language: GITHUB_LANGUAGES.find((l) => l.toLowerCase() === p.langage?.toLowerCase()) ?? null,
-    kind: has(HF_KINDS, p.type) ? p.type : "modeles",
-    task: has(HF_TASKS, p.tache) ? p.tache : null,
     tag: [...LOBSTERS_TAGS, ...JDH_TAGS].find((t) => t === p.tag) ?? null,
     steam: has(STEAM_VIEWS, p.vue) ? p.vue : "grimpe",
+    ollama: has(OLLAMA_VIEWS, p.vue) ? p.vue : "nouveaux",
+    flathub: has(FLATHUB_VIEWS, p.vue) ? p.vue : "tendances",
   };
 }
 
@@ -238,103 +241,141 @@ async function githubList(f: RadarFilters): Promise<{ items: RadarItem[]; notice
   return { items: parseGithubRepos((await (await get(githubQuery(f))).json()) as { items?: GhRepo[] }) };
 }
 
-// --- Hugging Face ---------------------------------------------------------------------
+// --- Ollama -------------------------------------------------------------------------------
 
-interface HfEntry {
-  id?: string;
-  likes?: number;
-  downloads?: number;
-  trendingScore?: number;
-  pipeline_tag?: string;
-  library_name?: string;
-  sdk?: string;
-  createdAt?: string;
-  safetensors?: { total?: number } | null;
-  gguf?: { total?: number } | null;
-  tags?: string[];
+/** « 8b » → 8 milliards, « 8x7b » → 56 milliards (MoE), « e4b » → 4 milliards, « 335m » → 335 millions. Pure, testée. */
+export function ollamaSize(label: string): { params: number; moe: boolean } | null {
+  const m = label.trim().toLowerCase().match(/^(?:(\d+)x)?e?([\d.]+)([mb])$/);
+  if (!m) return null;
+  return { params: Number(m[1] ?? 1) * Number(m[2]) * (m[3] === "b" ? 1e9 : 1e6), moe: Boolean(m[1]) };
 }
 
-/** 26 388 646 440 → « 26B », 1,1e12 → « 1,1T », 350e6 → « 350M ». Pure, testée. */
-export function paramSize(n: number | undefined | null): string | null {
-  if (!n || n <= 0) return null;
-  const fmt = (v: number, unit: string) => `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: v < 10 ? 1 : 0 }).format(v)}${unit}`;
-  if (n >= 1e12) return fmt(n / 1e12, "T");
-  if (n >= 1e9) return fmt(n / 1e9, "B");
-  if (n >= 1e6) return fmt(n / 1e6, "M");
-  return null;
+/** « 1,437 » → « 1 437 », « 112.5M » → « 112,5 M ». */
+const pulls = (s: string) => (/^[\d,]+$/.test(s) ? nf.format(Number(s.replace(/,/g, ""))) : s.replace(".", ",").replace(/([KMB])$/, " $1"));
+
+/** Page de la bibliothèque Ollama (pas d'API publique pour la liste). Pure, testée. */
+export function parseOllamaLibrary(page: string, limit = 40): RadarItem[] {
+  const out: RadarItem[] = [];
+  for (const b of page.split('<a href="/library/').slice(1)) {
+    const name = b.match(/^([\w.-]+)"/)?.[1];
+    if (!name || out.some((i) => i.title === name)) continue;
+    const description = strip(b.match(/<p class="max-w-lg[^"]*">([\s\S]*?)<\/p>/)?.[1] ?? "") || null;
+    const caps = [...b.matchAll(/bg-indigo-50[^>]*>([^<]+)</g)].map((m) => m[1]!.trim());
+    const labels = [...b.matchAll(/bg-\[#ddf4ff\][^>]*>([^<]+)</g)].map((m) => m[1]!.trim());
+    const sizes = labels.flatMap((label) => {
+      const sz = ollamaSize(label);
+      return sz ? [{ label, params: sz.params, moe: sz.moe }] : [];
+    });
+    const count = b.match(/<span\s*>([\d.,]+[KMB]?)<\/span>\s*<span class="hidden sm:flex">&nbsp;Pulls/)?.[1];
+    const updated = b.match(/title="([A-Z][a-z]{2} \d{1,2}, \d{4}[^"]*)"/)?.[1];
+    const date = updated ? new Date(updated) : null;
+    const moe = sizes.some((x) => x.moe) || /mixture[- ]of[- ]experts|\bMoE\b/i.test(description ?? "") || /a\d+(\.\d+)?b/i.test(name);
+    out.push({
+      title: name,
+      url: `https://ollama.com/library/${name}`,
+      description,
+      metric: count ? `${pulls(count)} téléchargements` : "",
+      chips: caps,
+      extra: labels.length ? [labels.join(" · ")] : [],
+      createdAt: date && !Number.isNaN(date.getTime()) ? date.toISOString() : null,
+      // Toujours renseigné, même sans taille : le repère « Installé chez toi » en dépend.
+      model: {
+        params: sizes.length ? Math.max(...sizes.map((x) => x.params)) : null,
+        moe,
+        task: caps.includes("embedding") ? "feature-extraction" : "text-generation",
+        sizes: sizes.map(({ label, params }) => ({ label, params })),
+      },
+    });
+    if (out.length >= limit) break;
+  }
+  return out;
 }
 
-const HF_EXPAND = ["likes", "downloads", "trendingScore", "pipeline_tag", "library_name", "createdAt", "safetensors", "gguf", "tags"]
-  .map((e) => `&expand[]=${e}`)
-  .join("");
+// --- Daily Papers (Hugging Face) -----------------------------------------------------------
 
-export function huggingFaceQuery(f: Pick<RadarFilters, "kind" | "task" | "hfPeriod">): string {
-  const sort = HF_PERIODS[f.hfPeriod];
-  if (f.kind === "spaces") return `https://huggingface.co/api/spaces?sort=${sort}&limit=30`;
-  return `https://huggingface.co/api/models?sort=${sort}&limit=30${f.task ? `&pipeline_tag=${encodeURIComponent(f.task)}` : ""}${HF_EXPAND}`;
+interface DailyPaper {
+  paper?: { id?: string; title?: string; summary?: string; upvotes?: number; publishedAt?: string };
+  title?: string;
+  summary?: string;
+  thumbnail?: string;
+  numComments?: number;
+  publishedAt?: string;
 }
 
-export function parseHuggingFace(data: HfEntry[], kind: HfKind): RadarItem[] {
+/** Sans date : les derniers jours ; sinon la semaine ou le mois en cours. Pure, testée. */
+export function papersQuery(period: PaperPeriod, now: Date = new Date()): string {
+  const base = "https://huggingface.co/api/daily_papers?limit=100";
+  if (period === "semaine") return `${base}&week=${isoWeek(now)}`;
+  if (period === "mois") return `${base}&month=${now.toISOString().slice(0, 7)}`;
+  return base;
+}
+
+export function parsePapers(data: DailyPaper[], limit = 30): RadarItem[] {
   return (Array.isArray(data) ? data : [])
-    .filter((m) => m.id)
-    .map((m) => {
-      const size = paramSize(m.safetensors?.total ?? m.gguf?.total);
-      const gguf = !!m.gguf || m.library_name === "gguf" || (m.tags ?? []).includes("gguf");
+    .filter((d) => d.paper?.id && (d.title ?? d.paper.title))
+    .sort((a, b) => (b.paper!.upvotes ?? 0) - (a.paper!.upvotes ?? 0))
+    .slice(0, limit)
+    .map((d) => {
+      const summary = (d.summary ?? d.paper!.summary ?? "").replace(/\s+/g, " ").trim();
       return {
-      title: m.id!,
-      url: `https://huggingface.co/${kind === "spaces" ? "spaces/" : ""}${m.id}`,
-      description: null,
-      metric: plural(m.likes ?? 0, "j'aime", "j'aime"),
-      chips: kind === "spaces"
-        ? (m.sdk ? [m.sdk] : [])
-        : [...(size ? [size] : []), ...(m.pipeline_tag ? [HF_TASKS[m.pipeline_tag] ?? m.pipeline_tag] : []), ...(m.library_name && m.library_name !== "gguf" ? [m.library_name] : [])],
-      extra: [
-        ...(kind === "modeles" ? [plural(m.downloads ?? 0, "téléchargement")] : []),
-        `tendance ${nf.format(m.trendingScore ?? 0)}`,
-      ],
-      createdAt: m.createdAt ?? null,
-      badges: gguf ? [{ text: "GGUF", tone: "ok" as const, title: "Format local : Ollama, llama.cpp, LM Studio" }] : [],
-      model:
-        kind === "modeles"
-          ? {
-              params: m.safetensors?.total ?? m.gguf?.total ?? null,
-              moe: (m.tags ?? []).includes("moe") || /a\d+(\.\d+)?b/i.test(m.id!),
-              task: m.pipeline_tag ?? null,
-            }
-          : null,
-    };
+        title: (d.title ?? d.paper!.title)!.replace(/\s+/g, " ").trim(),
+        url: `https://huggingface.co/papers/${d.paper!.id}`,
+        description: summary ? (summary.length > 280 ? `${summary.slice(0, 279)}…` : summary) : null,
+        metric: plural(d.paper!.upvotes ?? 0, "vote"),
+        chips: [],
+        extra: [plural(d.numComments ?? 0, "commentaire"), `arXiv ${d.paper!.id}`],
+        createdAt: d.paper!.publishedAt ?? d.publishedAt ?? null,
+        image: d.thumbnail ?? null,
+      };
     });
 }
 
-const gAvatars = globalThis as unknown as { __newsaHfAvatars?: Map<string, string | null> };
-const hfAvatars = () => (gAvatars.__newsaHfAvatars ??= new Map());
+// --- Flathub --------------------------------------------------------------------------------
 
-/** Avatar d'une organisation ou d'un compte Hugging Face (gardé en mémoire). */
-async function hfAvatar(author: string): Promise<string | null> {
-  if (hfAvatars().has(author)) return hfAvatars().get(author)!;
-  let url: string | null = null;
-  for (const kind of ["organizations", "users"]) {
-    try {
-      const res = await fetch(`https://huggingface.co/api/${kind}/${encodeURIComponent(author)}/avatar`, { signal: AbortSignal.timeout(8_000), headers: { "user-agent": UA } });
-      if (!res.ok) continue;
-      const u = ((await res.json()) as { avatarUrl?: string }).avatarUrl;
-      if (u && /^https:\/\//.test(u)) {
-        url = u;
-        break;
-      }
-    } catch {
-      /* avatar facultatif */
-    }
-  }
-  hfAvatars().set(author, url);
-  return url;
+interface FlathubHit {
+  name?: string;
+  summary?: string;
+  app_id?: string;
+  icon?: string | null;
+  main_categories?: string | string[];
+  developer_name?: string | null;
+  verification_verified?: boolean;
+  installs_last_month?: number;
+  added_at?: number;
+  updated_at?: number;
 }
 
-async function withHfAvatars(items: RadarItem[]): Promise<RadarItem[]> {
-  const authors = [...new Set(items.map((i) => i.title.split("/")[0]!))];
-  const urls = await pooled(authors, 8, hfAvatar);
-  const byAuthor = new Map(authors.map((a, i) => [a, urls[i] ?? null]));
-  return items.map((i) => ({ ...i, image: byAuthor.get(i.title.split("/")[0]!) ?? null }));
+const FLATHUB_CATEGORIES: Readonly<Record<string, string>> = {
+  audiovideo: "Audio et vidéo",
+  development: "Développement",
+  education: "Éducation",
+  game: "Jeu",
+  graphics: "Graphisme",
+  network: "Internet",
+  office: "Bureautique",
+  science: "Science",
+  system: "Système",
+  utility: "Utilitaire",
+};
+
+export function parseFlathub(hits: FlathubHit[], view: FlathubView): RadarItem[] {
+  return (Array.isArray(hits) ? hits : [])
+    .filter((h) => h.name && h.app_id)
+    .map((h) => {
+      const cats = (Array.isArray(h.main_categories) ? h.main_categories : h.main_categories ? [h.main_categories] : []).map((c) => FLATHUB_CATEGORIES[c.toLowerCase()] ?? c);
+      const at = view === "nouvelles" ? h.added_at : view === "maj" ? h.updated_at : undefined;
+      return {
+        title: h.name!,
+        url: `https://flathub.org/apps/${h.app_id}`,
+        description: h.summary ?? null,
+        metric: h.installs_last_month ? `${plural(h.installs_last_month, "installation")} ce mois` : "",
+        chips: cats,
+        extra: h.developer_name ? [h.developer_name] : [],
+        createdAt: at ? new Date(at * 1000).toISOString() : null,
+        image: h.icon ?? null,
+        badges: h.verification_verified ? [{ text: "Éditeur vérifié", tone: "ok" as const, title: "Flathub a vérifié que l'application est publiée par son auteur" }] : [],
+      };
+    });
 }
 
 // --- Product Hunt -----------------------------------------------------------------------
@@ -768,8 +809,14 @@ async function fetchSource(source: RadarSource, f: RadarFilters): Promise<{ item
   switch (source) {
     case "github":
       return githubList(f);
-    case "huggingface":
-      return { items: await withHfAvatars(parseHuggingFace((await (await get(huggingFaceQuery(f))).json()) as HfEntry[], f.kind)) };
+    case "ollama":
+      return { items: parseOllamaLibrary(await (await get(`https://ollama.com/library?sort=${f.ollama === "nouveaux" ? "newest" : "popular"}`)).text()) };
+    case "papers":
+      return { items: parsePapers((await (await get(papersQuery(f.paperPeriod))).json()) as DailyPaper[]) };
+    case "flathub": {
+      const data = (await (await get(`https://flathub.org/api/v2/collection/${FLATHUB_VIEWS[f.flathub]}?page=1&per_page=40`)).json()) as { hits?: FlathubHit[] };
+      return { items: parseFlathub(data.hits ?? [], f.flathub) };
+    }
     case "producthunt":
       return productHuntList(f);
     case "lobsters":
@@ -787,7 +834,7 @@ async function fetchSource(source: RadarSource, f: RadarFilters): Promise<{ item
 
 /** Clé d'une liste : la source et ses seuls filtres utiles. Pure. */
 export function radarKey(source: RadarSource, f: RadarFilters): string {
-  const relevant = { github: [f.mode, f.period, f.language], huggingface: [f.kind, f.task, f.hfPeriod], producthunt: [f.category, f.phPeriod], lobsters: [f.tag, f.lbPeriod], jdh: [f.tag, f.lbPeriod], steam: [f.steam] }[source];
+  const relevant = { github: [f.mode, f.period, f.language], ollama: [f.ollama], papers: [f.paperPeriod], producthunt: [f.category, f.phPeriod], flathub: [f.flathub], lobsters: [f.tag, f.lbPeriod], jdh: [f.tag, f.lbPeriod], steam: [f.steam] }[source];
   return JSON.stringify([source, ...relevant]);
 }
 
