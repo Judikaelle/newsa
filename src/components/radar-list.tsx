@@ -74,19 +74,6 @@ function Row({ row, rank, briefCost, briefEnabled }: { row: RadarRow; rank: numb
   return (
     <li className="flex gap-4 border-b border-line py-4 last:border-b-0">
       <span className="w-6 shrink-0 pt-0.5 text-right font-mono text-sm text-muted">{rank}</span>
-      {/* Colonne fixe : le chiffre (votes, étoiles, j'aime…) et le favori restent alignés d'une ligne à l'autre. */}
-      <div className="flex w-24 shrink-0 flex-col items-start gap-1">
-        {row.metric && <Metric text={row.metric} />}
-        <form action={toggleRadarFavorite}>
-          <input type="hidden" name="url" value={row.url} />
-          <input type="hidden" name="source" value={row.source} />
-          <input type="hidden" name="title" value={row.title} />
-          {row.description && <input type="hidden" name="description" value={row.description.slice(0, 500)} />}
-          {row.image && <input type="hidden" name="image" value={row.image} />}
-          {row.metric && <input type="hidden" name="metric" value={row.metric.slice(0, 80)} />}
-          <FavoriteButton on={row.favorite} />
-        </form>
-      </div>
       {row.source !== "lobsters" && row.source !== "jdh" && <RadarThumb src={row.image} name={row.title} wide={wide} />}
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-baseline gap-x-2">
@@ -143,6 +130,19 @@ function Row({ row, rank, briefCost, briefEnabled }: { row: RadarRow; rank: numb
             {row.growth.sinceAdded === null && " · progression des étoiles au prochain relevé (toutes les 6 h)"}
           </p>
         )}
+      </div>
+      {/* Colonne fixe : le chiffre (votes, étoiles, j'aime…) et le favori restent alignés d'une ligne à l'autre. */}
+      <div className="flex w-24 shrink-0 flex-col items-end gap-1 text-right">
+        {row.metric && <Metric text={row.metric} />}
+        <form action={toggleRadarFavorite}>
+          <input type="hidden" name="url" value={row.url} />
+          <input type="hidden" name="source" value={row.source} />
+          <input type="hidden" name="title" value={row.title} />
+          {row.description && <input type="hidden" name="description" value={row.description.slice(0, 500)} />}
+          {row.image && <input type="hidden" name="image" value={row.image} />}
+          {row.metric && <input type="hidden" name="metric" value={row.metric.slice(0, 80)} />}
+          <FavoriteButton on={row.favorite} />
+        </form>
       </div>
     </li>
   );
