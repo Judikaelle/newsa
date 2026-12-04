@@ -11,7 +11,7 @@ const LINKS = [
   { href: "/", icon: House, label: "Accueil", hint: "Recherche, point du jour, ce qui monte, tes briefs" },
   { href: "/actu", icon: Newspaper, label: "Actu", hint: "Ce qui s'est passé : la presse par zone et par thème" },
   { href: "/tendances", icon: TrendingUp, label: "Tendances", hint: "Ce qui monte : presse, recherches et réseaux croisés" },
-  { href: "/radar", icon: Radar, label: "Radar", hint: "GitHub, modèles IA (Ollama, Hugging Face), Papiers IA, Product Hunt, Flathub, Lobsters, Journal du Hacker, Steam : les listes brutes" },
+  { href: "/radar", icon: Radar, label: "Radar", hint: "GitHub, modèles IA, Papiers IA, Product Hunt, Flathub, Lobsters, Journal du Hacker, Steam : les listes brutes" },
   { href: "/veille", icon: BellRing, label: "Veille", hint: "Tes sujets suivis, relancés chaque jour ou semaine" },
   { href: "/historique", icon: History, label: "Historique", hint: "Tous tes briefs et balayages, avec recherche" },
   { href: "/reglages", icon: Settings, label: "Réglages", hint: "Sources, lecture, sauvegardes" },

@@ -81,7 +81,6 @@ export function discussionsFor(index: ReadonlyMap<string, Discussion[]>, item: P
 
 const DOMAIN: Readonly<Record<RadarSource, string | null>> = {
   github: "github.com",
-  ollama: "ollama.com",
   huggingface: "huggingface.co",
   papers: "huggingface.co",
   flathub: "flathub.org",

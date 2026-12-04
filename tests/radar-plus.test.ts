@@ -22,7 +22,6 @@ describe("Radar : compatibilité Linux", () => {
         { id: "o/gguf-27B", gguf: { total: 26_895_998_464 }, library_name: "llama.cpp", tags: ["gguf"] },
         { id: "o/plain", safetensors: { total: 8e9 }, library_name: "transformers" },
       ],
-      "modeles",
     );
     expect(a?.chips[0]).toBe("27B");
     expect(a?.badges?.[0]?.text).toBe("GGUF");

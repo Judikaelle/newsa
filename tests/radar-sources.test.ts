@@ -1,55 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { bestSize, pcBadges, type Hardware, type LocalModel } from "@/lib/local-ai";
-import { ollamaSize, papersQuery, parseFlathub, parseOllamaLibrary, parsePapers } from "@/lib/radar";
+import { ollamaKey, papersQuery, parseFlathub, parseOllamaLibrary, parsePapers, withOllamaBadges } from "@/lib/radar";
 
-const hw: Hardware = { gpu: "RTX 5080", vramGiB: 15.9, ramGiB: 62.6 };
-
-describe("Ollama", () => {
-  it("lit les tailles", () => {
-    expect(ollamaSize("8b")).toEqual({ params: 8e9, moe: false });
-    expect(ollamaSize("8x7b")).toEqual({ params: 56e9, moe: true });
-    expect(ollamaSize("e4b")?.params).toBe(4e9);
-    expect(ollamaSize("335m")?.params).toBe(335e6);
-    expect(ollamaSize("latest")).toBeNull();
+describe("Pastille Ollama", () => {
+  it("lit la bibliothèque", () => {
+    const page = `<a href="/library/molmo3" class="group"><span class="rounded-md bg-[#ddf4ff] px-2">4b</span><span class="rounded-md bg-[#ddf4ff] px-2">8b</span></a>
+      <a href="/library/molmo3:8b">x</a><a href="/library/llama3.1" class="group"></a>`;
+    expect(parseOllamaLibrary(page)).toEqual([{ name: "molmo3", sizes: ["4b", "8b"] }, { name: "llama3.1", sizes: [] }]);
   });
 
-  it("lit la page de la bibliothèque", () => {
-    const page = `<li class="flex items-baseline border-b"><a href="/library/molmo3" class="group">
-      <p class="max-w-lg break-words text-md">Ai2&#39;s open vision model.</p>
-      <span class="inline-flex items-center rounded-md bg-indigo-50 px-2">vision</span>
-      <span class="inline-flex items-center rounded-md bg-[#ddf4ff] px-2">4b</span>
-      <span class="inline-flex items-center rounded-md bg-[#ddf4ff] px-2">8b</span>
-      <span >1,437</span>
-                <span class="hidden sm:flex">&nbsp;Pulls</span>
-      <span class="flex items-center" title="Dec 3, 2026 8:55 PM UTC">21 hours ago</span></a></li>`;
-    const [m] = parseOllamaLibrary(page);
-    expect(m).toMatchObject({
-      title: "molmo3",
-      url: "https://ollama.com/library/molmo3",
-      description: "Ai2's open vision model.",
-      chips: ["vision"],
-      extra: ["4b · 8b"],
-      createdAt: "2026-12-03T20:55:00.000Z",
-      model: { params: 8e9, moe: false, task: "text-generation" },
-    });
-    expect(m!.metric).toMatch(/^1\s437 téléchargements$/);
+  it("rapproche les noms Hugging Face et Ollama", () => {
+    expect(ollamaKey("Qwen/Qwen4-35B-A3B")).toBe("qwen4");
+    expect(ollamaKey("unsloth/Qwen4-35B-A3B-GGUF")).toBe("qwen4");
+    expect(ollamaKey("google/gemma-4-12b-it")).toBe("gemma4");
+    expect(ollamaKey("meta-llama/Llama-3.1-8B-Instruct")).toBe(ollamaKey("llama3.1"));
+    expect(ollamaKey("deepseek-ai/DeepSeek-V4.1-Flash")).toBe(ollamaKey("deepseek-v4.1-flash"));
+    expect(ollamaKey("Qwen/Qwen3.8-Flash")).not.toBe(ollamaKey("qwen3"));
   });
 
-  it("conseille la plus grande taille qui tient sur la carte", () => {
-    const sizes = [{ label: "8b", params: 8e9 }, { label: "70b", params: 70e9 }, { label: "14b", params: 14e9 }];
-    expect(bestSize(sizes, hw)?.label).toBe("14b");
-    expect(bestSize([{ label: "70b", params: 70e9 }, { label: "405b", params: 405e9 }], hw)?.label).toBe("70b");
-    const [b] = pcBadges({ id: "qwen9", createdAt: null, model: { params: 70e9, moe: false, task: "text-generation", sizes } }, hw, []);
-    expect(b?.text).toBe("Rapide sur ton PC en 14b");
-  });
-
-  it("installé : nom exact seulement", () => {
-    const local: LocalModel = { name: "nomic-embed-text", params: 137e6, quant: "F16", sizeGiB: 0.3, kind: "embedding", moe: false, installedAt: "2026-01-01T00:00:00Z" };
-    const model = { params: 475e6, moe: true, task: "feature-extraction", sizes: [{ label: "475m", params: 475e6 }] };
-    expect(pcBadges({ id: "nomic-embed-text", createdAt: null, model }, hw, [local])[0]?.text).toBe("Installé chez toi");
-    expect(pcBadges({ id: "nomic-embed-text-v2-moe", createdAt: null, model }, hw, [local])[0]?.text).toBe("Rapide sur ton PC");
-    const [bare] = parseOllamaLibrary('<a href="/library/nomic-embed-text" class="g"><span class="rounded-md bg-indigo-50">embedding</span></a>');
-    expect(pcBadges({ id: bare!.title, createdAt: null, model: bare!.model }, hw, [local])[0]?.text).toBe("Installé chez toi");
+  it("ajoute la pastille seulement aux modèles présents", () => {
+    const items = [
+      { title: "Qwen/Qwen4-35B-A3B", url: "u1", description: null, metric: "", chips: [], extra: [], createdAt: null, badges: [{ text: "GGUF", tone: "ok" as const }] },
+      { title: "baidu/Unlimited-SVG", url: "u2", description: null, metric: "", chips: [], extra: [], createdAt: null },
+    ];
+    const [a, b] = withOllamaBadges(items, [{ name: "qwen4", sizes: ["8b", "35b-a3b"] }]);
+    expect(a!.badges?.map((x) => x.text)).toEqual(["Ollama", "GGUF"]);
+    expect(a!.badges?.[0]?.title).toContain("ollama run qwen4 (tailles : 8b, 35b-a3b)");
+    expect(b!.badges).toBeUndefined();
   });
 });
 

@@ -22,29 +22,27 @@ import {
 
 describe("Radar", () => {
   it("ramène les filtres à des valeurs connues", () => {
-    expect(radarFilters({})).toEqual({ period: "semaine", mode: "tendances", category: null, phPeriod: "semaine", paperPeriod: "jour", hfPeriod: "tendance", kind: "modeles", task: null, lbPeriod: "maintenant", language: null, tag: null, steam: "grimpe", ollama: "nouveaux", flathub: "tendances" });
+    expect(radarFilters({})).toEqual({ period: "semaine", mode: "tendances", category: null, phPeriod: "semaine", paperPeriod: "jour", hfPeriod: "tendance", lbPeriod: "maintenant", language: null, tag: null, steam: "grimpe", flathub: "tendances" });
     expect(radarFilters({ periode: "mois", classement: "nouveaux", categorie: "games", duree: "annee", langage: "rust", type: "spaces", tache: "text-to-image", tag: "ai", vue: "ventes" })).toEqual({
-      period: "mois", mode: "nouveaux", category: "games", phPeriod: "annee", paperPeriod: "jour", hfPeriod: "tendance", kind: "spaces", task: "text-to-image", lbPeriod: "maintenant", language: "Rust", tag: "ai", steam: "ventes", ollama: "nouveaux", flathub: "tendances",
+      period: "mois", mode: "nouveaux", category: "games", phPeriod: "annee", paperPeriod: "jour", hfPeriod: "tendance", lbPeriod: "maintenant", language: "Rust", tag: "ai", steam: "ventes", flathub: "tendances",
     });
     expect(radarFilters({ duree: "mois", vue: "maj" })).toMatchObject({ paperPeriod: "mois", flathub: "maj", steam: "grimpe" });
     expect(radarFilters({ periode: "toString", langage: "cobol", tag: "../x", vue: "__proto__" })).toMatchObject({
-      period: "semaine", language: null, tag: null, steam: "grimpe", ollama: "nouveaux",
+      period: "semaine", language: null, tag: null, steam: "grimpe",
     });
   });
   it("construit les requêtes", () => {
     const q = decodeURIComponent(githubQuery({ period: "jour", language: "C++" }, new Date("2026-12-02T12:00:00Z")));
     expect(q).toContain('created:>2026-12-01 language:"C++"');
-    expect(huggingFaceQuery({ kind: "modeles", task: "text-to-image", hfPeriod: "tendance" })).toContain("pipeline_tag=text-to-image");
-    expect(huggingFaceQuery({ kind: "spaces", task: null, hfPeriod: "semaine" })).toContain("sort=likes7d");
+    expect(huggingFaceQuery({ hfPeriod: "semaine" })).toContain("/api/models?sort=likes7d");
     expect(lobstersQuery({ tag: "ai", lbPeriod: "maintenant" })).toBe("https://lobste.rs/t/ai.json");
     expect(lobstersQuery({ tag: null, lbPeriod: "annee" })).toBe("https://lobste.rs/top/1y");
   });
   it("met en forme GitHub et Lobsters", () => {
     const [g] = parseGithubRepos({ items: [{ full_name: "a/b", html_url: "https://github.com/a/b", stargazers_count: 4780, forks_count: 1, language: "Rust", topics: ["gpu"] }] });
     expect(g).toMatchObject({ metric: expect.stringMatching(/^4\s780 étoiles$/), chips: ["Rust", "gpu"], extra: ["1 fork"] });
-    const [m] = parseHuggingFace([{ id: "org/m", likes: 2, downloads: 3488, pipeline_tag: "text-to-image" }], "modeles");
+    const [m] = parseHuggingFace([{ id: "org/m", likes: 2, downloads: 3488, pipeline_tag: "text-to-image" }]);
     expect(m).toMatchObject({ url: "https://huggingface.co/org/m", chips: ["Génération d'images"] });
-    expect(parseHuggingFace([{ id: "o/s", sdk: "gradio" }], "spaces")[0]?.url).toBe("https://huggingface.co/spaces/o/s");
     const [l] = parseLobstersStories([{ title: "T", url: "https://www.ex.org/p", comments_url: "https://lobste.rs/s/x", score: 3, comment_count: 2, tags: ["ai"] }]);
     expect(l).toMatchObject({ discussionUrl: "https://lobste.rs/s/x", extra: ["2 commentaires", "ex.org"] });
   });
