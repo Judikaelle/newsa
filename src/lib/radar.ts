@@ -1,23 +1,21 @@
 import { config } from "./config";
-import { isoWeek } from "./dashboard/week";
 import { decodeEntities } from "./presse/rss";
 
 /**
- * Radar : les listes brutes de GitHub, Hugging Face (avec pastille Ollama), Daily Papers, Product Hunt, Flathub, Lobsters, Journal du Hacker et Steam,
+ * Radar : les listes brutes de GitHub, Hugging Face (avec pastille Ollama), Product Hunt, Flathub, Hacker News, Journal du Hacker et Steam,
  * sans fusion ni IA. Appels publics et gratuits, faits à l'ouverture de la page et
  * gardés 30 minutes en mémoire.
  */
 
-export type RadarSource = "github" | "huggingface" | "papers" | "producthunt" | "flathub" | "lobsters" | "jdh" | "steam";
+export type RadarSource = "github" | "huggingface" | "producthunt" | "flathub" | "hackernews" | "jdh" | "steam";
 
 export const RADAR_SOURCES: ReadonlyArray<{ id: RadarSource; label: string; hint: string }> = [
   { id: "github", label: "GitHub", hint: "Dépôts qui gagnent le plus d'étoiles" },
   { id: "huggingface", label: "Modèles IA", hint: "Modèles en tendance sur Hugging Face, avec une pastille s'ils s'installent avec Ollama" },
-  { id: "papers", label: "Papiers IA", hint: "Articles de recherche en IA votés sur Hugging Face (Daily Papers)" },
   { id: "producthunt", label: "Product Hunt", hint: "Lancements d'applications des derniers jours" },
   { id: "flathub", label: "Flathub", hint: "Applications Linux en tendance, nouvelles, mises à jour" },
-  { id: "lobsters", label: "Lobsters", hint: "Les liens qui font discuter les développeurs" },
-  { id: "jdh", label: "Journal du Hacker", hint: "Le Lobsters francophone : tech, libre, auto-hébergement" },
+  { id: "hackernews", label: "Hacker News", hint: "La une de la tech mondiale, votée par la communauté" },
+  { id: "jdh", label: "Journal du Hacker", hint: "Liens tech francophones votés : libre, auto-hébergement, dev" },
   { id: "steam", label: "Steam", hint: "Jeux qui grimpent, plus joués, ventes, sorties" },
 ];
 
@@ -40,17 +38,13 @@ export type GithubMode = keyof typeof GITHUB_MODES;
 export const HF_PERIODS = { tendance: "trendingScore", semaine: "likes7d", mois: "likes30d", tout: "likes" } as const;
 export type HfPeriod = keyof typeof HF_PERIODS;
 
-/** Daily Papers : les articles les plus votés du jour, de la semaine, du mois. */
-export const PAPER_PERIODS = { jour: "Aujourd'hui", semaine: "Cette semaine", mois: "Ce mois-ci" } as const;
-export type PaperPeriod = keyof typeof PAPER_PERIODS;
-
 /** Flathub : vue → collection de l'API. */
 export const FLATHUB_VIEWS = { tendances: "trending", populaires: "popular", nouvelles: "recently-added", maj: "recently-updated" } as const;
 export type FlathubView = keyof typeof FLATHUB_VIEWS;
 
-/** Lobsters : « à la une » (maintenant) ou meilleurs liens du jour, de la semaine, du mois, de l'année. */
-export const LOBSTERS_PERIODS = { maintenant: null, jour: "1d", semaine: "1w", mois: "1m", annee: "1y" } as const;
-export type LobstersPeriod = keyof typeof LOBSTERS_PERIODS;
+/** Hacker News et Journal du Hacker : « à la une » (maintenant) ou meilleurs liens du jour, de la semaine, du mois, de l'année. */
+export const LINK_PERIODS = { maintenant: null, jour: "1d", semaine: "1w", mois: "1m", annee: "1y" } as const;
+export type LinkPeriod = keyof typeof LINK_PERIODS;
 
 export const PH_PERIODS = { jour: 1, semaine: 7, mois: 30, annee: 365 } as const;
 export type PhPeriod = keyof typeof PH_PERIODS;
@@ -81,9 +75,8 @@ const HF_TASKS: Readonly<Record<string, string>> = {
   "feature-extraction": "Embeddings",
 };
 
-/** Journal du Hacker : même logiciel que Lobsters, étiquettes en français. */
+/** Journal du Hacker : étiquettes en français. */
 export const JDH_TAGS = ["intelligence artificielle", "dev", "sysadmin", "auto-hébergement", "sécurité", "linux", "programmation", "open source", "jeux", "matériel", "libertés individuelles"] as const;
-export const LOBSTERS_TAGS = ["ai", "programming", "security", "linux", "rust", "python", "web", "devops", "hardware", "release", "privacy"] as const;
 
 export interface RadarItem {
   readonly title: string;
@@ -116,9 +109,8 @@ export interface RadarFilters {
   readonly mode: GithubMode;
   readonly category: string | null;
   readonly phPeriod: PhPeriod;
-  readonly paperPeriod: PaperPeriod;
   readonly hfPeriod: HfPeriod;
-  readonly lbPeriod: LobstersPeriod;
+  readonly lbPeriod: LinkPeriod;
   readonly language: string | null;
   readonly tag: string | null;
   readonly steam: SteamView;
@@ -135,12 +127,11 @@ export function radarFilters(p: Partial<Record<string, string>>): RadarFilters {
     mode: has(GITHUB_MODES, p.classement) ? p.classement : "tendances",
     category: has(PH_CATEGORIES, p.categorie) ? p.categorie : null,
     phPeriod: has(PH_PERIODS, p.duree) ? p.duree : "semaine",
-    paperPeriod: has(PAPER_PERIODS, p.duree) ? p.duree : "jour",
     hfPeriod: has(HF_PERIODS, p.duree) ? p.duree : "tendance",
-    // Un sujet Lobsters n'a pas de classement par période : le sujet l'emporte.
-    lbPeriod: has(LOBSTERS_PERIODS, p.duree) && !p.tag ? p.duree : "maintenant",
+    // Un sujet du Journal du Hacker n'a pas de classement par période : le sujet l'emporte.
+    lbPeriod: has(LINK_PERIODS, p.duree) && !p.tag ? p.duree : "maintenant",
     language: GITHUB_LANGUAGES.find((l) => l.toLowerCase() === p.langage?.toLowerCase()) ?? null,
-    tag: [...LOBSTERS_TAGS, ...JDH_TAGS].find((t) => t === p.tag) ?? null,
+    tag: JDH_TAGS.find((t) => t === p.tag) ?? null,
     steam: has(STEAM_VIEWS, p.vue) ? p.vue : "grimpe",
     flathub: has(FLATHUB_VIEWS, p.vue) ? p.vue : "tendances",
   };
@@ -390,45 +381,6 @@ async function ollamaLibrary(): Promise<Array<{ name: string; sizes: string[] }>
   }
 }
 
-// --- Daily Papers (Hugging Face) -----------------------------------------------------------
-
-interface DailyPaper {
-  paper?: { id?: string; title?: string; summary?: string; upvotes?: number; publishedAt?: string };
-  title?: string;
-  summary?: string;
-  thumbnail?: string;
-  numComments?: number;
-  publishedAt?: string;
-}
-
-/** Sans date : les derniers jours ; sinon la semaine ou le mois en cours. Pure, testée. */
-export function papersQuery(period: PaperPeriod, now: Date = new Date()): string {
-  const base = "https://huggingface.co/api/daily_papers?limit=100";
-  if (period === "semaine") return `${base}&week=${isoWeek(now)}`;
-  if (period === "mois") return `${base}&month=${now.toISOString().slice(0, 7)}`;
-  return base;
-}
-
-export function parsePapers(data: DailyPaper[], limit = 30): RadarItem[] {
-  return (Array.isArray(data) ? data : [])
-    .filter((d) => d.paper?.id && (d.title ?? d.paper.title))
-    .sort((a, b) => (b.paper!.upvotes ?? 0) - (a.paper!.upvotes ?? 0))
-    .slice(0, limit)
-    .map((d) => {
-      const summary = (d.summary ?? d.paper!.summary ?? "").replace(/\s+/g, " ").trim();
-      return {
-        title: (d.title ?? d.paper!.title)!.replace(/\s+/g, " ").trim(),
-        url: `https://huggingface.co/papers/${d.paper!.id}`,
-        description: summary ? (summary.length > 280 ? `${summary.slice(0, 279)}…` : summary) : null,
-        metric: plural(d.paper!.upvotes ?? 0, "vote"),
-        chips: [],
-        extra: [plural(d.numComments ?? 0, "commentaire"), `arXiv ${d.paper!.id}`],
-        createdAt: d.paper!.publishedAt ?? d.publishedAt ?? null,
-        image: d.thumbnail ?? null,
-      };
-    });
-}
-
 // --- Flathub --------------------------------------------------------------------------------
 
 interface FlathubHit {
@@ -582,7 +534,55 @@ async function productHuntList(f: RadarFilters): Promise<{ items: RadarItem[]; n
   return notice ? { items, notice } : { items };
 }
 
-// --- Lobsters ---------------------------------------------------------------------------
+// --- Hacker News ---------------------------------------------------------------------------
+
+interface HnHit {
+  objectID?: string;
+  title?: string;
+  url?: string | null;
+  points?: number;
+  num_comments?: number;
+  created_at?: string;
+}
+
+const HN_DAYS: Readonly<Record<Exclude<LinkPeriod, "maintenant">, number>> = { jour: 1, semaine: 7, mois: 30, annee: 365 };
+
+/** La une, ou les histoires les plus votées de la période (Algolia les classe par points). Pure, testée. */
+export function hackerNewsQuery(period: LinkPeriod, now: Date = new Date()): string {
+  const p = new URLSearchParams({ hitsPerPage: "30" });
+  if (period === "maintenant") p.set("tags", "front_page");
+  else {
+    p.set("tags", "story");
+    p.set("numericFilters", `created_at_i>${Math.floor(now.getTime() / 1000) - HN_DAYS[period] * 86_400}`);
+  }
+  return `https://hn.algolia.com/api/v1/search?${p.toString()}`;
+}
+
+export function parseHackerNews(hits: HnHit[]): RadarItem[] {
+  return (Array.isArray(hits) ? hits : [])
+    .filter((h) => h.objectID && h.title)
+    .map((h) => {
+      const item = `https://news.ycombinator.com/item?id=${h.objectID}`;
+      let domain: string | null = null;
+      try {
+        domain = h.url ? new URL(h.url).hostname.replace(/^www\./, "") : null;
+      } catch {
+        /* lien invalide */
+      }
+      return {
+        title: h.title!,
+        url: h.url || item,
+        description: null,
+        metric: plural(h.points ?? 0, "point"),
+        chips: [],
+        extra: [plural(h.num_comments ?? 0, "commentaire"), ...(domain ? [domain] : [])],
+        createdAt: h.created_at ?? null,
+        discussionUrl: h.url ? item : null,
+      };
+    });
+}
+
+// --- Journal du Hacker (logiciel de Lobsters) -----------------------------------------------
 
 interface LobstersStory {
   title?: string;
@@ -594,16 +594,10 @@ interface LobstersStory {
   created_at?: string;
 }
 
-export function lobstersQuery(f: Pick<RadarFilters, "tag" | "lbPeriod">): string {
-  const top = LOBSTERS_PERIODS[f.lbPeriod];
-  if (top) return `https://lobste.rs/top/${top}`;
-  return f.tag ? `https://lobste.rs/t/${f.tag}.json` : "https://lobste.rs/hottest.json";
-}
-
 const JDH = "https://www.journalduhacker.net";
 
 export function jdhQuery(f: Pick<RadarFilters, "tag" | "lbPeriod">): string {
-  const top = LOBSTERS_PERIODS[f.lbPeriod];
+  const top = LINK_PERIODS[f.lbPeriod];
   if (top) return `${JDH}/top/${top}`;
   return f.tag ? `${JDH}/t/${encodeURIComponent(f.tag)}.json` : `${JDH}/hottest.json`;
 }
@@ -623,27 +617,6 @@ export function parseJdhTop(page: string): RadarItem[] {
       score: Number(b.match(/<div class="score">\s*(\d+)/)?.[1] ?? 0),
       comment_count: Number(b.match(/class="mobile_comments[^"]*"[\s\S]*?<a [^>]*>\s*(\d+)\s*<\/a>/)?.[1] ?? 0),
       tags: [...b.matchAll(/class="tag tag_[^"]*"[^>]*>([^<]+)<\/a>/g)].map((m) => m[1]!.trim()),
-    });
-  }
-  return parseLobstersStories(stories);
-}
-
-/** Page « top » de Lobsters (pas de JSON pour les périodes) : mêmes champs que l'API. Pure, testée. */
-export function parseLobstersTop(page: string): RadarItem[] {
-  const stories: LobstersStory[] = [];
-  for (const b of page.split('<li id="story_').slice(1)) {
-    const link = b.match(/<a class="u-url" href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/);
-    if (!link) continue;
-    const comments = b.match(/<a href="(\/s\/[^"]+)">\s*(\d+)\s+comments?/);
-    const discussion = b.match(/href="(\/s\/[^"]+)"/)?.[1];
-    stories.push({
-      title: strip(link[2] ?? ""),
-      url: decodeEntities(link[1] ?? "").startsWith("/") ? `https://lobste.rs${decodeEntities(link[1]!)}` : decodeEntities(link[1] ?? ""),
-      comments_url: discussion ? `https://lobste.rs${discussion}` : undefined,
-      score: Number(b.match(/class="upvoter"[^>]*>\s*(\d+)/)?.[1] ?? 0),
-      comment_count: Number(comments?.[2] ?? 0),
-      tags: [...b.matchAll(/class="tag tag_[^"]*"[^>]*>([^<]+)<\/a>/g)].map((m) => m[1]!.trim()),
-      created_at: b.match(/datetime="([^"]+)"/)?.[1]?.replace(" ", "T").concat("Z"),
     });
   }
   return parseLobstersStories(stories);
@@ -913,20 +886,16 @@ async function fetchSource(source: RadarSource, f: RadarFilters): Promise<{ item
       const [items, library] = await Promise.all([get(huggingFaceQuery(f)).then(async (r) => parseHuggingFace((await r.json()) as HfEntry[])), ollamaLibrary()]);
       return { items: withOllamaBadges(await withHfAvatars(items), library) };
     }
-    case "papers":
-      return { items: parsePapers((await (await get(papersQuery(f.paperPeriod))).json()) as DailyPaper[]) };
     case "flathub": {
       const data = (await (await get(`https://flathub.org/api/v2/collection/${FLATHUB_VIEWS[f.flathub]}?page=1&per_page=40`)).json()) as { hits?: FlathubHit[] };
       return { items: parseFlathub(data.hits ?? [], f.flathub) };
     }
     case "producthunt":
       return productHuntList(f);
-    case "lobsters":
-      return LOBSTERS_PERIODS[f.lbPeriod]
-        ? { items: parseLobstersTop(await (await get(lobstersQuery(f))).text()) }
-        : { items: parseLobstersStories((await (await get(lobstersQuery(f))).json()) as LobstersStory[]) };
+    case "hackernews":
+      return { items: parseHackerNews(((await (await get(hackerNewsQuery(f.lbPeriod))).json()) as { hits?: HnHit[] }).hits ?? []) };
     case "jdh":
-      return LOBSTERS_PERIODS[f.lbPeriod]
+      return LINK_PERIODS[f.lbPeriod]
         ? { items: parseJdhTop(await (await get(jdhQuery(f))).text()) }
         : { items: parseLobstersStories((await (await get(jdhQuery(f))).json()) as LobstersStory[]) };
     case "steam":
@@ -936,7 +905,7 @@ async function fetchSource(source: RadarSource, f: RadarFilters): Promise<{ item
 
 /** Clé d'une liste : la source et ses seuls filtres utiles. Pure. */
 export function radarKey(source: RadarSource, f: RadarFilters): string {
-  const relevant = { github: [f.mode, f.period, f.language], huggingface: [f.hfPeriod], papers: [f.paperPeriod], producthunt: [f.category, f.phPeriod], flathub: [f.flathub], lobsters: [f.tag, f.lbPeriod], jdh: [f.tag, f.lbPeriod], steam: [f.steam] }[source];
+  const relevant = { github: [f.mode, f.period, f.language], huggingface: [f.hfPeriod], producthunt: [f.category, f.phPeriod], flathub: [f.flathub], hackernews: [f.lbPeriod], jdh: [f.tag, f.lbPeriod], steam: [f.steam] }[source];
   return JSON.stringify([source, ...relevant]);
 }
 

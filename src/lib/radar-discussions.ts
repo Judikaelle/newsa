@@ -82,11 +82,10 @@ export function discussionsFor(index: ReadonlyMap<string, Discussion[]>, item: P
 const DOMAIN: Readonly<Record<RadarSource, string | null>> = {
   github: "github.com",
   huggingface: "huggingface.co",
-  papers: "huggingface.co",
   flathub: "flathub.org",
   steam: "store.steampowered.com",
   producthunt: "producthunt.com",
-  lobsters: null,
+  hackernews: null,
   jdh: null,
 };
 
@@ -105,7 +104,7 @@ const cache = () => (g.__newsaRadarTalk ??= new Map());
 
 /**
  * Index des discussions récentes pour une source : Hacker News (liens vers le site de la
- * source sur 30 jours, ou les plus populaires pour Lobsters) et la une de Lobsters.
+ * source sur 30 jours, ou les plus populaires sinon) et la une de Lobsters.
  * Gardé 30 minutes. Ne lève jamais.
  */
 export async function discussionIndex(source: RadarSource): Promise<Map<string, Discussion[]>> {
@@ -123,7 +122,7 @@ export async function discussionIndex(source: RadarSource): Promise<Map<string, 
   }
   const [hn, lobsters] = await Promise.all([
     json<{ hits?: HnHit[] }>(`https://hn.algolia.com/api/v1/search?${params.toString()}`),
-    source === "lobsters" ? Promise.resolve(null) : json<LobstersStory[]>("https://lobste.rs/hottest.json"),
+    json<LobstersStory[]>("https://lobste.rs/hottest.json"),
   ]);
   const index = buildIndex(hn?.hits ?? [], Array.isArray(lobsters) ? lobsters : []);
   cache().set(source, { at: Date.now(), index });

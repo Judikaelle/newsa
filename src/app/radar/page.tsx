@@ -15,10 +15,8 @@ import {
   GITHUB_PERIODS,
   FLATHUB_VIEWS,
   HF_PERIODS,
-  LOBSTERS_PERIODS,
-  PAPER_PERIODS,
+  LINK_PERIODS,
   JDH_TAGS,
-  LOBSTERS_TAGS,
   PH_CATEGORIES,
   PH_PERIODS,
   RADAR_SOURCES,
@@ -40,7 +38,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 const PERIOD_LABELS: Record<keyof typeof GITHUB_PERIODS, string> = { jour: "Aujourd'hui", semaine: "Cette semaine", mois: "Ce mois-ci", annee: "Cette année" };
 const HF_PERIOD_LABELS: Record<keyof typeof HF_PERIODS, string> = { tendance: "Tendance", semaine: "7 jours", mois: "30 jours", tout: "Depuis toujours" };
 const FLATHUB_LABELS: Record<keyof typeof FLATHUB_VIEWS, string> = { tendances: "En tendance", populaires: "Les plus installées", nouvelles: "Nouvelles", maj: "Mises à jour" };
-const LB_PERIOD_LABELS: Record<keyof typeof LOBSTERS_PERIODS, string> = { maintenant: "À la une", jour: "24 h", semaine: "7 jours", mois: "30 jours", annee: "12 mois" };
+const LB_PERIOD_LABELS: Record<keyof typeof LINK_PERIODS, string> = { maintenant: "À la une", jour: "24 h", semaine: "7 jours", mois: "30 jours", annee: "12 mois" };
 
 const PH_PERIOD_LABELS: Record<keyof typeof PH_PERIODS, string> = { jour: "Aujourd'hui", semaine: "7 jours", mois: "30 jours", annee: "12 mois" };
 const PH_PERIOD_TITLE: Record<keyof typeof PH_PERIODS, string> = { jour: "du jour", semaine: "des 7 derniers jours", mois: "des 30 derniers jours", annee: "des 12 derniers mois" };
@@ -56,7 +54,7 @@ function hrefWith(source: RadarSource, f: RadarFilters, change: Record<string, s
     periode: f.period,
     classement: f.mode,
     categorie: f.category,
-    duree: source === "huggingface" ? f.hfPeriod : source === "papers" ? f.paperPeriod : source === "lobsters" || source === "jdh" ? f.lbPeriod : f.phPeriod,
+    duree: source === "huggingface" ? f.hfPeriod : source === "hackernews" || source === "jdh" ? f.lbPeriod : f.phPeriod,
     langage: f.language,
     tag: f.tag,
     vue: source === "flathub" ? f.flathub : f.steam,
@@ -97,17 +95,10 @@ function Filters({ source, f }: { source: RadarSource; f: RadarFilters }) {
       );
     case "huggingface":
       return <Pills label="Classement" options={Object.entries(HF_PERIOD_LABELS)} current={f.hfPeriod} href={(v) => go({ duree: v })} />;
-    case "papers":
-      return <Pills label="Les plus votés" options={Object.entries(PAPER_PERIODS)} current={f.paperPeriod} href={(v) => go({ duree: v })} />;
     case "flathub":
       return <Pills label="Liste" options={Object.entries(FLATHUB_LABELS)} current={f.flathub} href={(v) => go({ vue: v })} />;
-    case "lobsters":
-      return (
-        <>
-          <Pills label="Meilleurs" options={Object.entries(LB_PERIOD_LABELS)} current={f.tag ? null : f.lbPeriod} href={(v) => go({ duree: v, tag: null })} />
-          <Pills label="Sujet" options={[[null, "Tous"], ...LOBSTERS_TAGS.map((t) => [t, t] as [string, string])]} current={f.tag} href={(v) => go({ tag: v, duree: null })} />
-        </>
-      );
+    case "hackernews":
+      return <Pills label="Meilleurs" options={Object.entries(LB_PERIOD_LABELS)} current={f.lbPeriod} href={(v) => go({ duree: v })} />;
     case "jdh":
       return (
         <>
@@ -163,16 +154,12 @@ function listTitle(source: RadarSource, f: RadarFilters): string {
         : `Nouveaux projets ${{ jour: "du jour", semaine: "de la semaine", mois: "du mois", annee: "de l'année" }[f.period]}${f.language ? ` · ${f.language}` : ""}`;
     case "huggingface":
       return `Modèles ${{ tendance: "en tendance", semaine: "les plus aimés sur 7 jours", mois: "les plus aimés sur 30 jours", tout: "les plus aimés depuis toujours" }[f.hfPeriod]}`;
-    case "papers":
-      return `Articles de recherche les plus votés ${{ jour: "ces derniers jours", semaine: "cette semaine", mois: "ce mois-ci" }[f.paperPeriod]}`;
     case "flathub":
       return `Flathub · ${FLATHUB_LABELS[f.flathub]}`;
     case "producthunt":
       return `Lancements ${PH_PERIOD_TITLE[f.phPeriod]}${f.category ? ` · ${PH_CATEGORIES[f.category]}` : ""}`;
-    case "lobsters":
-      return f.tag
-        ? `Lobsters · ${f.tag}`
-        : { maintenant: "À la une de Lobsters", jour: "Meilleurs liens des 24 dernières heures", semaine: "Meilleurs liens de la semaine", mois: "Meilleurs liens du mois", annee: "Meilleurs liens de l'année" }[f.lbPeriod];
+    case "hackernews":
+      return { maintenant: "À la une de Hacker News", jour: "Meilleurs liens des 24 dernières heures", semaine: "Meilleurs liens de la semaine", mois: "Meilleurs liens du mois", annee: "Meilleurs liens de l'année" }[f.lbPeriod];
     case "jdh":
       return f.tag
         ? `Journal du Hacker · ${f.tag}`
@@ -334,9 +321,8 @@ async function SourceList({
               s&apos;installe avec Ollama (rapprochement par le nom).{" "}
             </>
           )}
-          {source === "papers" && "Daily Papers de Hugging Face : articles de recherche proposés et votés chaque jour par la communauté, jusqu'à 30. "}
           {source === "flathub" && "Flathub : la boutique d'applications Linux (Flatpak) utilisée par Bazzite. "}
-          {source === "lobsters" && "Lobsters : communauté de développeurs sur invitation, plus pointue que Hacker News."}
+          {source === "hackernews" && "Hacker News : le site communautaire de référence pour la tech, en anglais ; les 30 histoires les plus votées. "}
           {source === "jdh" && "Journal du Hacker : liens francophones sur la tech et le libre, votés par la communauté."}
           {" "}Listes gardées 30 minutes.
         </p>

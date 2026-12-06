@@ -70,11 +70,11 @@ function Metric({ text }: { text: string }) {
 }
 
 function Row({ row, rank, briefCost, briefEnabled }: { row: RadarRow; rank: number; briefCost: string | null; briefEnabled: boolean }) {
-  const wide = row.source === "steam" || row.source === "papers";
+  const wide = row.source === "steam";
   return (
     <li className="flex gap-4 border-b border-line py-4 last:border-b-0">
       <span className="w-6 shrink-0 pt-0.5 text-right font-mono text-sm text-muted">{rank}</span>
-      {row.source !== "lobsters" && row.source !== "jdh" && <RadarThumb src={row.image} name={row.title} wide={wide} />}
+      {row.source !== "hackernews" && row.source !== "jdh" && <RadarThumb src={row.image} name={row.title} wide={wide} />}
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-baseline gap-x-2">
           {row.isNew && <span className="rounded-full bg-signal-soft px-1.5 py-0.5 text-[0.7rem] font-semibold uppercase tracking-wide text-ink">Nouveau</span>}

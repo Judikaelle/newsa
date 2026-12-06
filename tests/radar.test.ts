@@ -6,10 +6,10 @@ import {
   githubTrendingUrl,
   parseGithubTrending,
   productHuntUrl,
-  lobstersQuery,
+  hackerNewsQuery,
+  parseHackerNews,
   parseGithubRepos,
   parseLobstersStories,
-  parseLobstersTop,
   parseProductHuntApi,
   phPostedAfter,
   parseProductHuntFeed,
@@ -22,11 +22,11 @@ import {
 
 describe("Radar", () => {
   it("ramène les filtres à des valeurs connues", () => {
-    expect(radarFilters({})).toEqual({ period: "semaine", mode: "tendances", category: null, phPeriod: "semaine", paperPeriod: "jour", hfPeriod: "tendance", lbPeriod: "maintenant", language: null, tag: null, steam: "grimpe", flathub: "tendances" });
-    expect(radarFilters({ periode: "mois", classement: "nouveaux", categorie: "games", duree: "annee", langage: "rust", type: "spaces", tache: "text-to-image", tag: "ai", vue: "ventes" })).toEqual({
-      period: "mois", mode: "nouveaux", category: "games", phPeriod: "annee", paperPeriod: "jour", hfPeriod: "tendance", lbPeriod: "maintenant", language: "Rust", tag: "ai", steam: "ventes", flathub: "tendances",
+    expect(radarFilters({})).toEqual({ period: "semaine", mode: "tendances", category: null, phPeriod: "semaine", hfPeriod: "tendance", lbPeriod: "maintenant", language: null, tag: null, steam: "grimpe", flathub: "tendances" });
+    expect(radarFilters({ periode: "mois", classement: "nouveaux", categorie: "games", duree: "annee", langage: "rust", tag: "linux", vue: "ventes" })).toEqual({
+      period: "mois", mode: "nouveaux", category: "games", phPeriod: "annee", hfPeriod: "tendance", lbPeriod: "maintenant", language: "Rust", tag: "linux", steam: "ventes", flathub: "tendances",
     });
-    expect(radarFilters({ duree: "mois", vue: "maj" })).toMatchObject({ paperPeriod: "mois", flathub: "maj", steam: "grimpe" });
+    expect(radarFilters({ duree: "mois", vue: "maj" })).toMatchObject({ lbPeriod: "mois", hfPeriod: "mois", flathub: "maj", steam: "grimpe" });
     expect(radarFilters({ periode: "toString", langage: "cobol", tag: "../x", vue: "__proto__" })).toMatchObject({
       period: "semaine", language: null, tag: null, steam: "grimpe",
     });
@@ -35,10 +35,8 @@ describe("Radar", () => {
     const q = decodeURIComponent(githubQuery({ period: "jour", language: "C++" }, new Date("2026-12-02T12:00:00Z")));
     expect(q).toContain('created:>2026-12-01 language:"C++"');
     expect(huggingFaceQuery({ hfPeriod: "semaine" })).toContain("/api/models?sort=likes7d");
-    expect(lobstersQuery({ tag: "ai", lbPeriod: "maintenant" })).toBe("https://lobste.rs/t/ai.json");
-    expect(lobstersQuery({ tag: null, lbPeriod: "annee" })).toBe("https://lobste.rs/top/1y");
   });
-  it("met en forme GitHub et Lobsters", () => {
+  it("met en forme GitHub, Hugging Face et le Journal du Hacker", () => {
     const [g] = parseGithubRepos({ items: [{ full_name: "a/b", html_url: "https://github.com/a/b", stargazers_count: 4780, forks_count: 1, language: "Rust", topics: ["gpu"] }] });
     expect(g).toMatchObject({ metric: expect.stringMatching(/^4\s780 étoiles$/), chips: ["Rust", "gpu"], extra: ["1 fork"] });
     const [m] = parseHuggingFace([{ id: "org/m", likes: 2, downloads: 3488, pipeline_tag: "text-to-image" }]);
@@ -120,20 +118,22 @@ describe("Radar", () => {
     expect(phPostedAfter("semaine", now)).toBe("2026-11-25T10:00:00.000Z");
     expect(phPostedAfter("annee", now)).toBe("2025-12-02T10:00:00.000Z");
   });
-  it("Lobsters : page « top » d'une période", () => {
-    const page = `<ol class="stories list"> <li id="story_bbo39t" data-shortid="bbo39t" class="story "> <div class="voters"> <a class="upvoter" href="/login">187</a> </div>
-      <h2><a class="u-url" href="https://rtfeldman.com/roc-0.1.0" rel="ugc noreferrer">Roc version 0.1.0, it&#39;s here</a></h2>
-      <ul class="tags"><li><a aria-label="Tag release" class="tag tag_release" title="x" href="/t/release">release</a></li></ul>
-      <time title="2026-11-30 06:52:37" datetime="2026-11-30 06:52:37">x</time>
-      <span class="comments_label"><a href="/s/bbo39t/roc_version"> 51 comments </a></span> </li></ol>`;
-    const [it] = parseLobstersTop(page);
-    expect(it).toMatchObject({ title: "Roc version 0.1.0, it's here", url: "https://rtfeldman.com/roc-0.1.0", chips: ["release"], discussionUrl: "https://lobste.rs/s/bbo39t/roc_version", createdAt: "2026-11-30T06:52:37.000Z" });
-    expect(it?.metric).toBe("187 points");
-    expect(it?.extra[0]).toBe("51 commentaires");
+  it("Hacker News : la une ou les plus votées de la période", () => {
+    const now = new Date("2026-12-06T12:00:00Z");
+    expect(hackerNewsQuery("maintenant", now)).toBe("https://hn.algolia.com/api/v1/search?hitsPerPage=30&tags=front_page");
+    expect(decodeURIComponent(hackerNewsQuery("semaine", now))).toContain(`tags=story&numericFilters=created_at_i>${Date.parse("2026-11-29T12:00:00Z") / 1000}`);
+    const [a, b] = parseHackerNews([
+      { objectID: "1", title: "Rust 2.0", url: "https://www.rust-lang.org/blog", points: 1072, num_comments: 722, created_at: "2026-12-05T17:22:31Z" },
+      { objectID: "2", title: "Ask HN: x", url: null, points: 1, num_comments: 0 },
+      { objectID: "3" },
+    ]);
+    expect(a).toMatchObject({ url: "https://www.rust-lang.org/blog", discussionUrl: "https://news.ycombinator.com/item?id=1", extra: ["722 commentaires", "rust-lang.org"] });
+    expect(a!.metric).toMatch(/^1\s072 points$/);
+    expect(b).toMatchObject({ url: "https://news.ycombinator.com/item?id=2", discussionUrl: null, metric: "1 point" });
   });
   it("GitHub : l'année seulement pour les nouveaux projets", () => {
     expect(radarFilters({ periode: "annee" }).period).toBe("mois");
     expect(radarFilters({ periode: "annee", classement: "nouveaux" }).period).toBe("annee");
-    expect(radarFilters({ duree: "semaine", tag: "ai" }).lbPeriod).toBe("maintenant");
+    expect(radarFilters({ duree: "semaine", tag: "linux" }).lbPeriod).toBe("maintenant");
   });
 });
