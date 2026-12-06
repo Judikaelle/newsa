@@ -22,7 +22,6 @@ export const FAMILY: Readonly<Record<SignalId, SignalFamily>> = {
   wiki: "attention",
   github: "reseaux",
   huggingface: "reseaux",
-  lobsters: "reseaux",
   devto: "reseaux",
   producthunt: "reseaux",
   steam: "attention",

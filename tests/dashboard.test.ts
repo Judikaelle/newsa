@@ -121,6 +121,25 @@ describe("dynamique et planification", () => {
 });
 
 describe("stockage du tableau", () => {
+  it("ignore un signal retiré (Lobsters) dans les anciens relevés", () => {
+    const store = createDashboardStore(openDatabase(":memory:"));
+    const t0 = new Date("2026-11-30T09:00:00Z");
+    const s = store.create("monde", t0);
+    const ev = (signal: string) => ({ signal, title: "T", url: null, detail: "", magnitude: 1 }) as never;
+    store.finish(
+      s.id,
+      [
+        { key: "mixte", name: "Mixte", summary: "", theme: "tech", score: 10, evidence: [ev("presse"), ev("lobsters")] },
+        { key: "seul", name: "Seul", summary: "", theme: "tech", score: 9, evidence: [ev("lobsters")] },
+      ],
+      [{ signal: "lobsters" as never, ok: true, count: 3 }, { signal: "presse", ok: true, count: 1 }],
+      "claude",
+      t0,
+    );
+    expect(store.topicsOf(s.id).map((t) => [t.key, t.evidence.map((e) => e.signal)])).toEqual([["mixte", ["presse"]]]);
+    expect(store.get(s.id)?.signals.map((x) => x.signal)).toEqual(["presse"]);
+  });
+
   it("relevés, scores par clé, sujets précédents, purge", () => {
     const store = createDashboardStore(openDatabase(":memory:"));
     const t0 = new Date("2026-11-30T09:00:00Z");

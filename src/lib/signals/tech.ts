@@ -3,7 +3,7 @@ import type { SignalItem } from "./index";
 
 /**
  * Signaux spécialisés, sans compte : ce qui monte chez les développeurs (GitHub, Hugging
- * Face, Lobsters, dev.to), les lancements d'applications (Product Hunt) et les jeux
+ * Face, dev.to), les lancements d'applications (Product Hunt) et les jeux
  * (Steam). Ils alimentent les thèmes Tech et Jeux vidéo ; un sujet qui n'existe que là
  * n'apparaît pas dans « Tout » (voir isSpecializedOnly).
  */
@@ -79,35 +79,6 @@ export function parseHuggingFace(data: HfModel[], limit = 8): SignalItem[] {
 
 export async function huggingFaceTrending(signal?: AbortSignal): Promise<SignalItem[]> {
   return parseHuggingFace(await getJson("https://huggingface.co/api/models?sort=trendingScore&limit=8", signal));
-}
-
-// --- Lobsters : la une ---------------------------------------------------------------
-
-interface LobstersStory {
-  title?: string;
-  url?: string;
-  comments_url?: string;
-  score?: number;
-  comment_count?: number;
-  tags?: string[];
-}
-
-export function parseLobsters(data: LobstersStory[], limit = 10): SignalItem[] {
-  return (Array.isArray(data) ? data : [])
-    .filter((s) => s.title)
-    .slice(0, limit)
-    .map((s) => ({
-      signal: "lobsters" as const,
-      title: s.title!,
-      url: s.url || s.comments_url || null,
-      magnitude: s.score ?? 0,
-      detail: `${nf.format(s.score ?? 0)} points, ${nf.format(s.comment_count ?? 0)} commentaires${s.tags?.length ? ` (${s.tags.join(", ")})` : ""}`,
-      context: [],
-    }));
-}
-
-export async function lobstersHottest(signal?: AbortSignal): Promise<SignalItem[]> {
-  return parseLobsters(await getJson("https://lobste.rs/hottest.json", signal));
 }
 
 // --- dev.to : articles les plus appréciés des deux derniers jours ---------------------------

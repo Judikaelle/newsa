@@ -11,7 +11,7 @@ export type SignalId =
   | TechSignalId;
 
 /** Sources spécialisées (développeurs, applications, jeux) : elles nourrissent Tech et Jeux vidéo. */
-export const TECH_SIGNALS = ["github", "huggingface", "lobsters", "devto", "producthunt", "steam"] as const;
+export const TECH_SIGNALS = ["github", "huggingface", "devto", "producthunt", "steam"] as const;
 export type TechSignalId = (typeof TECH_SIGNALS)[number];
 
 /** Un sujet qui ne vient que de sources spécialisées reste hors de « Tout ». Pure, testée. */
@@ -31,7 +31,6 @@ export const SIGNAL_LABELS: Readonly<Record<SignalId, string>> = {
   mastodon: "Mastodon",
   github: "GitHub",
   huggingface: "Hugging Face",
-  lobsters: "Lobsters",
   devto: "dev.to",
   producthunt: "Product Hunt",
   steam: "Steam",

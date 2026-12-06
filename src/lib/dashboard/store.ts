@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { transaction, type DB } from "../db";
-import type { SignalId } from "../signals";
+import { SIGNAL_LABELS, type SignalId } from "../signals";
 import type { DashboardTopic, Evidence, PreviousTopic } from "./fusion";
 
 export type SnapshotStatus = "running" | "done" | "failed";
@@ -54,6 +54,9 @@ interface TopicRow {
   evidence: string;
 }
 
+/** Un signal retiré (Lobsters, décembre 2026) subsiste dans les anciens relevés : ignoré à la lecture. */
+export const knownSignal = (s: string): s is SignalId => Object.hasOwn(SIGNAL_LABELS, s);
+
 const toSnapshot = (r: SnapshotRow): Snapshot => ({
   id: r.id,
   zone: r.zone,
@@ -61,7 +64,7 @@ const toSnapshot = (r: SnapshotRow): Snapshot => ({
   createdAt: r.created_at,
   finishedAt: r.finished_at,
   method: r.method,
-  signals: JSON.parse(r.signals) as SignalStatus[],
+  signals: (JSON.parse(r.signals) as SignalStatus[]).filter((s) => knownSignal(s.signal)),
   error: r.error,
   log: r.log,
   summary: r.summary ?? null,
@@ -75,7 +78,7 @@ const toTopic = (r: TopicRow): StoredTopic => ({
   summary: r.summary,
   theme: r.theme,
   score: r.score,
-  evidence: JSON.parse(r.evidence) as Evidence[],
+  evidence: (JSON.parse(r.evidence) as Evidence[]).filter((e) => knownSignal(e.signal)),
 });
 
 const LOG_MAX = 20_000;
@@ -141,7 +144,11 @@ export function createDashboardStore(db: DB) {
     },
 
     topicsOf(snapshotId: string): StoredTopic[] {
-      return (db.prepare(`SELECT * FROM trend_topics WHERE snapshot_id = ? ORDER BY rank`).all(snapshotId) as unknown as TopicRow[]).map(toTopic);
+      return (db.prepare(`SELECT * FROM trend_topics WHERE snapshot_id = ? ORDER BY rank`).all(snapshotId) as unknown as TopicRow[]).flatMap((r) => {
+        const t = toTopic(r);
+        // Sujet qui ne reposait que sur un signal retiré : plus rien à montrer.
+        return t.evidence.length || r.evidence === "[]" ? [t] : [];
+      });
     },
 
     /** Scores par clé et par relevé, pour les courbes et la dynamique. */
@@ -168,7 +175,7 @@ export function createDashboardStore(db: DB) {
         .all(...snapshotIds) as unknown as Array<{ snapshot_id: string; key: string; evidence: string }>;
       for (const r of rows) {
         const m = out.get(r.key) ?? new Map<string, SignalId[]>();
-        m.set(r.snapshot_id, [...new Set((JSON.parse(r.evidence) as Evidence[]).map((e) => e.signal))]);
+        m.set(r.snapshot_id, [...new Set((JSON.parse(r.evidence) as Evidence[]).map((e) => e.signal).filter(knownSignal))]);
         out.set(r.key, m);
       }
       return out;

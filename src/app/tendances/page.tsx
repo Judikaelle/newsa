@@ -81,7 +81,7 @@ export default async function TrendsPage({ searchParams }: Props) {
       <header className="max-w-2xl space-y-3">
         <h1 className="display text-[clamp(2.2rem,5vw,3.6rem)]">Ce qui monte</h1>
         <p className="text-lg text-muted">
-          Presse, recherches Google, Wikipédia, Bluesky, Mastodon, Reddit et Hacker News croisés ; en Monde, GitHub, Hugging Face, Lobsters, dev.to, Product Hunt et Steam nourrissent les thèmes Tech et Jeux vidéo. Un sujet présent sur plusieurs signaux
+          Presse, recherches Google, Wikipédia, Bluesky, Mastodon, Reddit et Hacker News croisés ; en Monde, GitHub, Hugging Face, dev.to, Product Hunt et Steam nourrissent les thèmes Tech et Jeux vidéo. Un sujet présent sur plusieurs signaux
           pèse plus lourd, et chaque relevé que tu lances enrichit l&apos;historique (nouveau, en hausse, en baisse). Changer de zone ou de
           thème ne lance rien : ce sont des filtres.
         </p>

@@ -2,7 +2,7 @@ import { config } from "../config";
 import { groupArticles } from "../presse/regroupement";
 import { collectPress, mockPress } from "../presse/releve";
 import { hackerNewsFront, redditHot } from "../signals/reddit";
-import { devtoTop, githubTrending, huggingFaceTrending, lobstersHottest, productHunt, steam } from "../signals/tech";
+import { devtoTop, githubTrending, huggingFaceTrending, productHunt, steam } from "../signals/tech";
 import { bluesky, googleNews, googleTrends, mastodon, settleSignal, wikipedia, type SignalItem, type SignalResult } from "../signals";
 import { loadTrendsConfig, selectionFor } from "../trends/config";
 import { watchesRepo } from "../repo";
@@ -79,7 +79,6 @@ export async function runSnapshot(store: DashboardStore, zone: string): Promise<
     const tech = {
       github: githubTrending,
       huggingface: huggingFaceTrending,
-      lobsters: lobstersHottest,
       devto: devtoTop,
       producthunt: productHunt,
       steam,

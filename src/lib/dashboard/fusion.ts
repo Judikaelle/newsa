@@ -72,9 +72,8 @@ export function itemWeight(item: Pick<SignalItem, "signal" | "magnitude" | "risi
       return 4 + 3 * log10(m + 1); // m = étoiles ; 5 000 → 15
     case "huggingface":
       return 4 + 3 * log10(m + 1); // m = j'aime
-    case "lobsters":
     case "devto":
-      return 4 + 3 * log10(m + 1); // m = points, réactions
+      return 4 + 3 * log10(m + 1); // m = réactions
     case "producthunt":
       return 4 + m / 2; // m = rang inversé (pas de votes)
     case "steam":
@@ -138,7 +137,6 @@ const PREFIX: Readonly<Record<SignalId, string>> = {
   mastodon: "M",
   github: "GH",
   huggingface: "HF",
-  lobsters: "L",
   devto: "DV",
   producthunt: "PH",
   steam: "S",
@@ -156,7 +154,6 @@ const SECTION: Readonly<Record<SignalId, string>> = {
   mastodon: "Mastodon : liens qui circulent",
   github: "GitHub : dépôts récents qui gagnent le plus d'étoiles (spécialisé)",
   huggingface: "Hugging Face : modèles d'IA en tendance (spécialisé)",
-  lobsters: "Lobsters : une des développeurs (spécialisé)",
   devto: "dev.to : articles de développeurs les plus appréciés (spécialisé)",
   producthunt: "Product Hunt : lancements d'applications (spécialisé)",
   steam: "Steam : jeux qui grimpent et meilleures ventes (spécialisé)",

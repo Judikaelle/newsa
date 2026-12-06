@@ -22,7 +22,6 @@ const UNIT: Readonly<Record<SignalId, (n: number) => string>> = {
   mastodon: (n) => `${formatCount(n)} partages Mastodon`,
   github: (n) => `${formatCount(n)} étoiles GitHub`,
   huggingface: (n) => `${formatCount(n)} j'aime Hugging Face`,
-  lobsters: (n) => `${formatCount(n)} pts Lobsters`,
   devto: (n) => `${formatCount(n)} réactions dev.to`,
   producthunt: () => "sur Product Hunt",
   steam: (n) => (n >= 10_000 ? `${formatCount(n)} joueurs Steam` : "dans les ventes Steam"),

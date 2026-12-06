@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isSpecializedOnly } from "@/lib/signals";
-import { parseDevto, parseGithub, parseHuggingFace, parseLobsters, parseProductHunt, steamRisers, steamTopSellers } from "@/lib/signals/tech";
+import { parseDevto, parseGithub, parseHuggingFace, parseProductHunt, steamRisers, steamTopSellers } from "@/lib/signals/tech";
 import { itemWeight } from "@/lib/dashboard/fusion";
 import { signalPills } from "@/lib/dashboard/labels";
 
@@ -10,9 +10,8 @@ describe("sources spécialisées", () => {
     expect(r).toMatchObject({ signal: "github", title: "a/b : Un outil", magnitude: 4775 });
     expect(r?.detail).toContain("Rust");
   });
-  it("Hugging Face, Lobsters, dev.to", () => {
+  it("Hugging Face, dev.to", () => {
     expect(parseHuggingFace([{ id: "org/m", likes: 12, trendingScore: 900, pipeline_tag: "text-generation" }])[0]).toMatchObject({ url: "https://huggingface.co/org/m", magnitude: 12 });
-    expect(parseLobsters([{ title: "T", url: "", comments_url: "https://lobste.rs/s/x", score: 60, tags: ["python"] }])[0]?.url).toBe("https://lobste.rs/s/x");
     const dev = parseDevto([
       { title: "A", url: "https://dev.to/a", public_reactions_count: 5 },
       { title: "B", url: "https://dev.to/b", public_reactions_count: 50 },
