@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ollamaKey, parseFlathub, parseOllamaLibrary, withOllamaBadges } from "@/lib/radar";
+import { ollamaKey, parseFlathub, parseOllamaLibrary, uniqueByUrl, withOllamaBadges } from "@/lib/radar";
 
 describe("Pastille Ollama", () => {
   it("lit la bibliothèque", () => {
@@ -38,5 +38,12 @@ describe("Flathub", () => {
     expect(a).toMatchObject({ url: "https://flathub.org/apps/org.vinegarhq.Sober", chips: ["Jeu"], createdAt: "2023-11-14T22:13:20.000Z" });
     expect(a!.metric).toMatch(/^1\s040 installations ce mois$/);
     expect(a!.badges?.[0]?.text).toBe("Éditeur vérifié");
+  });
+});
+
+describe("Doublons", () => {
+  it("garde le premier élément de chaque lien", () => {
+    const it = (title: string, url: string) => ({ title, url, description: null, metric: "", chips: [], extra: [], createdAt: null });
+    expect(uniqueByUrl([it("A", "u1"), it("B", "u2"), it("A bis", "u1")]).map((x) => x.title)).toEqual(["A", "B"]);
   });
 });

@@ -903,6 +903,15 @@ async function fetchSource(source: RadarSource, f: RadarFilters): Promise<{ item
   }
 }
 
+/**
+ * Un seul élément par lien : l'API Product Hunt renvoie parfois le même produit sur deux pages,
+ * et React, qui identifie les lignes par leur lien, laisse alors des lignes fantômes en changeant d'onglet. Pure, testée.
+ */
+export function uniqueByUrl(items: readonly RadarItem[]): RadarItem[] {
+  const seen = new Set<string>();
+  return items.filter((it) => !seen.has(it.url) && Boolean(seen.add(it.url)));
+}
+
 /** Clé d'une liste : la source et ses seuls filtres utiles. Pure. */
 export function radarKey(source: RadarSource, f: RadarFilters): string {
   const relevant = { github: [f.mode, f.period, f.language], huggingface: [f.hfPeriod], producthunt: [f.category, f.phPeriod], flathub: [f.flathub], hackernews: [f.lbPeriod], jdh: [f.tag, f.lbPeriod], steam: [f.steam] }[source];
@@ -929,7 +938,8 @@ export async function loadRadar(source: RadarSource, f: RadarFilters, fresh = fa
   const hit = cache().get(key);
   if (hit && !fresh && Date.now() - hit.at < TTL_MS) return { items: hit.items, fetchedAt: new Date(hit.at).toISOString(), error: null, ...(hit.notice ? { notice: hit.notice } : {}) };
   try {
-    const { items, notice } = await fetchSource(source, f);
+    const { items: raw, notice } = await fetchSource(source, f);
+    const items = uniqueByUrl(raw);
     cache().set(key, { at: Date.now(), items, ...(notice ? { notice } : {}) });
     return { items, fetchedAt: new Date().toISOString(), error: null, ...(notice ? { notice } : {}) };
   } catch (e) {
