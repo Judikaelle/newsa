@@ -1,5 +1,7 @@
 # Newsa
 
+**Français** · [English](README.en.md)
+
 Ta veille personnelle des 30 derniers jours : tu tapes un sujet, Newsa lit Reddit, Hacker News, YouTube, la presse… et une IA rédige un brief sourcé. Une app locale, sur ton ordinateur.
 
 ## Installer
