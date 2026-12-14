@@ -1,58 +1,53 @@
 # Newsa
 
-Ta veille personnelle sur les 30 derniers jours. Tu tapes un sujet, Newsa interroge Reddit, Hacker News, X, YouTube, GitHub, Polymarket, le web… via le moteur open source [last30days](https://github.com/mvanhorn/last30days-skill), classe ce qui a vraiment fait réagir, puis Claude Code rédige un brief sourcé en français.
+Ta veille personnelle des 30 derniers jours : tu tapes un sujet, Newsa lit Reddit, Hacker News, YouTube, la presse… et une IA rédige un brief sourcé. Une app locale, sur ton ordinateur.
 
-- **Rechercher** : un sujet ou « A vs B », un brief en quelques minutes.
-- **Veille** : des sujets suivis, relancés chaque jour ou chaque semaine. Chaque brief signale ce qui a changé depuis le précédent.
-- **Tendances** : ce qui accélère dans un domaine, sans avoir à le nommer.
+## Installer
 
-App locale, pour une personne. Chacun l'installe sur son ordinateur avec son propre abonnement Claude et ses propres clés. Tes données restent sur ta machine (`data/`), et le serveur n'écoute que sur `127.0.0.1`.
+### 1. Les prérequis
 
-## Prérequis
+Node.js 22.13 ou plus, Python 3.12 ou plus, et git.
 
-Linux ou macOS.
+| Système | Commande |
+| --- | --- |
+| Ubuntu / Debian | `sudo apt install git python3`, et Node 22 depuis [nodejs.org](https://nodejs.org) (celui d'apt est souvent trop ancien) |
+| Fedora | `sudo dnf install git python3 nodejs` |
+| Arch / CachyOS | `sudo pacman -S git python nodejs npm` |
+| macOS | `brew install git python@3.13 node` |
 
-| Outil | Version | Installation |
-| --- | --- | --- |
-| Node.js | 22.13 ou plus | [nodejs.org](https://nodejs.org), ou `brew install node` |
-| Python | 3.12 ou plus | souvent déjà présent (`python3 --version`), sinon le gestionnaire de paquets ou `brew install python@3.13` |
-| git | — | souvent déjà présent |
-| Claude Code | facultatif | `npm i -g @anthropic-ai/claude-code`, puis `claude` une fois pour te connecter |
-| Ollama | facultatif, à la place de Claude Code | [ollama.com](https://ollama.com), puis `ollama pull qwen3:8b` |
-| yt-dlp | facultatif | `pipx install yt-dlp` ou `brew install yt-dlp` (YouTube et podcasts) |
-
-Aucune clé d'API n'est nécessaire. Sans Claude Code ni Ollama, Newsa produit un brief brut, sans IA.
-
-## Installation
+### 2. Newsa
 
 ```bash
 git clone https://github.com/Judikaelle/newsa.git
 cd newsa
-npm run setup     # Python 3.12+, moteur last30days, .env.local, npm install, build, fenêtre de bureau
-npm start         # http://localhost:3030
+npm run setup
 ```
 
-Au premier lancement, l'accueil propose la page **Installation** (`/installation`) :
+`npm run setup` télécharge le moteur de recherche, installe les dépendances, construit l'app et sa fenêtre de bureau, et, sur Linux, ajoute Newsa au menu des applications. Compte quelques minutes. En cas d'erreur, ce sont ses dernières lignes qui comptent.
 
-1. elle vérifie Node, Python, le moteur, Claude Code et yt-dlp, et donne la commande à lancer pour ce qui manque ;
-2. elle t'envoie vers **Réglages › Mes sources** : zones suivies, thèmes des Tendances, flux de presse (en retirer, en ajouter), subreddits, onglets du Radar et langue des briefs ;
-3. puis vers **Réglages › Clés**, pour les sources facultatives.
+### 3. Lancer
 
-Tes choix sont enregistrés dans `data/reglages.json`. `config/tendances.json` reste le réglage par défaut : une mise à jour de Newsa ne les écrase pas.
+- **Linux** : Newsa dans le menu des applications ;
+- **macOS** : `scripts/lancer.sh` ;
+- **partout** : `npm start`, puis http://localhost:3030.
 
-Pour essayer l'interface sans réseau, mets `NEWSA_MOCK=1` dans `.env.local` : le moteur renvoie alors des données factices.
+Au premier lancement, l'accueil propose la page **Installation** : elle vérifie que tout est en place et mène aux réglages.
 
-### Ouvrir Newsa comme une application
+### 4. Régler, depuis l'app (facultatif)
 
-Sur Linux, `npm run setup` ajoute Newsa au menu des applications : il s'ouvre comme une application, dans sa propre fenêtre. L'entrée lance `scripts/lancer.sh`, qui démarre le serveur s'il ne tourne pas, puis ouvre la fenêtre de bureau (ou le navigateur si elle n'est pas installée). Sur macOS, lance `scripts/lancer.sh`. Le serveur continue après la fermeture de la fenêtre, et s'arrête à la fin de ta session.
+- **IA qui rédige** :
+  - **Claude Code**, la meilleure qualité, avec un abonnement Claude : `npm i -g @anthropic-ai/claude-code`, puis `claude` une fois pour se connecter ;
+  - **Ollama**, gratuit et local : [ollama.com](https://ollama.com), puis `ollama pull qwen3:8b` ;
+  - **aucune** : briefs bruts.
+- **Mes sources** : zones, thèmes, flux de presse, subreddits, onglets du Radar, langue.
+- **Clés** : TikTok, Instagram, Threads, X, Bluesky, recherche web, Product Hunt. Sans elles, Newsa lit déjà Reddit, Hacker News, GitHub, Polymarket et la presse.
+- **YouTube et podcasts** : `pipx install yt-dlp`, ou le gestionnaire de paquets.
 
-Pour le démarrer automatiquement à l'ouverture de session (Linux avec systemd) :
-
-```bash
-bash scripts/install-service.sh
-```
+Tes choix sont enregistrés dans `data/reglages.json`, et les clés dans `~/.config/last30days/.env`. Une mise à jour de Newsa n'y touche pas.
 
 ### Mettre à jour
+
+Dans le dossier `newsa` :
 
 ```bash
 git pull
@@ -61,6 +56,22 @@ npm run build
 ```
 
 Puis relance Newsa. Le moteur last30days se met à jour depuis Réglages › Système.
+
+### Bon à savoir
+
+- La fenêtre de bureau lance `scripts/lancer.sh` : il démarre le serveur s'il ne tourne pas, puis ouvre la fenêtre (ou le navigateur si elle n'est pas installée). Le serveur continue après la fermeture de la fenêtre et s'arrête à la fin de ta session.
+- Pour le démarrer automatiquement à l'ouverture de session (Linux avec systemd) : `bash scripts/install-service.sh`.
+- Pour essayer l'interface sans réseau : `NEWSA_MOCK=1` dans `.env.local`, le moteur renvoie alors des données factices.
+
+## Ce que fait Newsa
+
+Ta veille personnelle sur les 30 derniers jours. Tu tapes un sujet, Newsa interroge Reddit, Hacker News, X, YouTube, GitHub, Polymarket, le web… via le moteur open source [last30days](https://github.com/mvanhorn/last30days-skill), classe ce qui a vraiment fait réagir, puis une IA (Claude Code, ou Ollama en local) rédige un brief sourcé en français.
+
+- **Rechercher** : un sujet ou « A vs B », un brief en quelques minutes.
+- **Veille** : des sujets suivis, relancés chaque jour ou chaque semaine. Chaque brief signale ce qui a changé depuis le précédent.
+- **Tendances** : ce qui accélère dans un domaine, sans avoir à le nommer.
+
+App locale, pour une personne. Chacun l'installe sur son ordinateur avec sa propre IA et ses propres clés. Tes données restent sur ta machine (`data/`), et le serveur n'écoute que sur `127.0.0.1`.
 
 ## Comment la synthèse utilise Claude Code
 
