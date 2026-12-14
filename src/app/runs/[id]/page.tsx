@@ -81,6 +81,7 @@ export default async function RunPage({ params }: Props) {
           <StatusTag status={run.status} cancelled={isCancelled(run)} />
           <span>{formatDateTime(run.createdAt)}</span>
           {run.synthProvider === "claude-code" && <span>Rédigé par Claude Code</span>}
+          {run.synthProvider === "ollama" && <span>Rédigé par une IA locale (Ollama)</span>}
           {run.synthProvider === "none" && <span>Brief brut, sans IA</span>}
           {run.watchId && <Link href="/veille" className="text-link hover:underline">Sujet suivi</Link>}
         </div>
@@ -197,7 +198,7 @@ function ResearchBody({ run, reportJson }: { run: Run; reportJson: string }) {
         {run.briefMd && <Markdown>{splitFollowups(run.briefMd).body}</Markdown>}
         {run.briefMd && <Followups queries={splitFollowups(run.briefMd).queries} />}
         <Actions run={run} />
-        <div className="print:hidden"><BriefQuestions runId={run.id} questions={questionsRepo().list(run.id)} enabled={config().synthProvider === "claude-code"} /></div>
+        <div className="print:hidden"><BriefQuestions runId={run.id} questions={questionsRepo().list(run.id)} enabled={config().synthProvider !== "none"} /></div>
       </div>
       <aside className="space-y-10 xl:border-l xl:border-line xl:pl-8 print:hidden">
         <AttentionChart query={run.topic} langs={["fr", "en"]} />

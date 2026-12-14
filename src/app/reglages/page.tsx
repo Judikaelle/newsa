@@ -10,7 +10,7 @@ import { readRateLimits } from "@/lib/claude-limits";
 import type { RateWindow } from "@/lib/synth/claude-code";
 import { inputCls, quietBtn, selectCls } from "@/components/ui";
 import { listBackups } from "@/lib/backup";
-import { config } from "@/lib/config";
+import { aiName, config } from "@/lib/config";
 import { dashboardStore } from "@/lib/dashboard/scheduler";
 import { diagnose, doctor, type SourceDoctor } from "@/lib/engine/runner";
 import { formatCount, formatDateTime, relativeTime, sourceLabel } from "@/lib/format";
@@ -20,7 +20,7 @@ import { readCredits, scrapeCreatorsKey } from "@/lib/signals/reddit";
 import { loadTrendsConfig } from "@/lib/trends/config";
 import { usageSummary, type UsageSummary } from "@/lib/usage";
 import { readUserSettings } from "@/lib/user-settings";
-import { ApiKeys, MySources } from "./mes-reglages";
+import { AiChoice, ApiKeys, MySources } from "./mes-reglages";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Réglages" };
@@ -32,6 +32,7 @@ const SECTIONS = [
   ["consommation", "Consommation"],
   ["mes-sources", "Mes sources"],
   ["cles", "Clés"],
+  ["ia", "IA"],
   ["sources", "Sources"],
   ["lecture", "Lecture"],
   ["tendances", "Tendances"],
@@ -157,7 +158,7 @@ function SourceChips({ list, tone }: { list: SourceDoctor[]; tone: string }) {
   );
 }
 
-type Props = { searchParams: Promise<{ moteur?: string; message?: string; sources?: string; cle?: string }> };
+type Props = { searchParams: Promise<{ moteur?: string; message?: string; sources?: string; cle?: string; ia?: string }> };
 
 export default async function SettingsPage({ searchParams }: Props) {
   const params = firstParams(await searchParams);
@@ -400,6 +401,10 @@ export default async function SettingsPage({ searchParams }: Props) {
           <MySources s={readUserSettings(cfg.dataDir)} language={cfg.briefLanguage} message={params.sources} />
         </Card>
 
+        <Card id="ia" title="IA qui rédige">
+          <AiChoice message={params.ia} />
+        </Card>
+
         <Card id="cles" title="Clés des sources">
           <ApiKeys message={params.cle} />
         </Card>
@@ -437,7 +442,7 @@ export default async function SettingsPage({ searchParams }: Props) {
           <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
             {(
               [
-                ["Rédaction des briefs", cfg.synthProvider === "claude-code" ? `Claude Code${cfg.claudeModel ? ` (${cfg.claudeModel})` : ""}` : "Sans IA (brief brut)"],
+                ["Rédaction des briefs", cfg.synthProvider === "claude-code" ? `Claude Code${cfg.claudeModel ? ` (${cfg.claudeModel})` : ""}` : cfg.synthProvider === "ollama" ? aiName(cfg) : "Sans IA (brief brut)"],
                 ["Langue des briefs", cfg.briefLanguage],
                 ["Python", cfg.python],
                 ["Moteur last30days", `${engineInstalled ?? "version inconnue"} · ${cfg.engineDir}`],

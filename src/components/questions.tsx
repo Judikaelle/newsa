@@ -43,10 +43,10 @@ export function BriefQuestions({ runId, questions, enabled }: { runId: string; q
           />
           <AskButton />
           <CostHint cost={{ kind: "question" }} />
-          <p className="text-xs text-muted">Claude répond uniquement à partir des preuves de ce brief, liens à l&apos;appui.</p>
+          <p className="text-xs text-muted">L&apos;IA répond uniquement à partir des preuves de ce brief, liens à l&apos;appui.</p>
         </form>
       ) : (
-        <p className="text-sm text-muted">Les questions demandent Claude Code (NEWSA_SYNTH_PROVIDER=claude-code).</p>
+        <p className="text-sm text-muted">Les questions demandent une IA : Claude Code ou Ollama, à choisir dans Réglages.</p>
       )}
     </section>
   );

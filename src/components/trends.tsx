@@ -53,7 +53,7 @@ function PressSection({ signal }: { signal: Signal<PressReport> }) {
       {report && (
         <div className="space-y-4">
           {report.method === "mots" && report.topics.length > 0 && (
-            <p className="text-sm text-muted">Regroupement automatique par mots communs (Claude indisponible) : les noms de sujets sont des titres d&apos;articles.</p>
+            <p className="text-sm text-muted">Regroupement automatique par mots communs (IA indisponible) : les noms de sujets sont des titres d&apos;articles.</p>
           )}
           {down.length > 0 && (
             <p className="text-sm text-warn">Flux indisponibles : {down.map((f) => `${f.nom} (${f.error ?? "erreur"})`).join(", ")}</p>
@@ -121,7 +121,7 @@ function CommunitySection({ signal }: { signal: Signal<DiscoveryReport> }) {
     <section aria-labelledby="communautes">
       <SectionHeader
         title="Ce qui fait réagir"
-        subtitle={direct ? "Publications qui montent sur Reddit et Hacker News, triées par Claude selon le thème." : "Sujets qui accélèrent sur Reddit et Hacker News, classés par vitesse de propagation."}
+        subtitle={direct ? "Publications qui montent sur Reddit et Hacker News, triées par l'IA selon le thème." : "Sujets qui accélèrent sur Reddit et Hacker News, classés par vitesse de propagation."}
       />
       <SignalProblem signal={signal} none="Aucune communauté configurée pour cette zone et ce thème." />
       {report && (

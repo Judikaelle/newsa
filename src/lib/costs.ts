@@ -78,6 +78,7 @@ function onPath(bin: string): boolean {
 export function aiEngine(): AiEngine | null {
   const cfg = config();
   if (cfg.synthProvider === "claude-code" && onPath(cfg.claudeBin)) return { label: "Claude" };
+  if (cfg.synthProvider === "ollama" && cfg.ollamaModel) return { label: "IA locale" };
   return null;
 }
 

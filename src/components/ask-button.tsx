@@ -8,7 +8,7 @@ export function AskButton() {
   const { pending } = useFormStatus();
   return (
     <button className={primaryBtn} disabled={pending} aria-busy={pending}>
-      {pending ? "Claude réfléchit…" : "Demander"}
+      {pending ? "L'IA réfléchit…" : "Demander"}
     </button>
   );
 }

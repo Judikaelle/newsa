@@ -382,19 +382,19 @@ export function Dashboard({
               <form action={summarizeDashboard} className="mt-3">
                 <input type="hidden" name="zone" value={view.zone} />
                 <input type="hidden" name="theme" value={theme} />
-                <SubmitButton label="Réécrire" pending="Claude réécrit…" className="text-sm text-link hover:underline disabled:opacity-60" />
+                <SubmitButton label="Réécrire" pending="L'IA réécrit…" className="text-sm text-link hover:underline disabled:opacity-60" />
               </form>
             </details>
           ) : (
             <form action={summarizeDashboard} className="flex flex-wrap items-center gap-3">
               <input type="hidden" name="zone" value={view.zone} />
               <input type="hidden" name="theme" value={theme} />
-              <SubmitButton label="Résumer ce relevé" pending="Claude rédige le brief…" className={quietBtn} />
+              <SubmitButton label="Résumer ce relevé" pending="L'IA rédige le brief…" className={quietBtn} />
               <CostHint cost={{ kind: "resume" }} />
               <span className="text-sm text-muted">Un brief de deux minutes : ce qui monte, ce qui est nouveau, ce qui retombe.</span>
             </form>
           )}
-          {summaryFailed && <p className="text-sm text-warn">Le résumé n&apos;a pas pu être rédigé (Claude indisponible ?). Réessaie dans un instant.</p>}
+          {summaryFailed && <p className="text-sm text-warn">Le résumé n&apos;a pas pu être rédigé (IA indisponible ?). Réessaie dans un instant.</p>}
         </section>
       )}
 

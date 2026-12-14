@@ -1,4 +1,6 @@
-import { saveApiKey, saveMySources } from "@/app/actions";
+import { saveAi, saveApiKey, saveMySources } from "@/app/actions";
+import { aiName, config } from "@/lib/config";
+import { ollamaModels } from "@/lib/synth/claude-code";
 import { SubmitButton } from "@/components/submit-button";
 import { inputCls, primaryBtn, quietBtn, selectCls } from "@/components/ui";
 import { KEYS, keyValue } from "@/lib/keys";
@@ -323,5 +325,57 @@ export function ApiKeys({ message }: { message?: string }) {
         variable du même nom dans .env.local l&apos;emporte.
       </p>
     </div>
+  );
+}
+
+/** Choix de l'IA qui rédige les briefs, les Tendances et les réponses. */
+export async function AiChoice({ message }: { message?: string }) {
+  const cfg = config();
+  const models = await ollamaModels(cfg.ollamaUrl);
+  const current = cfg.ollamaModel ?? models?.[0] ?? "";
+  return (
+    <form action={saveAi} className="space-y-4">
+      {message === "ok" && <p className="text-sm text-ok">Enregistré : {aiName(cfg)}. Utilisée dès la prochaine action.</p>}
+      <fieldset className="space-y-2">
+        <legend className="sr-only">IA qui rédige</legend>
+        {(
+          [
+            ["claude-code", "Claude Code", "Ton abonnement Claude. La meilleure qualité de rédaction."],
+            ["ollama", "Ollama, IA locale", "Gratuit, rien ne quitte ta machine. Plus lent, et la qualité dépend du modèle et de ta carte graphique."],
+            ["none", "Aucune", "Briefs bruts : les preuves classées, sans texte rédigé."],
+          ] as const
+        ).map(([id, label, hint]) => (
+          <label key={id} className="flex items-start gap-2 text-sm">
+            <input type="radio" name="ia" value={id} defaultChecked={cfg.synthProvider === id} className={`mt-1 ${box}`} />
+            <span>
+              {label}
+              <span className="block text-xs text-muted">{hint}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <label className="block space-y-1.5">
+        <span className="text-sm font-medium">Modèle Ollama</span>
+        {models?.length ? (
+          <select name="modele" defaultValue={current} className={selectCls}>
+            {models.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input name="modele" defaultValue={current} placeholder="qwen3:8b" maxLength={100} className={`${inputCls} w-56`} />
+        )}
+        <span className="block text-xs text-muted">
+          {models === null
+            ? `Ollama ne répond pas sur ${cfg.ollamaUrl} : lance « ollama serve », puis recharge la page.`
+            : models.length
+              ? "Un modèle d'au moins 8 milliards de paramètres donne des briefs lisibles."
+              : "Aucun modèle installé : par exemple « ollama pull qwen3:8b »."}
+        </span>
+      </label>
+      <button className={quietBtn}>Enregistrer</button>
+    </form>
   );
 }

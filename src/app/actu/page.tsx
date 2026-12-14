@@ -70,7 +70,7 @@ export default async function ActuPage({ searchParams }: Props) {
             <input type="hidden" name="topic" value={q} />
             <input type="hidden" name="depth" value="default" />
             <button className={quietBtn}>Faire un brief sur « {truncate(q, 40)} »</button>
-            <span className="text-sm text-muted">presse et réseaux, rédigé par Claude</span>
+            <span className="text-sm text-muted">presse et réseaux, rédigé par l&apos;IA</span>
           </form>
         </section>
       ) : (

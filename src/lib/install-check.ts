@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { config } from "./config";
 import { runProcess } from "./proc";
+import { ollamaModels } from "./synth/claude-code";
 
 /** Ce dont Newsa a besoin sur la machine, vérifié à la demande (page Installation). */
 
@@ -32,7 +33,7 @@ export function pythonOk(v: string | null): boolean {
 
 export async function installChecks(): Promise<Check[]> {
   const cfg = config();
-  const [py, claude, ytdlp] = await Promise.all([version(cfg.python), version(cfg.claudeBin), version("yt-dlp")]);
+  const [py, claude, ytdlp, models] = await Promise.all([version(cfg.python), version(cfg.claudeBin), version("yt-dlp"), ollamaModels(cfg.ollamaUrl)]);
   const engine = fs.existsSync(cfg.engineScript);
   const node = Number(process.versions.node.split(".")[0]);
   return [
@@ -51,13 +52,35 @@ export async function installChecks(): Promise<Check[]> {
       detail: engine ? cfg.engineDir : "pas encore installé",
       fix: engine ? null : "npm run setup",
     },
-    {
-      name: "Claude Code (rédaction des briefs)",
-      ok: Boolean(claude) || cfg.synthProvider === "none",
-      required: false,
-      detail: cfg.synthProvider === "none" ? "désactivé : briefs bruts, sans IA" : (claude ?? "introuvable : les briefs restent bruts"),
-      fix: claude || cfg.synthProvider === "none" ? null : "npm i -g @anthropic-ai/claude-code, puis lance « claude » une fois pour te connecter",
-    },
+    cfg.synthProvider === "ollama"
+      ? {
+          name: "Ollama (IA locale qui rédige)",
+          ok: Boolean(cfg.ollamaModel && models?.includes(cfg.ollamaModel)),
+          required: false,
+          detail:
+            models === null
+              ? `ne répond pas sur ${cfg.ollamaUrl}`
+              : !cfg.ollamaModel
+                ? "aucun modèle choisi"
+                : models.includes(cfg.ollamaModel)
+                  ? `modèle ${cfg.ollamaModel}`
+                  : `modèle ${cfg.ollamaModel} pas installé`,
+          fix:
+            models === null
+              ? "Installe Ollama (https://ollama.com), puis lance : ollama serve"
+              : cfg.ollamaModel && !models.includes(cfg.ollamaModel)
+                ? `ollama pull ${cfg.ollamaModel}`
+                : cfg.ollamaModel
+                  ? null
+                  : "Choisis un modèle dans Réglages › IA qui rédige",
+        }
+      : {
+          name: "Claude Code (rédaction des briefs)",
+          ok: Boolean(claude) || cfg.synthProvider === "none",
+          required: false,
+          detail: cfg.synthProvider === "none" ? "désactivé : briefs bruts, sans IA" : (claude ?? "introuvable : les briefs restent bruts"),
+          fix: claude || cfg.synthProvider === "none" ? null : "npm i -g @anthropic-ai/claude-code, puis lance « claude » une fois pour te connecter, ou choisis Ollama dans Réglages",
+        },
     {
       name: "yt-dlp (YouTube et podcasts)",
       ok: Boolean(ytdlp),

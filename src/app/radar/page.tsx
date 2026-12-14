@@ -199,7 +199,7 @@ export default async function RadarPage({ searchParams }: Props) {
   const source = RADAR_SOURCES.find((s) => s.id === p.source)?.id ?? visibleSources()[0]!.id;
   const f = radarFilters(p);
   const favs = favoriteUrls();
-  const briefEnabled = config().synthProvider === "claude-code";
+  const briefEnabled = config().synthProvider !== "none";
   const briefCost = costInfo({ kind: "brief" }).text;
 
   if (showFavorites) {

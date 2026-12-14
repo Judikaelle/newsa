@@ -18,9 +18,10 @@ Linux ou macOS.
 | Python | 3.12 ou plus | souvent déjà présent (`python3 --version`), sinon le gestionnaire de paquets ou `brew install python@3.13` |
 | git | — | souvent déjà présent |
 | Claude Code | facultatif | `npm i -g @anthropic-ai/claude-code`, puis `claude` une fois pour te connecter |
+| Ollama | facultatif, à la place de Claude Code | [ollama.com](https://ollama.com), puis `ollama pull qwen3:8b` |
 | yt-dlp | facultatif | `pipx install yt-dlp` ou `brew install yt-dlp` (YouTube et podcasts) |
 
-Aucune clé d'API n'est nécessaire. Sans Claude Code, Newsa produit un brief brut, sans IA.
+Aucune clé d'API n'est nécessaire. Sans Claude Code ni Ollama, Newsa produit un brief brut, sans IA.
 
 ## Installation
 
@@ -43,7 +44,7 @@ Pour essayer l'interface sans réseau, mets `NEWSA_MOCK=1` dans `.env.local` : l
 
 ### Ouvrir Newsa comme une application
 
-`scripts/lancer.sh` démarre le serveur s'il ne tourne pas, puis ouvre la fenêtre de bureau (ou le navigateur si elle n'est pas installée). Fais-en un raccourci dans ton menu d'applications. Le serveur continue après la fermeture de la fenêtre, et s'arrête à la fin de ta session.
+Sur Linux, `npm run setup` ajoute Newsa au menu des applications : il s'ouvre comme une application, dans sa propre fenêtre. L'entrée lance `scripts/lancer.sh`, qui démarre le serveur s'il ne tourne pas, puis ouvre la fenêtre de bureau (ou le navigateur si elle n'est pas installée). Sur macOS, lance `scripts/lancer.sh`. Le serveur continue après la fermeture de la fenêtre, et s'arrête à la fin de ta session.
 
 Pour le démarrer automatiquement à l'ouverture de session (Linux avec systemd) :
 
@@ -67,7 +68,11 @@ Après la collecte, Newsa appelle `claude -p` (mode non interactif) avec ton abo
 
 Si Claude Code est absent ou échoue, le brief brut est conservé et la raison s'affiche sur la page. La collecte n'est jamais perdue.
 
-Réglages dans `.env.local` : `NEWSA_SYNTH_PROVIDER` (`claude-code` ou `none`), `NEWSA_CLAUDE_MODEL` (ex. `sonnet`, vide = défaut), `NEWSA_BRIEF_LANGUAGE`.
+### Ou une IA locale, avec Ollama
+
+Dans **Réglages › IA qui rédige**, choisis Ollama et un modèle installé (`ollama pull qwen3:8b`, puis `ollama serve`). Gratuit, et rien ne quitte ta machine. Les briefs, les Tendances, les fiches et les questions passent alors par ce modèle. Compte une à quelques minutes par brief avec une carte graphique récente. Un modèle d'au moins 8 milliards de paramètres donne des briefs lisibles.
+
+Réglages dans `.env.local` : `NEWSA_SYNTH_PROVIDER` (`claude-code`, `ollama` ou `none`), `NEWSA_OLLAMA_URL`, `NEWSA_OLLAMA_MODEL`, `NEWSA_CLAUDE_MODEL` (ex. `sonnet`, vide = défaut), `NEWSA_BRIEF_LANGUAGE`.
 
 ## Activer plus de sources
 

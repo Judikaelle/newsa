@@ -1,7 +1,7 @@
 import { config } from "../config";
 import type { ParsedResearch } from "../engine/schema";
 import type { PressHit } from "../presse/search";
-import { claudeCodeSynthesizer } from "./claude-code";
+import { aiSynthesizer } from "./claude-code";
 import { rawSynthesizer } from "./raw";
 
 export interface SynthesisInput {
@@ -20,7 +20,8 @@ export interface Synthesizer {
 }
 
 export function getSynthesizer(): Synthesizer {
-  return config().synthProvider === "claude-code" ? claudeCodeSynthesizer : rawSynthesizer;
+  const p = config().synthProvider;
+  return p === "none" ? rawSynthesizer : aiSynthesizer(p);
 }
 
 export { rawSynthesizer };

@@ -16,7 +16,7 @@ interface Snapshot {
 const STEP_TEXT: Record<RunStatus, string> = {
   queued: "En attente : un autre run est en cours.",
   collecting: "Le moteur interroge les sources en parallèle. Compte quelques minutes.",
-  synthesizing: "Collecte terminée. Claude rédige le brief.",
+  synthesizing: "Collecte terminée. L'IA rédige le brief.",
   done: "Prêt.",
   failed: "Échec.",
 };

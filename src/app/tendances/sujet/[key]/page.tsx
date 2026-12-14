@@ -143,14 +143,14 @@ export default async function TopicPage({ params, searchParams }: Props) {
         {sheet ? (
           <Markdown>{sheet.markdown}</Markdown>
         ) : (
-          <p className="text-sm text-muted">En bref, chronologie, acteurs et positions, points de vue opposés, enjeux : toujours le même plan, rédigé par Claude à partir des lectures ci-dessous.</p>
+          <p className="text-sm text-muted">En bref, chronologie, acteurs et positions, points de vue opposés, enjeux : toujours le même plan, rédigé par l&apos;IA à partir des lectures ci-dessous.</p>
         )}
         <form action={writeTopicSheet}>
           <input type="hidden" name="key" value={key} />
           <CostHint cost={{ kind: "fiche" }} className="mb-2" />
-          <SubmitButton label={sheet ? "Mettre à jour la fiche" : "Rédiger la fiche"} pending="Claude rédige la fiche…" className={sheet ? quietBtn : primaryBtn} />
+          <SubmitButton label={sheet ? "Mettre à jour la fiche" : "Rédiger la fiche"} pending="L'IA rédige la fiche…" className={sheet ? quietBtn : primaryBtn} />
         </form>
-        {sheetFailed && <p className="text-sm text-warn">La fiche n&apos;a pas pu être rédigée (Claude indisponible ?). Réessaie dans un instant.</p>}
+        {sheetFailed && <p className="text-sm text-warn">La fiche n&apos;a pas pu être rédigée (IA indisponible ?). Réessaie dans un instant.</p>}
       </section>
 
       <div className="grid gap-10 lg:grid-cols-2">

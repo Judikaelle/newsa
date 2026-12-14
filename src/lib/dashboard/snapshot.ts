@@ -21,7 +21,7 @@ async function pressSignal(zone: string, signal: AbortSignal, log: (l: string) =
     articles: collected.articles,
     themeLabel: null,
     language: cfg.briefLanguage,
-    useClaude: cfg.synthProvider === "claude-code",
+    useClaude: cfg.synthProvider !== "none",
     signal,
     log,
   });
@@ -96,7 +96,7 @@ export async function runSnapshot(store: DashboardStore, zone: string): Promise<
       themes: trends.themes,
       zoneLabel,
       language: cfg.briefLanguage,
-      useClaude: cfg.synthProvider === "claude-code",
+      useClaude: cfg.synthProvider !== "none",
       signal,
       log,
     });

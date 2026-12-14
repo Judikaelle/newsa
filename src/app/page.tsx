@@ -98,7 +98,7 @@ function WeekReview({ failed }: { failed: boolean }) {
           Ta semaine
         </h2>
         <form action={writeWeekReview}>
-          <SubmitButton label={week ? "Refaire le bilan" : "Faire le bilan de ma semaine"} pending="Claude fait le bilan…" className={quietBtn} />
+          <SubmitButton label={week ? "Refaire le bilan" : "Faire le bilan de ma semaine"} pending="L'IA fait le bilan…" className={quietBtn} />
           <CostHint cost={{ kind: "semaine" }} className="mt-1 text-right" />
         </form>
       </div>
@@ -116,7 +116,7 @@ function WeekReview({ failed }: { failed: boolean }) {
       ) : (
         <p className="text-sm text-muted">Ce qui a dominé, ce qui est apparu, ce qui s&apos;est éteint, tes recherches : le bilan des 7 derniers jours, d&apos;après tes relevés.</p>
       )}
-      {failed && <p className="text-sm text-warn">Le bilan n&apos;a pas pu être rédigé (rien cette semaine, ou Claude indisponible).</p>}
+      {failed && <p className="text-sm text-warn">Le bilan n&apos;a pas pu être rédigé (rien cette semaine, ou IA indisponible).</p>}
     </section>
   );
 }

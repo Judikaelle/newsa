@@ -37,7 +37,7 @@ export async function runTrends(
   const zone = options.zone ?? DEFAULT_ZONE;
   const theme = options.theme ?? DEFAULT_THEME;
   const sel = selectionFor(trends, zone, theme);
-  const useClaude = cfg.synthProvider === "claude-code";
+  const useClaude = cfg.synthProvider !== "none";
   const themeLabel = theme === DEFAULT_THEME ? null : sel.themeLabel;
   const keyword = normalize(domain.trim());
 

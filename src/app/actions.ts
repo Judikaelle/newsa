@@ -364,3 +364,15 @@ export async function saveApiKey(form: FormData): Promise<void> {
   revalidatePath("/", "layout");
   redirect("/reglages?cle=ok#cles");
 }
+
+/** Page Réglages, « IA qui rédige » : Claude Code, Ollama (IA locale) ou aucune. */
+export async function saveAi(form: FormData): Promise<void> {
+  const { readUserSettings, writeUserSettings } = await import("@/lib/user-settings");
+  const { config, SynthProvider } = await import("@/lib/config");
+  const dir = config().dataDir;
+  const ia = SynthProvider.parse(form.get("ia"));
+  const model = z.string().trim().max(100).catch("").parse(form.get("modele"));
+  writeUserSettings(dir, { ...readUserSettings(dir), ia, ...(model ? { ollamaModele: model } : {}) });
+  revalidatePath("/", "layout");
+  redirect("/reglages?ia=ok#ia");
+}

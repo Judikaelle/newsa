@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { RunCancelledError } from "../cancel";
-import { config } from "../config";
+import { aiName, config } from "../config";
 import { runProcess } from "../proc";
 import { recordUsage } from "../usage";
 import { saveRateLimits } from "../claude-limits";
@@ -137,7 +137,9 @@ export function claudeMeta(stdout: string): { inputTokens?: number; outputTokens
   }
 }
 
+/** Appel à l'IA qui rédige : Claude Code, ou Ollama quand l'IA choisie est locale. */
 export async function askClaude(input: AskClaudeInput): Promise<string> {
+  if (config().synthProvider === "ollama") return askOllama(input);
   const started = Date.now();
   let stdout = "";
   let ok = false;
@@ -199,26 +201,83 @@ async function askClaudeOnce({ system, prompt, signal, timeoutMs = TIMEOUT_MS }:
   return parseClaudeOutput(res.stdout);
 }
 
-/** Extrait le premier objet JSON d'une réponse (Claude peut l'entourer de ```json). */
+/**
+ * Fenêtre de contexte demandée à Ollama : son réglage par défaut (quelques milliers de jetons)
+ * tronquerait sans prévenir les 40 preuves d'un brief.
+ */
+const OLLAMA_CONTEXT = 32_768;
+
+/** Corps de la requête /api/chat d'Ollama, sans flux. Pure, testée. */
+export function ollamaRequest(model: string, system: string, prompt: string): Record<string, unknown> {
+  return {
+    model,
+    stream: false,
+    messages: [
+      { role: "system", content: system },
+      { role: "user", content: prompt },
+    ],
+    options: { num_ctx: OLLAMA_CONTEXT },
+  };
+}
+
+/** IA locale : le serveur Ollama de la machine (gratuit, rien ne quitte l'ordinateur). */
+async function askOllama({ system, prompt, signal, timeoutMs = TIMEOUT_MS }: AskClaudeInput): Promise<string> {
+  const cfg = config();
+  if (!cfg.ollamaModel) throw new SynthesisError("Aucun modèle Ollama choisi : règle-le dans Réglages › IA qui rédige.");
+  const timeout = AbortSignal.timeout(timeoutMs);
+  let res: Response;
+  try {
+    res = await fetch(`${cfg.ollamaUrl}/api/chat`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(ollamaRequest(cfg.ollamaModel, system, prompt)),
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    });
+  } catch (e) {
+    if (signal?.aborted) throw new RunCancelledError();
+    if (timeout.aborted) throw new SynthesisError("Ollama a dépassé le délai.");
+    throw new SynthesisError(`Ollama ne répond pas (${cfg.ollamaUrl}) : lance « ollama serve ». ${(e as Error).message}`);
+  }
+  const data = (await res.json().catch(() => ({}))) as { message?: { content?: string }; error?: string };
+  if (!res.ok || data.error) throw new SynthesisError(`Ollama a renvoyé une erreur : ${data.error ?? res.status}`);
+  // Les modèles qui « réfléchissent » (qwen, deepseek…) peuvent glisser leur raisonnement entre <think>.
+  const text = (data.message?.content ?? "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+  if (!text) throw new SynthesisError("Ollama a renvoyé une réponse vide.");
+  return text;
+}
+
+/** Extrait le premier objet JSON d'une réponse (l'IA peut l'entourer de ```json). */
 export function extractJson(text: string): unknown {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
   const body = fenced?.[1] ?? text;
   const start = body.indexOf("{");
   const end = body.lastIndexOf("}");
-  if (start < 0 || end <= start) throw new SynthesisError("Claude n'a pas renvoyé de JSON.");
+  if (start < 0 || end <= start) throw new SynthesisError("L'IA n'a pas renvoyé de JSON.");
   try {
     return JSON.parse(body.slice(start, end + 1));
   } catch {
-    throw new SynthesisError("JSON de Claude illisible.");
+    throw new SynthesisError("JSON de l'IA illisible.");
   }
 }
 
-export const claudeCodeSynthesizer: Synthesizer = {
-  name: "claude-code",
+/** Brief rédigé par l'IA choisie (Claude Code ou Ollama) ; `name` est enregistré avec le brief. */
+export const aiSynthesizer = (name: "claude-code" | "ollama"): Synthesizer => ({
+  name,
   async synthesize({ topic, parsed, previousBrief, onLog, signal, press }) {
     const cfg = config();
     const prompt = buildSynthesisPrompt({ topic, parsed, language: cfg.briefLanguage, previousBrief, press });
-    onLog?.(`[Newsa] Synthèse avec Claude Code (${Math.round(prompt.length / 1000)} k caractères de preuves)…`);
+    onLog?.(`[Newsa] Synthèse avec ${aiName(cfg)} (${Math.round(prompt.length / 1000)} k caractères de preuves)…`);
     return askClaude({ system: SYSTEM_PROMPT, prompt, signal, purpose: "brief" });
   },
-};
+});
+
+/** Modèles installés dans Ollama (hors modèles d'embedding, qui ne savent pas écrire), ou null s'il ne répond pas. */
+export async function ollamaModels(url = config().ollamaUrl): Promise<string[] | null> {
+  try {
+    const res = await fetch(`${url}/api/tags`, { signal: AbortSignal.timeout(2000) });
+    const data = (await res.json()) as { models?: { name: string }[] };
+    return (data.models ?? []).map((m) => m.name).filter((n) => !/embed|bge-|minilm/i.test(n)).sort();
+  } catch {
+    return null;
+  }
+}

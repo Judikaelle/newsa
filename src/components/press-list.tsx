@@ -25,7 +25,7 @@ export function PressList({ hits, limit = 12 }: { hits: readonly PressHit[]; lim
           </li>
         ))}
       </ul>
-      {hits.length > limit && <p className="text-xs text-muted">et {hits.length - limit} autres articles, donnés à Claude pour le brief</p>}
+      {hits.length > limit && <p className="text-xs text-muted">et {hits.length - limit} autres articles, donnés à l'IA pour le brief</p>}
     </section>
   );
 }

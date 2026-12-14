@@ -14,7 +14,7 @@ export default async function InstallPage() {
     <div className="max-w-3xl space-y-10">
       <header className="space-y-3">
         <h1 className="display text-[clamp(2.2rem,5vw,3.6rem)]">Installation</h1>
-        <p className="text-lg text-muted">Trois étapes pour régler Newsa à ta façon. Tu peux revenir ici quand tu veux.</p>
+        <p className="text-lg text-muted">Quatre étapes pour régler Newsa à ta façon. Tu peux revenir ici quand tu veux.</p>
       </header>
 
       <section aria-labelledby="etape1" className="space-y-4">
@@ -58,6 +58,16 @@ export default async function InstallPage() {
         <p className="text-sm text-muted">TikTok, Instagram, Threads, X, Bluesky, la recherche web, les votes Product Hunt. Sans elles, Newsa marche déjà.</p>
         <Link href="/reglages#cles" className="text-link hover:underline">
           Régler mes clés →
+        </Link>
+      </section>
+
+      <section aria-labelledby="etape4" className="space-y-2">
+        <h2 id="etape4" className="text-xl font-semibold">
+          4. L&apos;IA qui rédige
+        </h2>
+        <p className="text-sm text-muted">Claude Code avec ton abonnement, Ollama sur ta machine, ou aucune (briefs bruts).</p>
+        <Link href="/reglages#ia" className="text-link hover:underline">
+          Choisir mon IA →
         </Link>
       </section>
 

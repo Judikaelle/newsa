@@ -16,6 +16,10 @@ export const AddedFeedSchema = z.object({
 });
 
 export const UserSettingsSchema = z.object({
+  /** IA qui rédige ; absente = celle de .env.local (NEWSA_SYNTH_PROVIDER). */
+  ia: z.enum(["claude-code", "ollama", "none"]).optional(),
+  /** Modèle Ollama, par exemple « qwen3:8b ». */
+  ollamaModele: z.string().trim().min(1).max(100).optional(),
   /** Langue des briefs ; absente = celle de .env.local. */
   langue: z.string().trim().min(1).max(40).optional(),
   /** Zones retirées du tableau (point du matin, Tendances, Actu). */

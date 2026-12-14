@@ -58,4 +58,30 @@ npm run build
 say "Fenêtre de bureau (facultatif)"
 if (cd desktop && npm ci --no-fund --no-audit); then echo "OK : lance Newsa avec scripts/lancer.sh"; else echo "Échec : Newsa s'ouvrira dans le navigateur."; fi
 
-say "Terminé. Lance Newsa avec : npm start  →  http://localhost:3030, puis ouvre la page Installation."
+say "Entrée dans le menu des applications"
+APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+if [ "$(uname)" != Linux ]; then
+  echo "Sur macOS : lance Newsa avec scripts/lancer.sh (ou npm start)."
+elif [ -f "$APPS/newsa.desktop" ]; then
+  echo "Déjà présente : $APPS/newsa.desktop, laissée telle quelle."
+else
+  mkdir -p "$APPS"
+  cat > "$APPS/newsa.desktop" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=Newsa
+GenericName=Veille des 30 derniers jours
+Comment=Ce qui se dit sur un sujet, classé par ce qui a fait réagir
+Exec=$PWD/scripts/lancer.sh
+Path=$PWD
+Icon=$PWD/icon.svg
+Terminal=false
+Categories=Network;News;
+StartupNotify=true
+StartupWMClass=newsa
+DESKTOP
+  command -v update-desktop-database >/dev/null && update-desktop-database "$APPS" 2>/dev/null
+  echo "Newsa apparaît dans le menu des applications."
+fi
+
+say "Terminé. Ouvre Newsa depuis le menu des applications (ou npm start  →  http://localhost:3030)."

@@ -2,7 +2,7 @@ import path from "node:path";
 import { z } from "zod";
 import { readUserSettings } from "@/lib/user-settings";
 
-const SynthProvider = z.enum(["claude-code", "none"]);
+export const SynthProvider = z.enum(["claude-code", "ollama", "none"]);
 export type SynthProviderName = z.infer<typeof SynthProvider>;
 
 const EnvSchema = z.object({
@@ -12,6 +12,8 @@ const EnvSchema = z.object({
   NEWSA_SYNTH_PROVIDER: SynthProvider.default("claude-code"),
   NEWSA_CLAUDE_BIN: z.string().min(1).default("claude"),
   NEWSA_CLAUDE_MODEL: z.string().optional(),
+  NEWSA_OLLAMA_URL: z.string().url().default("http://127.0.0.1:11434"),
+  NEWSA_OLLAMA_MODEL: z.string().optional(),
   NEWSA_BRIEF_LANGUAGE: z.string().min(1).default("français"),
   NEWSA_NOTIFY: z
     .enum(["0", "1", "true", "false"])
@@ -32,6 +34,9 @@ export interface AppConfig {
   readonly synthProvider: SynthProviderName;
   readonly claudeBin: string;
   readonly claudeModel: string | undefined;
+  /** Serveur Ollama et modèle, quand l'IA qui rédige est locale. */
+  readonly ollamaUrl: string;
+  readonly ollamaModel: string | undefined;
   readonly briefLanguage: string;
   readonly mock: boolean;
   /** Notifications de bureau à la fin de chaque recherche. */
@@ -57,6 +62,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd: string = p
     synthProvider: parsed.NEWSA_SYNTH_PROVIDER,
     claudeBin: parsed.NEWSA_CLAUDE_BIN,
     claudeModel: parsed.NEWSA_CLAUDE_MODEL,
+    ollamaUrl: parsed.NEWSA_OLLAMA_URL.replace(/\/+$/, ""),
+    ollamaModel: parsed.NEWSA_OLLAMA_MODEL,
     briefLanguage: parsed.NEWSA_BRIEF_LANGUAGE,
     mock: parsed.NEWSA_MOCK,
     notify: parsed.NEWSA_NOTIFY,
@@ -64,9 +71,20 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd: string = p
 }
 
 let cached: AppConfig | undefined;
-/** La langue choisie dans Réglages l'emporte sur .env.local, sans redémarrage. */
+/** La langue et l'IA choisies dans Réglages l'emportent sur .env.local, sans redémarrage. */
 export function config(): AppConfig {
   cached ??= loadConfig();
-  const langue = readUserSettings(cached.dataDir).langue;
-  return langue ? { ...cached, briefLanguage: langue } : cached;
+  const s = readUserSettings(cached.dataDir);
+  if (!s.langue && !s.ia && !s.ollamaModele) return cached;
+  return {
+    ...cached,
+    ...(s.langue ? { briefLanguage: s.langue } : {}),
+    ...(s.ia ? { synthProvider: s.ia } : {}),
+    ...(s.ollamaModele ? { ollamaModel: s.ollamaModele } : {}),
+  };
+}
+
+/** Nom lisible de l'IA qui rédige, pour les messages. */
+export function aiName(cfg: AppConfig = config()): string {
+  return cfg.synthProvider === "ollama" ? `Ollama${cfg.ollamaModel ? ` (${cfg.ollamaModel})` : ""}` : cfg.synthProvider === "claude-code" ? "Claude Code" : "aucune IA";
 }
