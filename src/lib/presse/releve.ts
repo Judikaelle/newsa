@@ -46,6 +46,9 @@ function decode(bytes: Uint8Array, contentType: string | null): string {
   }
 }
 
+/** « Titre - The Guardian » → « Titre » (flux Google News). Pure, testée. */
+export const withoutMediaSuffix = (title: string): string => title.replace(/\s+-\s+[^-]+$/, "");
+
 async function fetchFeed(feed: PressFeed, since: Date, signal?: AbortSignal): Promise<{ articles: PressArticle[]; status: FeedStatus }> {
   try {
     const timeout = AbortSignal.timeout(FETCH_TIMEOUT_MS);
@@ -59,6 +62,7 @@ async function fetchFeed(feed: PressFeed, since: Date, signal?: AbortSignal): Pr
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const xml = decode(new Uint8Array(await res.arrayBuffer()), res.headers.get("content-type"));
+    const viaGoogle = new URL(feed.url).hostname === "news.google.com";
     const excluded = feed.ecarter.map((c) => c.toLowerCase());
     const articles = parseFeed(xml, feed.url)
       .filter((e) => e.published && e.published >= since && e.published.getTime() <= Date.now() + 3600_000)
@@ -66,11 +70,11 @@ async function fetchFeed(feed: PressFeed, since: Date, signal?: AbortSignal): Pr
       .sort((a, b) => (b.published?.getTime() ?? 0) - (a.published?.getTime() ?? 0))
       .slice(0, PER_FEED_MAX)
       .map((e) => ({
-        title: e.title,
+        // Flux Google News (sites qui bloquent leur propre flux) : titre suivi de « - Média », résumé = titre.
+        ...(viaGoogle ? { title: withoutMediaSuffix(e.title), summary: null } : { title: e.title, summary: e.summary }),
         url: e.url,
         source: mediaName(feed),
         published: e.published?.toISOString() ?? null,
-        summary: e.summary,
         image: e.image,
         ...(feed.format === "video" ? { video: true } : {}),
       }));

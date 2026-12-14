@@ -507,7 +507,7 @@
     },
     {
       "nom": "The Guardian Politics",
-      "url": "https://www.theguardian.com/politics/rss",
+      "url": "https://news.google.com/rss/search?q=site%3Atheguardian.com/politics%20when%3A2d&hl=en-GB&gl=GB&ceid=GB:en",
       "zone": "monde",
       "theme": "politique",
       "media": "The Guardian"
@@ -542,7 +542,7 @@
     },
     {
       "nom": "The Guardian Business",
-      "url": "https://www.theguardian.com/business/rss",
+      "url": "https://news.google.com/rss/search?q=site%3Atheguardian.com/business%20when%3A2d&hl=en-GB&gl=GB&ceid=GB:en",
       "zone": "monde",
       "theme": "economie",
       "media": "The Guardian"
@@ -594,7 +594,7 @@
     },
     {
       "nom": "The Guardian Science",
-      "url": "https://www.theguardian.com/science/rss",
+      "url": "https://news.google.com/rss/search?q=site%3Atheguardian.com/science%20when%3A2d&hl=en-GB&gl=GB&ceid=GB:en",
       "zone": "monde",
       "theme": "science",
       "media": "The Guardian"
@@ -627,7 +627,7 @@
     },
     {
       "nom": "The Guardian Sport",
-      "url": "https://www.theguardian.com/sport/rss",
+      "url": "https://news.google.com/rss/search?q=site%3Atheguardian.com/sport%20when%3A2d&hl=en-GB&gl=GB&ceid=GB:en",
       "zone": "monde",
       "theme": "sport",
       "media": "The Guardian"
@@ -670,7 +670,7 @@
     },
     {
       "nom": "The Guardian Music",
-      "url": "https://www.theguardian.com/music/rss",
+      "url": "https://news.google.com/rss/search?q=site%3Atheguardian.com/music%20when%3A2d&hl=en-GB&gl=GB&ceid=GB:en",
       "zone": "monde",
       "theme": "musique",
       "media": "The Guardian"
@@ -707,7 +707,7 @@
     },
     {
       "nom": "Le Télégramme",
-      "url": "https://www.letelegramme.fr/rss.xml",
+      "url": "https://news.google.com/rss/search?q=site%3Aletelegramme.fr%20when%3A2d&hl=fr&gl=FR&ceid=FR:fr",
       "zone": "france",
       "theme": "regions"
     },
@@ -850,7 +850,7 @@
     },
     {
       "nom": "The Guardian Health",
-      "url": "https://www.theguardian.com/society/health/rss",
+      "url": "https://news.google.com/rss/search?q=site%3Atheguardian.com/society%20when%3A2d&hl=en-GB&gl=GB&ceid=GB:en",
       "zone": "monde",
       "theme": "sante",
       "media": "The Guardian"
@@ -959,7 +959,7 @@
     },
     {
       "nom": "The Guardian Europe",
-      "url": "https://www.theguardian.com/world/europe-news/rss",
+      "url": "https://news.google.com/rss/search?q=site%3Atheguardian.com/world/europe-news%20when%3A2d&hl=en-GB&gl=GB&ceid=GB:en",
       "zone": "europe",
       "theme": "tout",
       "media": "The Guardian"
