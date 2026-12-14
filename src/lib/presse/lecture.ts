@@ -17,6 +17,8 @@ export type Reading =
       readonly markdown: string;
       /** Image d'ouverture : la première du texte, sinon celle que le site annonce (og:image). */
       readonly image: { readonly src: string; readonly alt: string; readonly caption: string | null } | null;
+      /** Blocs parasites retirés par l'IA (bouton « Nettoyer avec l'IA »). */
+      readonly aiCleaned?: boolean;
       /** Article réservé aux abonnés ou texte très court : seul le début est lisible. */
       readonly partial: boolean;
     }
@@ -314,4 +316,52 @@ export async function readArticle(url: string): Promise<Reading> {
   if (cache().size > 200) cache().clear();
   cache().set(url, { at: Date.now(), reading });
   return reading;
+}
+
+// --- Nettoyage par l'IA : elle choisit des blocs à retirer, elle ne réécrit jamais le texte. ---
+
+export const AI_CLEAN_SYSTEM =
+  "Tu nettoies un article de presse extrait d'une page web. On te donne ses blocs numérotés (début de chaque bloc seulement). " +
+  "Repère les blocs qui ne font PAS partie de l'article : menus, fil d'Ariane, dates de publication, signatures, crédits photo isolés, " +
+  "publicités, « à lire aussi », liens vers d'autres articles, messages sur les cookies ou l'abonnement, boutons de partage, mots-clés, " +
+  "présentation de l'auteur. Garde tout le texte de l'article, ses intertitres, citations, images et légendes. Dans le doute, garde. " +
+  'Réponds uniquement en JSON : {"retirer":[numéros]}.';
+
+const MAX_AI_BLOCKS = 150;
+
+/** Blocs numérotés envoyés à l'IA : 200 caractères chacun suffisent pour juger. Pure, testée. */
+export function aiCleanPrompt(title: string, markdown: string): string {
+  const list = markdown.split("\n\n").slice(0, MAX_AI_BLOCKS);
+  return `Titre : ${title}\n\n${list.map((b, i) => `[${i}] ${b.replace(/\s+/g, " ").slice(0, 200)}`).join("\n")}`;
+}
+
+/**
+ * Applique la réponse de l'IA. Refuse (null) une réponse illisible ou qui retirerait plus d'un tiers du texte :
+ * une IA qui se trompe ne doit pas vider l'article. Pure, testée.
+ */
+export function applyAiClean(markdown: string, answer: string): string | null {
+  const json = answer.match(/\{[\s\S]*\}/)?.[0];
+  let drop: unknown;
+  try {
+    drop = json ? (JSON.parse(json) as { retirer?: unknown }).retirer : undefined;
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(drop)) return null;
+  const list = markdown.split("\n\n");
+  const out = new Set(drop.filter((n): n is number => Number.isInteger(n) && n >= 0 && n < Math.min(list.length, MAX_AI_BLOCKS)));
+  const removed = [...out].reduce((sum, i) => sum + list[i]!.length, 0);
+  if (removed > markdown.length / 3) return null;
+  return list.filter((_, i) => !out.has(i)).join("\n\n");
+}
+
+/** Nettoie un article lu (en cache) avec l'IA donnée ; le résultat remplace l'entrée du cache. */
+export async function aiCleanArticle(url: string, ask: (system: string, prompt: string) => Promise<string>): Promise<"ok" | "erreur"> {
+  const reading = await readArticle(url);
+  if (!reading.ok) return "erreur";
+  if (reading.aiCleaned) return "ok";
+  const markdown = applyAiClean(reading.markdown, await ask(AI_CLEAN_SYSTEM, aiCleanPrompt(reading.title, reading.markdown)));
+  if (markdown === null) return "erreur";
+  cache().set(url, { at: Date.now(), reading: { ...reading, markdown, aiCleaned: true } });
+  return "ok";
 }

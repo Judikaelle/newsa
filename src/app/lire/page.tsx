@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import { cleanReadingWithAi } from "@/app/actions";
 import { BackLink } from "@/components/back-link";
+import { SubmitButton } from "@/components/submit-button";
+import { config } from "@/lib/config";
 import { Markdown } from "@/components/markdown";
 import { ReadingTools } from "@/components/reading-tools";
 import { SafeImage } from "@/components/safe-image";
@@ -13,7 +16,7 @@ import { readingMinutes } from "@/lib/reading";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Lecture" };
 
-type Props = { searchParams: Promise<{ url?: string; retour?: string }> };
+type Props = { searchParams: Promise<{ url?: string; retour?: string; nettoyage?: string }> };
 
 /** Un article de presse lu dans Newsa : le texte seul, sans publicité ni menus du site. */
 export default async function ReaderPage({ searchParams }: Props) {
@@ -58,9 +61,27 @@ export default async function ReaderPage({ searchParams }: Props) {
               {reading.image.caption && <figcaption className="px-4 text-sm text-muted sm:px-0">{reading.image.caption}</figcaption>}
             </figure>
           )}
-          <div className="flex justify-end border-y border-line py-2 print:hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-y border-line py-2 print:hidden">
+            {reading.aiCleaned ? (
+              <span className="text-xs text-muted">Nettoyé par l&apos;IA (texte inchangé, blocs parasites retirés)</span>
+            ) : config().synthProvider !== "none" ? (
+              <form action={cleanReadingWithAi}>
+                <input type="hidden" name="url" value={url} />
+                {p.retour && <input type="hidden" name="retour" value={back} />}
+                <SubmitButton
+                  label="Nettoyer avec l'IA"
+                  pending="L'IA nettoie l'article…"
+                  className="rounded-md px-2 py-1 text-xs text-muted ring-1 ring-line hover:text-ink disabled:opacity-60"
+                />
+              </form>
+            ) : (
+              <span />
+            )}
             <ReadingTools initialScale={scale} title={reading.title} />
           </div>
+          {p.nettoyage === "erreur" && !reading.aiCleaned && (
+            <p className="text-sm text-warn">L&apos;IA n&apos;a pas pu nettoyer cet article ; le texte est affiché tel quel.</p>
+          )}
           {reading.partial && (
             <p className="rounded-lg bg-surface p-4 text-sm text-warn ring-1 ring-line">
               Seul le début est lisible ici (article réservé aux abonnés, ou texte court).{" "}

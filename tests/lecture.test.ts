@@ -153,3 +153,24 @@ describe("Images des sites", () => {
     expect(htmlToMarkdown('<img src="https://x.fr/a_${formatId}.jpg" alt="x"><p>Texte</p>', "https://x.fr")).toBe("Texte");
   });
 });
+
+describe("Nettoyage par l'IA", () => {
+  const md = ["Menu", "Publié hier", "Un long paragraphe de l'article qui raconte l'essentiel de l'histoire, avec des détails.", "Un autre paragraphe tout aussi important pour comprendre la suite.", "Partager"].join("\n\n");
+
+  it("numérote les blocs pour l'IA", async () => {
+    const { aiCleanPrompt } = await import("@/lib/presse/lecture");
+    expect(aiCleanPrompt("T", md)).toContain("[0] Menu\n[1] Publié hier");
+  });
+
+  it("retire seulement les blocs choisis, sans toucher au texte", async () => {
+    const { applyAiClean } = await import("@/lib/presse/lecture");
+    expect(applyAiClean(md, 'Voici : {"retirer":[0,1,4,99,"x"]}')).toBe(md.split("\n\n").slice(2, 4).join("\n\n"));
+  });
+
+  it("refuse une réponse illisible ou qui viderait l'article", async () => {
+    const { applyAiClean } = await import("@/lib/presse/lecture");
+    expect(applyAiClean(md, "je ne sais pas")).toBeNull();
+    expect(applyAiClean(md, '{"retirer":"tout"}')).toBeNull();
+    expect(applyAiClean(md, '{"retirer":[2,3]}')).toBeNull();
+  });
+});

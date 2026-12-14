@@ -376,3 +376,16 @@ export async function saveAi(form: FormData): Promise<void> {
   revalidatePath("/", "layout");
   redirect("/reglages?ia=ok#ia");
 }
+
+/** Page de lecture, « Nettoyer avec l'IA » : l'IA retire les blocs parasites, sans réécrire le texte. */
+export async function cleanReadingWithAi(form: FormData): Promise<void> {
+  const { aiCleanArticle } = await import("@/lib/presse/lecture");
+  const { askClaude } = await import("@/lib/synth/claude-code");
+  const url = z.string().max(2000).catch("").parse(form.get("url"));
+  const retour = z.string().max(2000).catch("").parse(form.get("retour"));
+  const result = await aiCleanArticle(url, (system, prompt) =>
+    askClaude({ purpose: "nettoyage d'article", system, prompt, timeoutMs: 3 * 60_000 }),
+  ).catch(() => "erreur" as const);
+  const q = new URLSearchParams({ url, ...(retour ? { retour } : {}), ...(result === "erreur" ? { nettoyage: "erreur" } : {}) });
+  redirect(`/lire?${q}`);
+}
