@@ -33,7 +33,7 @@ read -r RUN DISC KEY <<<"$IDS"
 ROUTES=(
   "/" "/actu" "/actu?zone=monde&theme=sante" "/actu?q=test"
   "/tendances" "/tendances?zone=monde&theme=sante" "/tendances/sujet/$KEY"
-  "/radar" "/radar?source=steam&vue=ventes" "/radar?source=huggingface&duree=semaine" "/radar?source=hackernews&duree=semaine" "/radar?source=flathub&vue=maj" "/radar?source=favoris" "/veille" "/historique" "/historique?q=godot&type=all" "/historique?q=a&q=b" "/actu?zone=toString&theme=constructor" "/reglages" "/installation"
+  "/radar" "/radar?source=steam&vue=ventes" "/radar?source=huggingface&duree=semaine" "/radar?source=hackernews&duree=semaine" "/radar?source=flathub&vue=maj" "/radar?source=favoris" "/veille" "/historique" "/historique?q=godot&type=all" "/historique?q=a&q=b" "/actu?zone=toString&theme=constructor" "/reglages" "/installation" "/lire?url=http%3A%2F%2F127.0.0.1%2Fx"
   "/runs/$RUN" "/runs/$DISC"
   "/api/runs/$RUN" "/api/runs/$RUN/export" "/api/tableau?zone=france" "/api/matin"
 )

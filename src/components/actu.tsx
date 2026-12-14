@@ -1,11 +1,26 @@
 import { relativeTime, truncate } from "@/lib/format";
 import type { ActuStory } from "@/lib/presse/actu";
 import { timeBucket } from "@/lib/presse/actu";
+import { readableUrl } from "@/lib/presse/lecture";
 import type { PressHit } from "@/lib/presse/search";
 import { ReliabilityBadge } from "./reliability-badge";
 import { SafeImage } from "./safe-image";
 
 const isNew = (a: PressHit, lastVisit: string | null) => Boolean(lastVisit && a.published && a.published > lastVisit);
+
+/** Lien vers l'article : lu dans Newsa quand c'est possible (mode lecture), sinon sur le site. */
+const articleLink = (url: string) =>
+  readableUrl(url) ? { href: `/lire?url=${encodeURIComponent(url)}` } : { href: url, target: "_blank", rel: "noopener noreferrer" };
+
+/** Petit lien vers le site d'origine, à côté d'un article lu dans Newsa. */
+function SiteLink({ url }: { url: string }) {
+  if (!readableUrl(url)) return null;
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" className="ml-1 text-muted hover:text-ink" title="Ouvrir sur le site" aria-label="Ouvrir sur le site">
+      ↗
+    </a>
+  );
+}
 
 function NewDot() {
   return <span className="mr-1.5 inline-block size-2 shrink-0 rounded-full bg-link align-middle" title="Nouveau depuis ton dernier passage" />;
@@ -28,7 +43,7 @@ export function StoryCard({ s, lastVisit, big = false }: { s: ActuStory; lastVis
         />
       )}
       <div className={`flex flex-col gap-2 p-4 ${big ? "xl:flex-none" : "flex-1"}`}>
-        <a href={s.lead.url} target="_blank" rel="noopener noreferrer" className="group">
+        <a {...articleLink(s.lead.url)} className="group">
           <h3 className={`${big ? "display text-[1.45rem]" : "text-[1.05rem] font-semibold"} leading-snug text-ink group-hover:underline`}>
             {isNew(s.lead, lastVisit) && <NewDot />}
             {s.title}
@@ -39,6 +54,7 @@ export function StoryCard({ s, lastVisit, big = false }: { s: ActuStory; lastVis
           {shown.join(", ")}
           {s.outlets.length > 2 && ` +${s.outlets.length - 2}`}
           {s.latest && ` · ${relativeTime(s.latest)}`}
+          <SiteLink url={s.lead.url} />
         </p>
         {others.length > 0 && (
           <details className="text-sm">
@@ -48,7 +64,7 @@ export function StoryCard({ s, lastVisit, big = false }: { s: ActuStory; lastVis
             <ul className="mt-2 space-y-1.5">
               {others.map((a) => (
                 <li key={a.url} className="leading-snug">
-                  <a href={a.url} target="_blank" rel="noopener noreferrer" className="text-ink hover:underline">
+                  <a {...articleLink(a.url)} className="text-ink hover:underline">
                     {a.video && <span title="Vidéo">▶ </span>}
                     {truncate(a.title, 110)}
                   </a>
@@ -56,6 +72,7 @@ export function StoryCard({ s, lastVisit, big = false }: { s: ActuStory; lastVis
                     {" "}
                     · {a.source}
                     <ReliabilityBadge url={a.sourceUrl ?? a.url} compact />
+                    <SiteLink url={a.url} />
                   </span>
                 </li>
               ))}
@@ -71,7 +88,7 @@ export function StoryCard({ s, lastVisit, big = false }: { s: ActuStory; lastVis
 export function FeedItem({ a, lastVisit }: { a: PressHit; lastVisit: string | null }) {
   return (
     <li>
-      <a href={a.url} target="_blank" rel="noopener noreferrer" className="group grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2.5">
+      <a {...articleLink(a.url)} className="group grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2.5">
         <div className="min-w-0">
           <p className="leading-snug text-ink group-hover:underline">
             {isNew(a, lastVisit) && <NewDot />}
