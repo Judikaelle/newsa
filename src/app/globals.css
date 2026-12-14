@@ -201,3 +201,38 @@ html {
 
 /* Mots surlignés (Réglages → Lecture) : API CSS Highlight, sans toucher au DOM. */
 ::highlight(newsa-mots) { background-color: var(--signal-soft); color: var(--ink); }
+
+/* Mode lecture (/lire) : un article de presse, plus aéré qu'un brief. */
+.reader .brief {
+  max-width: none;
+  font-size: calc(1.15rem * var(--brief-scale, 1));
+  line-height: 1.8;
+  hyphens: auto;
+  text-wrap: pretty;
+}
+.reader .brief > p:first-child { font-size: 1.12em; color: var(--ink); }
+.reader .brief p { margin: 0 0 1.35em; }
+.reader .brief h2, .reader .brief h3 { margin-top: 2.2em; }
+.reader .brief img {
+  display: block;
+  width: 100%;
+  max-height: 32rem;
+  object-fit: contain;
+  background: var(--surface);
+  border-radius: 0.75rem;
+  margin: 2rem 0 0.5rem;
+}
+/* Légende en italique juste sous une image : petite et discrète. */
+.reader .brief p:has(> img) + p:has(> em:only-child) {
+  font-family: var(--font-sans);
+  font-size: 0.82em;
+  line-height: 1.5;
+  color: var(--muted);
+  margin-bottom: 2rem;
+}
+.reader .brief p:has(> img) + p:has(> em:only-child) em { font-style: normal; }
+.reader .brief blockquote {
+  margin: 2rem 0;
+  font-size: 1.1em;
+  color: var(--ink);
+}

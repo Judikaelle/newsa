@@ -15,6 +15,8 @@ export type Reading =
       readonly byline: string | null;
       readonly published: string | null;
       readonly markdown: string;
+      /** Image d'ouverture : la première du texte, sinon celle que le site annonce (og:image). */
+      readonly image: { readonly src: string; readonly alt: string; readonly caption: string | null } | null;
       /** Article réservé aux abonnés ou texte très court : seul le début est lisible. */
       readonly partial: boolean;
     }
@@ -132,19 +134,98 @@ function blocks(node: El, base: string, out: string[]): void {
   }
 }
 
-/** HTML d'un article (déjà extrait) → Markdown. Pure, testée. */
-export function htmlToMarkdown(html: string, base: string): string {
+/** HTML d'un article (déjà extrait) → Markdown. `context` retire les lignes parasites. Pure, testée. */
+export function htmlToMarkdown(html: string, base: string, context?: { title?: string | null; byline?: string | null }): string {
   const { document } = parseHTML(`<!doctype html><html><body><div id="r">${html}</div></body></html>`);
   const out: string[] = [];
   blocks(document.getElementById("r") as unknown as El, base, out);
-  return out.join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
+  return (context ? withoutClutter(out, context) : out).join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+/** Messages du site sur les cookies, JavaScript ou les bloqueurs de publicité : retirés même s'ils sont longs. */
+const NOTICE = /autoriser les cookies|cookies de mesure|bloquer le chargement|désactiver (votre|le) bloqueur|enable javascript|activez javascript|disable (your )?ad ?blocker/i;
+
+// Lignes que les sites glissent dans le texte : date, signature, durée de lecture, encarts.
+// La date et l'auteur sont déjà dans l'en-tête de la page de lecture.
+const CLUTTER = [
+  // Pas de \b : en JavaScript il ignore les lettres accentuées (« publié » ne finirait jamais un mot).
+  /^(publié|mis à jour|modifié|actualisé|published|updated|posted|last updated)(?=[\s:,]|$)/i,
+  /temps de lecture|\b\d+\s*min(ute)?s?\s*(de lecture|read)\b|^lecture\s*:?\s*\d+\s*min/i,
+  /^(passer la publicité|publicité|advertisement|sponsored)$/i,
+  /^(à lire aussi|a lire aussi|lire aussi|lire la suite|read more|related|sur le même sujet|voir aussi)/i,
+  /^article (premium|réservé)|réservé aux abonnés\.?$|^(abonnez-vous|subscribe)\b/i,
+  /^((vidéo|texte|photos?|propos recueillis) )?(par|by)(\s|:|$)|\bavec (l['’]\s?)?(afp|reuters|ap)\)?$/i,
+  /^(mots-clés|mots clés|tags|sujets associés|keywords|topics)( associés)?\s*:?$/i,
+  /^(partager|share|copier le lien|copy link|écouter( cet article)?|listen( to this article)?)$/i,
+  /^(image de couverture|crédits?|credits?|photo|illustration)\s*:/i,
+  /^\d{1,2}:\d{2}(:\d{2})?(\s*min)?$/i,
+  /^(à|a) retrouver dans\b|^(dans l['’]émission|émission)\s*:?$/i,
+];
+/** Une ligne d'étiquette : « Inside Story », « France Télévisions », « Xinhua via AP ». */
+const isLabel = (t: string) => t.split(/\s+/).length <= 4 && !/[.!?:;»"”]$/.test(t) && !/^(#|!\[|-|>|\d+\.)/.test(t);
+const plain = (t: string) => t.replace(/[*_[\]]|\(https?:[^)]*\)/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+
+/** Retire les lignes parasites ; seules des lignes courtes sont concernées, jamais un paragraphe. Pure, testée. */
+export function withoutClutter(list: readonly string[], context: { title?: string | null; byline?: string | null }): string[] {
+  const title = plain(context.title ?? "");
+  const byline = plain(context.byline ?? "");
+  let paragraphs = 0;
+  let afterAuthor = false;
+  return list
+    .map((b) => b.replace(/^figure caption,\s*/i, ""))
+    .filter((b) => {
+      const wasAfterAuthor = afterAuthor;
+      afterAuthor = /^((vidéo|texte|photos?) )?(par|by)(\s|:|$)/i.test(plain(b)) && plain(b).length < 80;
+      // La photo de l'auteur suit souvent sa signature : seule image qu'on écarte.
+      if (/^!\[/.test(b)) return !wasAfterAuthor;
+      const t = plain(b);
+      if (NOTICE.test(t) && t.length < 400) return false;
+      if (t.split(" ").length >= 12) paragraphs++;
+      // Fil d'Ariane en tête : une liste dont chaque élément est un mot ou deux (« À la une », « Émissions »).
+      if (paragraphs < 1 && /^(-|1\.) /.test(b) && b.split("\n").every((l) => plain(l.replace(/^(-|\d+\.)\s*/, "")).split(" ").length <= 3)) return false;
+      if (!t || t.length > 160) return Boolean(t);
+      if (t === title || (byline && t === byline)) return false;
+      if (CLUTTER.some((re) => re.test(t))) return false;
+      // Étiquettes de rubrique et crédits : seulement en tête, avant le deuxième vrai paragraphe.
+      return !(paragraphs < 2 && isLabel(t));
+    });
 }
 
 /** Page d'article → lecture. Pure, testée (sans réseau). */
+/**
+ * Sort l'image d'ouverture du texte (si elle précède le deuxième vrai paragraphe), avec sa légende en italique.
+ * Pure, testée.
+ */
+export function splitLeadImage(markdown: string): { image: { src: string; alt: string; caption: string | null } | null; rest: string } {
+  const list = markdown.split("\n\n");
+  // Première image avant le deuxième vrai paragraphe : souvent juste après le chapô.
+  let long = 0;
+  const i = list.findIndex((b) => {
+    if (/^!\[/.test(b)) return long <= 1;
+    if (plain(b).split(" ").length >= 12) long++;
+    return long > 1;
+  });
+  const m = i >= 0 ? list[i]!.match(/^!\[([^\]]*)\]\((https?:\S+)\)$/) : null;
+  if (!m) return { image: null, rest: markdown };
+  const next = list[i + 1];
+  const caption = next && /^\*[^*].*\*$/.test(next) && next.length < 300 ? next.slice(1, -1) : null;
+  list.splice(i, caption ? 2 : 1);
+  return { image: { src: m[2]!, alt: m[1]!, caption }, rest: list.join("\n\n") };
+}
+
+/** Même photo en deux tailles (vignette dans le texte, grande pour les réseaux) : même nom de fichier. Pure, testée. */
+export function sameImage(a: string, b: string | null): boolean {
+  const file = (u: string) => u.split(/[?#]/)[0]!.split("/").pop()?.toLowerCase() ?? "";
+  return Boolean(b) && file(a).length > 8 && file(a) === file(b!);
+}
+
 export function extractReading(html: string, url: string): Reading {
   const { document } = parseHTML(html);
+  // Lue avant Readability, qui modifie la page.
+  const ogImage = safeLink(document.querySelector('meta[property="og:image"]')?.getAttribute("content"), url);
   const article = new Readability(document as unknown as Document, { charThreshold: 300 }).parse();
-  const markdown = article?.content ? htmlToMarkdown(article.content, url) : "";
+  const full = article?.content ? htmlToMarkdown(article.content, url, { title: article.title, byline: article.byline }) : "";
+  const { image, rest: markdown } = splitLeadImage(full);
   const text = article?.textContent?.replace(/\s+/g, " ").trim() ?? "";
   if (!article || text.length < 200) {
     return { ok: false, url, reason: "Newsa n'a pas trouvé le texte de l'article sur cette page." };
@@ -157,6 +238,7 @@ export function extractReading(html: string, url: string): Reading {
     byline: article.byline ? clean(article.byline).trim() : null,
     published: article.publishedTime ?? null,
     markdown,
+    image: image ? { ...image, src: sameImage(image.src, ogImage) ? ogImage! : image.src } : ogImage ? { src: ogImage, alt: "", caption: null } : null,
     partial: text.length < 1500 || /réservé aux abonnés|article premium|abonnez-vous pour lire|subscribe to (continue|read)/i.test(text.slice(0, 600)),
   };
 }

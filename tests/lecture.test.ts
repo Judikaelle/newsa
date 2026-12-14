@@ -44,3 +44,88 @@ describe("Mode lecture", () => {
     expect(extractReading("<html><body><p>Activez JavaScript</p></body></html>", "https://exemple.fr/c").ok).toBe(false);
   });
 });
+
+describe("Lignes parasites", () => {
+  it("retire date, signature, durée de lecture, encarts et étiquettes, garde le texte", async () => {
+    const { withoutClutter } = await import("@/lib/presse/lecture");
+    const lede = "L'Arcom a infligé lundi à la chaîne deux amendes record, et lui a imposé la lecture d'un communiqué.";
+    const out = withoutClutter(
+      [
+        "![Photo du chef Raoni](https://img.exemple.fr/a.jpg)",
+        "Inside Story",
+        "20 Minutes avec AFP",
+        "Par Le Figaro avec AFP",
+        lede,
+        "Publié le : 14/12/2026 - 18:26",
+        "Publié le 14/12/2026 16:20    Mis à jour le 14/12/2026 17:43",
+        "2 min Temps de lecture",
+        "Temps de lecture : 1min",
+        "France Télévisions",
+        "Article premium,  Réservé aux abonnés",
+        "Figure caption, Putin: War in Ukraine 'not an invasion'",
+        "Published On 14 Dec 2026",
+        "Passer la publicité",
+        "À lire aussiAppel à fermer CNews : une pétition récolte plus de 600 000 signatures",
+        "## Le rejet de Marine Le Pen",
+        "Il a ajouté : « Par principe, nous refusons. »",
+        "Fin",
+        "*Image de couverture : m © France 24*",
+        "05:29",
+        "05:29 min",
+        "A retrouver dans l’émission",
+        "Par :",
+        "![](https://img.exemple.fr/auteur.jpg)",
+        "Pour afficher ce contenu YouTube, il est nécessaire d'autoriser les cookies de mesure d'audience et de publicité.",
+        "Vidéo par :",
+        "![](https://img.exemple.fr/auteur2.jpg)",
+        "Mots-clés associés",
+      ],
+      { title: "Un titre", byline: "Clara Guilliet" },
+    );
+    expect(out).toEqual(["![Photo du chef Raoni](https://img.exemple.fr/a.jpg)", lede, "Putin: War in Ukraine 'not an invasion'", "## Le rejet de Marine Le Pen", "Il a ajouté : « Par principe, nous refusons. »", "Fin"]);
+  });
+
+  it("retire un fil d'Ariane en tête, pas une vraie liste plus loin", async () => {
+    const { withoutClutter } = await import("@/lib/presse/lecture");
+    const body = "Un premier vrai paragraphe de l'article, avec assez de mots pour compter comme du texte.";
+    const list = "- premier point de l'article\n- second point";
+    expect(withoutClutter(["1. [A la une](https://x.fr)\n2. [Émissions](https://x.fr/e)", body, "- Un\n- Deux"], {})).toEqual([body, "- Un\n- Deux"]);
+    expect(withoutClutter([list, body], {})).toEqual([list, body]);
+    // Un message de cookies ne compte pas comme paragraphe : l'étiquette qui suit reste « en tête ».
+    expect(withoutClutter(["Pour afficher ce contenu YouTube, il est nécessaire d'autoriser les cookies de mesure d'audience.", "Questions directes", body], {})).toEqual([body]);
+  });
+
+  it("ne touche jamais à un long paragraphe, même s'il commence par « Par »", async () => {
+    const { withoutClutter } = await import("@/lib/presse/lecture");
+    const long = `Par ailleurs, ${"le gouvernement a présenté un plan détaillé. ".repeat(5)}`;
+    expect(withoutClutter([long], {})).toEqual([long]);
+  });
+});
+
+describe("Image d'ouverture", () => {
+  it("sort la première image et sa légende si elles précèdent le texte", async () => {
+    const { splitLeadImage } = await import("@/lib/presse/lecture");
+    const body = "Un premier vrai paragraphe de l'article, avec assez de mots pour compter comme du texte.";
+    expect(splitLeadImage(`![Raoni](https://img.fr/a.jpg)\n\n*Raoni en 2019. (AFP)*\n\n${body}`)).toEqual({
+      image: { src: "https://img.fr/a.jpg", alt: "Raoni", caption: "Raoni en 2019. (AFP)" },
+      rest: body,
+    });
+    // Juste après le chapô, elle devient aussi l'image d'ouverture.
+    expect(splitLeadImage(`${body}\n\n![x](https://img.fr/b.jpg)`)).toEqual({ image: { src: "https://img.fr/b.jpg", alt: "x", caption: null }, rest: body });
+    // Adresse avec parenthèses (franceinfo : filters:format(jpg)).
+    const src = "https://www.franceinfo.fr/pictures/a/filters:format(jpg)/b.jpg";
+    expect(splitLeadImage(`![x](${src})\n\n${body}`).image?.src).toBe(src);
+    // Plus loin dans le texte, elle reste à sa place.
+    const later = `${body}\n\n${body}\n\n![x](https://img.fr/b.jpg)`;
+    expect(splitLeadImage(later)).toEqual({ image: null, rest: later });
+  });
+});
+
+describe("Même image en deux tailles", () => {
+  it("reconnaît la grande version d'une vignette par son nom de fichier", async () => {
+    const { sameImage } = await import("@/lib/presse/lecture");
+    expect(sameImage("https://f.fr/p/432x243/filters:format(jpg)/2026/6b200ca813aef.jpg", "https://f.fr/p/1500x843/2026/6b200ca813aef.jpg")).toBe(true);
+    expect(sameImage("https://f.fr/a/photo1.jpg?w=400", "https://f.fr/b/photo2.jpg")).toBe(false);
+    expect(sameImage("https://f.fr/image.jpg", null)).toBe(false);
+  });
+});
