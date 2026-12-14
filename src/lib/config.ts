@@ -1,5 +1,6 @@
 import path from "node:path";
 import { z } from "zod";
+import { readUserSettings } from "@/lib/user-settings";
 
 const SynthProvider = z.enum(["claude-code", "none"]);
 export type SynthProviderName = z.infer<typeof SynthProvider>;
@@ -63,7 +64,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd: string = p
 }
 
 let cached: AppConfig | undefined;
+/** La langue choisie dans Réglages l'emporte sur .env.local, sans redémarrage. */
 export function config(): AppConfig {
   cached ??= loadConfig();
-  return cached;
+  const langue = readUserSettings(cached.dataDir).langue;
+  return langue ? { ...cached, briefLanguage: langue } : cached;
 }

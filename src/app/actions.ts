@@ -308,3 +308,59 @@ export async function toggleRadarFavorite(form: FormData): Promise<void> {
   }
   revalidatePath("/radar");
 }
+
+/** Page Réglages, « Mes sources » : ce qui n'est pas coché est retiré du réglage par défaut. */
+export async function saveMySources(form: FormData): Promise<void> {
+  const { loadDefaultTrendsConfig } = await import("@/lib/trends/config");
+  const { readUserSettings, writeUserSettings, parseSubreddits, AddedFeedSchema } = await import("@/lib/user-settings");
+  const { RADAR_SOURCES } = await import("@/lib/radar");
+  const { config } = await import("@/lib/config");
+  const dir = config().dataDir;
+  const def = loadDefaultTrendsConfig();
+  const before = readUserSettings(dir);
+  const checked = (name: string) => new Set(form.getAll(name).map(String));
+  const zones = checked("zone");
+  const themes = checked("theme");
+  const radar = checked("radar");
+  const feeds = checked("flux");
+  const reddit: Record<string, string[]> = {};
+  for (const key of Object.keys(def.reddit)) {
+    const list = parseSubreddits(String(form.get(`reddit:${key}`) ?? ""));
+    if (list.join() !== def.reddit[key]!.join()) reddit[key] = list;
+  }
+  const added = before.fluxAjoutes.filter((f) => feeds.has(f.url));
+  const nom = String(form.get("nouveau_nom") ?? "").trim();
+  const url = String(form.get("nouveau_url") ?? "").trim();
+  const [zone, theme] = String(form.get("nouveau_cible") ?? "").split("/");
+  let erreur = "";
+  if (nom || url) {
+    const feed = AddedFeedSchema.safeParse({ nom, url, zone, theme });
+    if (feed.success && /^https?:/.test(url)) added.push(feed.data);
+    else erreur = "Flux non ajouté : il faut un nom et une adresse http(s) valide.";
+  }
+  // Au moins une zone du tableau reste : sans elle, l'accueil et les Tendances n'auraient rien à montrer.
+  const dash = Object.keys(def.tableau.zones);
+  if (!dash.some((d) => zones.has(d)) && dash[0]) zones.add(dash[0]);
+  writeUserSettings(dir, {
+    langue: z.string().trim().min(1).max(40).optional().catch(undefined).parse(String(form.get("langue") ?? "").trim() || undefined),
+    zonesMasquees: Object.keys(def.zones).filter((id) => !zones.has(id)),
+    themesMasques: Object.keys(def.themes).filter((t) => t !== "tout" && !themes.has(t)),
+    fluxRetires: def.presse.map((f) => f.url).filter((u) => !feeds.has(u)),
+    fluxAjoutes: added,
+    reddit,
+    radarMasque: RADAR_SOURCES.map((s) => s.id).filter((id) => !radar.has(id)),
+  });
+  revalidatePath("/", "layout");
+  redirect(`/reglages?${erreur ? `sources=${encodeURIComponent(erreur)}` : "sources=ok"}#mes-sources`);
+}
+
+/** Page Réglages, « Clés » : la valeur va directement dans le fichier du moteur, jamais ailleurs. */
+export async function saveApiKey(form: FormData): Promise<void> {
+  const { KEYS, saveKey } = await import("@/lib/keys");
+  const name = z.enum(KEYS.map((k) => k.id) as [string, ...string[]]).parse(form.get("name"));
+  const value = z.string().max(500).regex(/^[^\r\n]*$/).parse(form.get("remove") ? "" : (form.get("value") ?? ""));
+  if (!form.get("remove") && !value.trim()) redirect("/reglages#cles");
+  saveKey(name, value);
+  revalidatePath("/", "layout");
+  redirect("/reglages?cle=ok#cles");
+}

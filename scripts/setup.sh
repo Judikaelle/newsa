@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 ENGINE_REPO="https://github.com/mvanhorn/last30days-skill.git"
-ENGINE_TAG="${NEWSA_ENGINE_TAG:-v4.8.1}"
+ENGINE_TAG="${NEWSA_ENGINE_TAG:-v4.10.0}"
 
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 
@@ -17,7 +17,7 @@ for cand in "${NEWSA_PYTHON:-}" python3.14 python3.13 python3.12 python3; do
   fi
 done
 if [ -z "$PY" ]; then
-  echo "Aucun Python 3.12+ trouvé. Sur Bazzite : brew install python@3.13 (ou un conteneur distrobox)." >&2
+  echo "Aucun Python 3.12+ trouvé. Installe-le (Debian/Ubuntu : apt install python3.12, Fedora : dnf install python3.13, macOS ou Linux immuable : brew install python@3.13), puis relance." >&2
   exit 1
 fi
 echo "OK : $PY ($("$PY" --version))"
@@ -55,4 +55,7 @@ say "4/4 Dépendances et build"
 npm install --no-fund --no-audit
 npm run build
 
-say "Terminé. Lance Newsa avec : npm start  →  http://localhost:3030"
+say "Fenêtre de bureau (facultatif)"
+if (cd desktop && npm install --no-fund --no-audit); then echo "OK : lance Newsa avec scripts/lancer.sh"; else echo "Échec : Newsa s'ouvrira dans le navigateur."; fi
+
+say "Terminé. Lance Newsa avec : npm start  →  http://localhost:3030, puis ouvre la page Installation."

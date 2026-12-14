@@ -10,6 +10,8 @@ import { formatDateTime, relativeTime, truncate } from "@/lib/format";
 import { loadActu } from "@/lib/presse/actu";
 import { searchPress } from "@/lib/presse/search";
 import { loadTrendsConfig } from "@/lib/trends/config";
+import { config } from "@/lib/config";
+import { readUserSettings } from "@/lib/user-settings";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Actu" };
@@ -21,7 +23,9 @@ const VISIT_COOKIE = "newsa-actu-vu";
 export default async function ActuPage({ searchParams }: Props) {
   const p = firstParams(await searchParams);
   const cfg = loadTrendsConfig();
-  const zone = hasKey(cfg.zones, p.zone) ? p.zone : "france";
+  const hidden = new Set(readUserSettings(config().dataDir).zonesMasquees);
+  const zones = Object.fromEntries(Object.entries(cfg.zones).filter(([z]) => !hidden.has(z)));
+  const zone = hasKey(zones, p.zone) ? p.zone : (Object.keys(zones)[0] ?? "france");
   const theme = hasKey(cfg.themes, p.theme) ? p.theme : "tout";
   const q = (p.q ?? "").trim().slice(0, 120);
   const lastVisit = (await cookies()).get(VISIT_COOKIE)?.value ?? null;
@@ -38,8 +42,8 @@ export default async function ActuPage({ searchParams }: Props) {
         <h1 className="display text-[clamp(2.2rem,5vw,3.6rem)]">Actu</h1>
         <p className="text-lg text-muted">Ce qui s&apos;est passé, pas seulement ce qui buzze : la presse et Google News par zone et par thème. Instantané, sans IA.</p>
         <p className="text-sm">
-          <Link href={`/tendances?zone=${hasKey(cfg.tableau.zones, zone) ? zone : "france"}&theme=${theme}`} className="text-link hover:underline">
-            Voir ce qui monte en {cfg.zones[hasKey(cfg.tableau.zones, zone) ? zone : "france"]}
+          <Link href={`/tendances?zone=${hasKey(cfg.tableau.zones, zone) ? zone : (Object.keys(cfg.tableau.zones)[0] ?? "france")}&theme=${theme}`} className="text-link hover:underline">
+            Voir ce qui monte en {cfg.zones[hasKey(cfg.tableau.zones, zone) ? zone : (Object.keys(cfg.tableau.zones)[0] ?? "france")]}
             {theme !== "tout" ? ` · ${cfg.themes[theme]}` : ""} →
           </Link>
         </p>
@@ -73,7 +77,7 @@ export default async function ActuPage({ searchParams }: Props) {
         actu && (
           <>
             <nav aria-label="Zones" className="flex flex-wrap gap-2">
-              {Object.entries(cfg.zones).map(([id, label]) => (
+              {Object.entries(zones).map(([id, label]) => (
                 <Link
                   key={id}
                   href={`/actu?zone=${id}&theme=${theme}`}

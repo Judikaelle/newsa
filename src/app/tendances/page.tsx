@@ -55,7 +55,11 @@ function ScanForm({ cfg }: { cfg: TrendsConfig }) {
         <CostHint cost={{ kind: "balayage", zone: "france", theme: "tout" }} className="mt-1" />
       </div>
       <p className="text-xs text-muted sm:col-span-2">
-        Sources modifiables dans <code>config/tendances.json</code> : {cfg.presse.length} flux de presse, {Object.keys(cfg.reddit).length} sélections de subreddits.
+        {cfg.presse.length} flux de presse, {Object.keys(cfg.reddit).length} sélections de subreddits, à choisir dans{" "}
+        <Link href="/reglages#mes-sources" className="text-link hover:underline">
+          Réglages
+        </Link>
+        .
       </p>
     </form>
   );

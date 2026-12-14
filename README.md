@@ -6,36 +6,60 @@ Ta veille personnelle sur les 30 derniers jours. Tu tapes un sujet, Newsa interr
 - **Veille** : des sujets suivis, relancés chaque jour ou chaque semaine. Chaque brief signale ce qui a changé depuis le précédent.
 - **Tendances** : ce qui accélère dans un domaine, sans avoir à le nommer.
 
-App locale, mono-utilisateur. Tes données restent sur ta machine (`data/newsa.db`).
+App locale, pour une personne. Chacun l'installe sur son ordinateur avec son propre abonnement Claude et ses propres clés. Tes données restent sur ta machine (`data/`), et le serveur n'écoute que sur `127.0.0.1`.
 
 ## Prérequis
 
-| Outil | Version | Sur Bazzite |
+Linux ou macOS.
+
+| Outil | Version | Installation |
 | --- | --- | --- |
-| Node.js | 22.13 ou plus | `brew install node` |
-| Python | 3.12 ou plus | déjà présent (`python3 --version`), sinon `brew install python@3.13` |
-| git | — | déjà présent |
-| Claude Code | optionnel | `npm i -g @anthropic-ai/claude-code`, puis `claude` une fois pour te connecter |
+| Node.js | 22.13 ou plus | [nodejs.org](https://nodejs.org), ou `brew install node` |
+| Python | 3.12 ou plus | souvent déjà présent (`python3 --version`), sinon le gestionnaire de paquets ou `brew install python@3.13` |
+| git | — | souvent déjà présent |
+| Claude Code | facultatif | `npm i -g @anthropic-ai/claude-code`, puis `claude` une fois pour te connecter |
+| yt-dlp | facultatif | `pipx install yt-dlp` ou `brew install yt-dlp` (YouTube et podcasts) |
 
 Aucune clé d'API n'est nécessaire. Sans Claude Code, Newsa produit un brief brut, sans IA.
 
 ## Installation
 
 ```bash
-cd ~/developer/newsa
-npm run setup     # Python 3.12+, moteur last30days v4.8.1, .env.local, npm install, build
+git clone https://github.com/Judikaelle/newsa.git
+cd newsa
+npm run setup     # Python 3.12+, moteur last30days, .env.local, npm install, build, fenêtre de bureau
 npm start         # http://localhost:3030
 ```
 
+Au premier lancement, l'accueil propose la page **Installation** (`/installation`) :
+
+1. elle vérifie Node, Python, le moteur, Claude Code et yt-dlp, et donne la commande à lancer pour ce qui manque ;
+2. elle t'envoie vers **Réglages › Mes sources** : zones suivies, thèmes des Tendances, flux de presse (en retirer, en ajouter), subreddits, onglets du Radar et langue des briefs ;
+3. puis vers **Réglages › Clés**, pour les sources facultatives.
+
+Tes choix sont enregistrés dans `data/reglages.json`. `config/tendances.json` reste le réglage par défaut : une mise à jour de Newsa ne les écrase pas.
+
 Pour essayer l'interface sans réseau, mets `NEWSA_MOCK=1` dans `.env.local` : le moteur renvoie alors des données factices.
 
-### Lancer Newsa en arrière-plan
+### Ouvrir Newsa comme une application
 
-La veille ne tourne que si Newsa tourne. Pour le démarrer automatiquement à l'ouverture de session :
+`scripts/lancer.sh` démarre le serveur s'il ne tourne pas, puis ouvre la fenêtre de bureau (ou le navigateur si elle n'est pas installée). Fais-en un raccourci dans ton menu d'applications. Le serveur continue après la fermeture de la fenêtre, et s'arrête à la fin de ta session.
+
+Pour le démarrer automatiquement à l'ouverture de session (Linux avec systemd) :
 
 ```bash
 bash scripts/install-service.sh
 ```
+
+### Mettre à jour
+
+```bash
+git pull
+npm install
+npm run build
+```
+
+Puis relance Newsa. Le moteur last30days se met à jour depuis Réglages › Système.
 
 ## Comment la synthèse utilise Claude Code
 
@@ -47,17 +71,22 @@ Réglages dans `.env.local` : `NEWSA_SYNTH_PROVIDER` (`claude-code` ou `none`), 
 
 ## Activer plus de sources
 
-Sans configuration : Reddit, Hacker News, Polymarket, GitHub. Les autres se déverrouillent dans `~/.config/last30days/.env` (fichier du moteur, une clé par ligne) :
+Sans configuration : Reddit, Hacker News, Polymarket, GitHub et la presse. Les autres se règlent dans **Réglages › Clés** ; elles sont rangées dans `~/.config/last30days/.env`, le fichier du moteur, lisible par toi seul :
 
 | Source | Ce qu'il faut |
 | --- | --- |
-| YouTube (transcriptions) | `brew install yt-dlp` |
-| Web | `BRAVE_API_KEY=...` (offre gratuite Brave Search) |
-| TikTok, Instagram, Threads, LinkedIn… | `SCRAPECREATORS_API_KEY=...` |
-| X | `X_BEARER_TOKEN=...` ou `XAI_API_KEY=...` |
-| Bluesky | `BSKY_HANDLE=...` et `BSKY_APP_PASSWORD=...` |
+| YouTube, podcasts | yt-dlp installé |
+| Web | clé Brave Search (offre gratuite) |
+| TikTok, Instagram, Threads | clé ScrapeCreators |
+| X | jeton X |
+| Bluesky | identifiant et mot de passe d'application |
+| Votes Product Hunt (Radar) | jeton développeur Product Hunt |
 
 La page **Réglages** montre ce qui est actif sur ta machine (`--diagnose`). Newsa passe toujours `--no-browser-cookies` : il ne lit jamais les cookies de ton navigateur.
+
+## Sources et conditions d'utilisation
+
+Newsa lit des API publiques et, pour certaines listes du Radar (Steam, Ollama, Journal du Hacker), des pages web. C'est prévu pour un usage personnel, à un rythme raisonnable : relevés au clic, listes gardées en cache 30 minutes. Le jeton Product Hunt est réservé à un usage non commercial. Respecte les conditions de chaque service.
 
 ## Architecture
 
@@ -81,17 +110,22 @@ Une recherche suit ces étapes : `queued`, puis `collecting` (moteur Python, `--
 ```bash
 npm run dev         # http://localhost:3030 avec rechargement à chaud
 npm run typecheck
-npm test            # 27 tests, dont un bout en bout avec le moteur en mode démo
+npm test            # tests unitaires, dont un bout en bout avec le moteur en mode démo
+npm run test:pages  # chaque page répond, sur une base de démo
 ```
 
 ## Pistes suivantes
 
 - Laisser Claude Code générer le plan de requêtes (`--plan`), comme dans la skill, pour des recherches plus ciblées.
 - Bouton « Approfondir » sur une histoire (`--drill`).
-- Export des briefs vers ton Knowledge Hub (Markdown ou flux Atom).
+- Export des briefs (Markdown ou flux Atom).
 
 ## Sauvegardes
 
-Newsa copie sa base chaque jour dans `data/sauvegardes/newsa-AAAA-MM-JJ.db` (copie cohérente via `VACUUM INTO`) et garde les 7 dernières. Pour restaurer : fermer Newsa (`systemctl --user stop newsa-app`), copier la sauvegarde voulue sur `data/newsa.db`, supprimer `data/newsa.db-wal` et `data/newsa.db-shm`, relancer l'app.
+Newsa copie sa base chaque jour dans `data/sauvegardes/newsa-AAAA-MM-JJ.db` (copie cohérente via `VACUUM INTO`) et garde les 7 dernières. Pour restaurer : fermer Newsa (`systemctl --user stop newsa-app`, ou arrêter `npm start`), copier la sauvegarde voulue sur `data/newsa.db`, supprimer `data/newsa.db-wal` et `data/newsa.db-shm`, relancer l'app.
 
 Le code est versionné avec git ; `data/`, `.env.local` et le moteur cloné (`engine/`) restent hors du dépôt.
+
+## Licence
+
+MIT (voir `LICENSE`). Le moteur [last30days](https://github.com/mvanhorn/last30days-skill), téléchargé à l'installation, est lui aussi sous licence MIT.

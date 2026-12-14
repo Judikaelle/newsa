@@ -19,6 +19,8 @@ import { SIGNAL_LABELS } from "@/lib/signals";
 import { readCredits, scrapeCreatorsKey } from "@/lib/signals/reddit";
 import { loadTrendsConfig } from "@/lib/trends/config";
 import { usageSummary, type UsageSummary } from "@/lib/usage";
+import { readUserSettings } from "@/lib/user-settings";
+import { ApiKeys, MySources } from "./mes-reglages";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Réglages" };
@@ -28,6 +30,8 @@ const SC_FREE_CREDITS = 10_000;
 
 const SECTIONS = [
   ["consommation", "Consommation"],
+  ["mes-sources", "Mes sources"],
+  ["cles", "Clés"],
   ["sources", "Sources"],
   ["lecture", "Lecture"],
   ["tendances", "Tendances"],
@@ -153,7 +157,7 @@ function SourceChips({ list, tone }: { list: SourceDoctor[]; tone: string }) {
   );
 }
 
-type Props = { searchParams: Promise<{ moteur?: string; message?: string }> };
+type Props = { searchParams: Promise<{ moteur?: string; message?: string; sources?: string; cle?: string }> };
 
 export default async function SettingsPage({ searchParams }: Props) {
   const params = firstParams(await searchParams);
@@ -191,6 +195,9 @@ export default async function SettingsPage({ searchParams }: Props) {
               {label}
             </a>
           ))}
+          <a href="/installation" className="rounded-full px-3 py-1 text-sm text-link ring-1 ring-line hover:ring-ink">
+            Vérifier l&apos;installation
+          </a>
         </nav>
       </header>
 
@@ -389,6 +396,14 @@ export default async function SettingsPage({ searchParams }: Props) {
           </div>
         </Card>
 
+        <Card id="mes-sources" title="Mes sources" wide>
+          <MySources s={readUserSettings(cfg.dataDir)} language={cfg.briefLanguage} message={params.sources} />
+        </Card>
+
+        <Card id="cles" title="Clés des sources">
+          <ApiKeys message={params.cle} />
+        </Card>
+
         <Card id="tendances" title="Tableau des tendances">
           {Object.keys(zones).length ? (
             <ul className="space-y-3 text-sm">
@@ -415,7 +430,7 @@ export default async function SettingsPage({ searchParams }: Props) {
           ) : (
             <p className="text-sm text-muted">Configuration des tendances illisible.</p>
           )}
-          <p className="text-xs text-muted">Relevés lancés uniquement au clic. Sources dans config/tendances.json.</p>
+          <p className="text-xs text-muted">Relevés lancés uniquement au clic. Sources dans « Mes sources », plus haut.</p>
         </Card>
 
         <Card id="systeme" title="Système" wide>
@@ -479,7 +494,7 @@ export default async function SettingsPage({ searchParams }: Props) {
             </form>
             <p className="text-xs text-muted">Vérifiée automatiquement à l&apos;ouverture de Newsa, au plus une fois par jour ; rien n&apos;est installé sans ton clic. Un point apparaît à côté de « Réglages » quand une version est disponible. Une nouvelle version est testée en mode démo juste après l&apos;installation ; en cas d&apos;échec, Newsa revient à la précédente.</p>
           </div>
-          <p className="text-xs text-muted">Ces valeurs se changent dans .env.local, puis en relançant Newsa.</p>
+          <p className="text-xs text-muted">La langue se change dans « Mes sources » ; les autres valeurs dans .env.local, puis en relançant Newsa.</p>
         </Card>
       </div>
     </div>

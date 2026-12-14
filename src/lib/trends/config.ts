@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import { config } from "@/lib/config";
+import { readUserSettings, type UserSettings } from "@/lib/user-settings";
 
 /**
  * Configuration des Tendances : config/tendances.json, modifiable à la main et
@@ -61,8 +63,28 @@ export function trendsConfigPath(): string {
   return path.join(process.cwd(), "config", "tendances.json");
 }
 
-/** `file` sert aux tests ; l'app lit toujours config/tendances.json. */
+/** config/tendances.json, puis les réglages de la personne. `file` sert aux tests : lu tel quel. */
 export function loadTrendsConfig(file?: string): TrendsConfig {
+  const cfg = loadDefaultTrendsConfig(file);
+  return file ? cfg : applyUserSettings(cfg, readUserSettings(config().dataDir));
+}
+
+/** Réglages de la personne par-dessus la configuration par défaut. Pure, testée. */
+export function applyUserSettings(cfg: TrendsConfig, s: UserSettings): TrendsConfig {
+  const hiddenZones = new Set(s.zonesMasquees);
+  const hiddenThemes = new Set(s.themesMasques.filter((t) => t !== DEFAULT_THEME));
+  const dropped = new Set(s.fluxRetires);
+  return {
+    ...cfg,
+    themes: Object.fromEntries(Object.entries(cfg.themes).filter(([t]) => !hiddenThemes.has(t))),
+    reddit: { ...cfg.reddit, ...s.reddit },
+    presse: [...cfg.presse.filter((f) => !dropped.has(f.url)), ...s.fluxAjoutes.map((f) => FeedSchema.parse(f))],
+    tableau: { ...cfg.tableau, zones: Object.fromEntries(Object.entries(cfg.tableau.zones).filter(([z]) => !hiddenZones.has(z))) },
+  };
+}
+
+/** config/tendances.json seul, sans les réglages de la personne (page Réglages). */
+export function loadDefaultTrendsConfig(file?: string): TrendsConfig {
   let raw: string;
   try {
     raw = file

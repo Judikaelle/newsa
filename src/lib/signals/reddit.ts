@@ -1,7 +1,7 @@
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { config } from "../config";
+import { keyValue } from "../keys";
 import type { SignalItem } from "./index";
 import { recordUsage } from "../usage";
 
@@ -17,15 +17,7 @@ const nf = new Intl.NumberFormat("fr-FR");
 
 /** La clé ScrapeCreators : environnement, sinon le fichier du moteur. Jamais journalisée. */
 export function scrapeCreatorsKey(): string | null {
-  if (process.env.SCRAPECREATORS_API_KEY?.trim()) return process.env.SCRAPECREATORS_API_KEY.trim();
-  try {
-    const env = fs.readFileSync(path.join(os.homedir(), ".config", "last30days", ".env"), "utf8");
-    const line = env.split("\n").find((l) => l.startsWith("SCRAPECREATORS_API_KEY="));
-    const value = line?.slice("SCRAPECREATORS_API_KEY=".length).trim().replace(/^["']|["']$/g, "");
-    return value || null;
-  } catch {
-    return null;
-  }
+  return keyValue("SCRAPECREATORS_API_KEY");
 }
 
 /** Crédits ScrapeCreators restants, d'après la dernière réponse (affichés dans Réglages). */

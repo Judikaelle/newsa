@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { RadarList, type RadarRow } from "@/components/radar-list";
 import { config } from "@/lib/config";
+import { readUserSettings } from "@/lib/user-settings";
 import { costInfo } from "@/lib/costs";
 import { detectHardware, localModels, pcBadges, type Hardware, type LocalModel } from "@/lib/local-ai";
 import { discussionIndex, discussionsFor } from "@/lib/radar-discussions";
@@ -130,10 +131,17 @@ function RadarHeader() {
   );
 }
 
+/** Onglets que la personne n'a pas masqués dans Réglages (au moins un reste). */
+function visibleSources() {
+  const hidden = new Set(readUserSettings(config().dataDir).radarMasque);
+  const shown = RADAR_SOURCES.filter((s) => !hidden.has(s.id));
+  return shown.length ? shown : RADAR_SOURCES;
+}
+
 function SourceTabs({ current, count }: { current: RadarSource | "favoris"; count: number }) {
   return (
     <nav aria-label="Sources" className="flex flex-wrap gap-2">
-      {RADAR_SOURCES.map((s) => (
+      {visibleSources().map((s) => (
         <Link key={s.id} href={`/radar?source=${s.id}`} aria-current={s.id === current ? "page" : undefined} title={s.hint} className={tabCls}>
           {s.label}
         </Link>
@@ -188,7 +196,7 @@ async function refreshFavorites(favs: RadarFavorite[]): Promise<RadarFavorite[]>
 export default async function RadarPage({ searchParams }: Props) {
   const p = firstParams(await searchParams);
   const showFavorites = p.source === "favoris";
-  const source = RADAR_SOURCES.find((s) => s.id === p.source)?.id ?? "github";
+  const source = RADAR_SOURCES.find((s) => s.id === p.source)?.id ?? visibleSources()[0]!.id;
   const f = radarFilters(p);
   const favs = favoriteUrls();
   const briefEnabled = config().synthProvider === "claude-code";

@@ -22,6 +22,9 @@ import { dashboardStore } from "@/lib/dashboard/scheduler";
 import { relativeTime } from "@/lib/format";
 import { isCancelled } from "@/lib/cancel";
 import { runsRepo, watchesRepo } from "@/lib/repo";
+import { installIncomplete } from "@/lib/install-check";
+import { userSettingsSaved } from "@/lib/user-settings";
+import { config } from "@/lib/config";
 import { loadTrendsConfig } from "@/lib/trends/config";
 
 export const dynamic = "force-dynamic";
@@ -200,8 +203,18 @@ export default async function Home({ searchParams }: Props) {
   const jar = await cookies();
   const view = zone ? dashboardView(zone, "tout", jar.get(seenCookie(zone))?.value ?? null) : null;
 
+  const firstLaunch = installIncomplete() || (!runs.length && !userSettingsSaved(config().dataDir));
+
   return (
     <div className="space-y-14">
+      {firstLaunch && (
+        <p className="rounded-xl border border-line bg-surface p-4 text-sm">
+          Bienvenue dans Newsa.{" "}
+          <Link href="/installation" className="text-link hover:underline">
+            Vérifie l&apos;installation et choisis tes sources →
+          </Link>
+        </p>
+      )}
       <ResearchForm />
 
       {Object.keys(zones).length > 0 && <MorningPoint zones={zones} />}

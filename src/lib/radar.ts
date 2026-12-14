@@ -1,5 +1,6 @@
 import { config } from "./config";
 import { decodeEntities } from "./presse/rss";
+import { keyValue } from "./keys";
 
 /**
  * Radar : les listes brutes de GitHub, Hugging Face (avec pastille Ollama), Product Hunt, Flathub, Hacker News, Journal du Hacker et Steam,
@@ -448,9 +449,9 @@ export function parseProductHuntFeed(xml: string, now: Date = new Date(), days =
   return out.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
 }
 
-/** Jeton développeur Product Hunt (facultatif) : votes et icônes. Jamais journalisé. */
+/** Jeton développeur Product Hunt (facultatif) : votes et icônes. Jamais journalisé. .env.local ou Réglages. */
 export function productHuntToken(): string | null {
-  return process.env.PRODUCTHUNT_TOKEN?.trim() || null;
+  return keyValue("PRODUCTHUNT_TOKEN");
 }
 
 interface PhNode {
