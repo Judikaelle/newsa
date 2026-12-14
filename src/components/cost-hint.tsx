@@ -7,7 +7,7 @@ export function CostHint({ cost, className = "" }: { cost: CostKind; className?:
   return (
     <span className={`block text-xs ${className}`}>
       {text && (
-        <span className="text-muted" title="Estimation : appels à ton abonnement Claude et crédits ScrapeCreators (voir Réglages → Consommation)">
+        <span className="text-muted" title="Estimation : appels à l'IA qui rédige et crédits ScrapeCreators (voir Réglages → Consommation)">
           {text}
         </span>
       )}

@@ -75,7 +75,7 @@ export function researchProgress(lines: readonly string[], status: RunStatus): P
   const steps: Step[] = [
     { label: "Préparation", state: planned || after(["synthesizing", "done"]) ? "done" : status === "collecting" ? "active" : "todo" },
     { label: "Collecte des sources", state: collected || after(["synthesizing", "done"]) ? "done" : planned ? "active" : "todo" },
-    { label: "Rédaction par Claude", state: status === "done" ? "done" : status === "synthesizing" ? "active" : "todo" },
+    { label: "Rédaction du brief", state: status === "done" ? "done" : status === "synthesizing" ? "active" : "todo" },
   ];
   return { steps, sources: [...seen.values()] };
 }

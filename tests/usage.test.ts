@@ -69,6 +69,10 @@ describe("coûts estimés et avertissement", async () => {
     expect(costText(estimateCost({ kind: "matin" }, cfg))).toBe("≈ 6 appels Claude · 6 crédits");
     expect(costText(estimateCost({ kind: "brief" }, cfg))).toBe("≈ 1 appel Claude · 0 à 10 crédits");
     expect(costText(estimateCost({ kind: "fiche" }, cfg))).toBe("≈ 1 appel Claude");
+    // Sans IA : seulement les crédits, ou rien ; une IA locale garde son propre nom.
+    expect(costText(estimateCost({ kind: "releve", zone: "monde" }, cfg), null)).toBe("≈ 3 crédits");
+    expect(costText(estimateCost({ kind: "fiche" }, cfg), null)).toBeNull();
+    expect(costText(estimateCost({ kind: "fiche" }, cfg), { label: "IA locale" })).toBe("≈ 1 appel IA locale");
   });
   it("avertit au-delà de 90 %, ignore une mesure périmée", () => {
     const now = new Date("2026-12-02T10:00:00Z");

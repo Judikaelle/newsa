@@ -1,4 +1,7 @@
+import fs from "node:fs";
+import path from "node:path";
 import { readRateLimits, type StoredLimits } from "./claude-limits";
+import { config } from "./config";
 import { loadTrendsConfig, selectionFor, type TrendsConfig } from "./trends/config";
 
 /**
@@ -53,12 +56,37 @@ export function estimateCost(k: CostKind, cfg: TrendsConfig): Cost {
   }
 }
 
-/** « ≈ 3 appels Claude · 3 crédits ». Pure, testée. */
-export function costText(c: Cost): string {
-  const calls = `${c.claude} appel${c.claude > 1 ? "s" : ""} Claude`;
+/** L'IA qui rédige : son nom dans l'estimation, ou null sans IA (rien n'est appelé). */
+export interface AiEngine {
+  readonly label: string;
+}
+
+/** Le programme se lance-t-il ? Chemin direct, sinon recherche dans le PATH, sans le lancer. */
+function onPath(bin: string): boolean {
+  const dirs = bin.includes("/") ? [""] : (process.env.PATH ?? "").split(path.delimiter);
+  return dirs.some((d) => {
+    try {
+      fs.accessSync(path.join(d, bin), fs.constants.X_OK);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
+
+/** Claude Code s'il est réglé et installé. Une IA locale se branchera ici avec son propre nom. */
+export function aiEngine(): AiEngine | null {
+  const cfg = config();
+  if (cfg.synthProvider === "claude-code" && onPath(cfg.claudeBin)) return { label: "Claude" };
+  return null;
+}
+
+/** « ≈ 3 appels Claude · 3 crédits » ; sans IA, les crédits seuls, ou null. Pure, testée. */
+export function costText(c: Cost, ai: AiEngine | null = { label: "Claude" }): string | null {
+  const parts = ai && c.claude ? [`${c.claude} appel${c.claude > 1 ? "s" : ""} ${ai.label}`] : [];
   const [lo, hi] = c.credits;
-  const credits = hi === 0 ? "" : lo === hi ? ` · ${hi} crédit${hi > 1 ? "s" : ""}` : ` · ${lo} à ${hi} crédits`;
-  return `≈ ${calls}${credits}`;
+  if (hi > 0) parts.push(lo === hi ? `${hi} crédit${hi > 1 ? "s" : ""}` : `${lo} à ${hi} crédits`);
+  return parts.length ? `≈ ${parts.join(" · ")}` : null;
 }
 
 /**
@@ -83,11 +111,13 @@ export function budgetWarning(limits: StoredLimits | null, now: Date = new Date(
 
 /** Texte de coût et avertissement éventuel, pour l'affichage. Ne lève jamais. */
 export function costInfo(k: CostKind): { text: string | null; warning: string | null } {
+  const ai = aiEngine();
   let text: string | null = null;
   try {
-    text = costText(estimateCost(k, loadTrendsConfig()));
+    text = costText(estimateCost(k, loadTrendsConfig()), ai);
   } catch {
     /* configuration illisible : pas d'estimation */
   }
-  return { text, warning: budgetWarning(readRateLimits()) };
+  // Le budget de session ne concerne que Claude.
+  return { text, warning: ai?.label === "Claude" ? budgetWarning(readRateLimits()) : null };
 }
