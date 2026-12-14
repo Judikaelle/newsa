@@ -123,10 +123,15 @@ function blocks(node: El, base: string, out: string[]): void {
       blocks(child, base, inner);
       if (inner.length) out.push(inner.map((b) => `> ${b}`).join("\n>\n"));
     } else if (tag === "img") {
-      const src = safeLink(child.getAttribute?.("src"), base);
+      // Certains sites (DW) laissent un modèle « ${formatId} » dans src : on prend la première vraie adresse.
+      const src = [child.getAttribute?.("src"), child.getAttribute?.("data-src"), child.getAttribute?.("srcset")?.split(/\s/)[0]]
+        .filter((u) => u && !/\$\{|%7B/i.test(u))
+        .map((u) => safeLink(u, base))
+        .find(Boolean);
       if (src) out.push(`![${clean(child.getAttribute?.("alt") ?? "").replace(/[[\]]/g, "")}](${src})`);
     } else if (tag === "figcaption") {
-      const t = inline(child, base).trim();
+      // DW colle le crédit au texte : « …2030sImage: Michael Probst ».
+      const t = inline(child, base).trim().replace(/([a-z.)])(Image|Photo):\s/g, "$1 · $2: ");
       if (t) out.push(`*${t}*`);
     } else if (!["script", "style", "svg", "button", "form", "iframe", "noscript"].includes(tag)) {
       blocks(child, base, out);
@@ -163,6 +168,8 @@ const CLUTTER = [
 ];
 /** Une ligne d'étiquette : « Inside Story », « France Télévisions », « Xinhua via AP ». */
 const isLabel = (t: string) => t.split(/\s+/).length <= 4 && !/[.!?:;»"”]$/.test(t) && !/^(#|!\[|-|>|\d+\.)/.test(t);
+/** Intertitre d'une ou deux mots avant tout texte : nom de rubrique (« NewsFeed »), pas un vrai intertitre. */
+const isLabelHeading = (b: string) => /^#{2,3} /.test(b) && plain(b.replace(/^#+ /, "")).split(" ").length <= 2;
 const plain = (t: string) => t.replace(/[*_[\]]|\(https?:[^)]*\)/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 
 /** Retire les lignes parasites ; seules des lignes courtes sont concernées, jamais un paragraphe. Pure, testée. */
@@ -172,7 +179,7 @@ export function withoutClutter(list: readonly string[], context: { title?: strin
   let paragraphs = 0;
   let afterAuthor = false;
   return list
-    .map((b) => b.replace(/^figure caption,\s*/i, ""))
+    .map((b) => b.replace(/^figure caption,\s*/i, "").replace(/\s*(\*\*)+(hide|toggle) caption(\*\*)+\s*$/i, ""))
     .filter((b) => {
       const wasAfterAuthor = afterAuthor;
       afterAuthor = /^((vidéo|texte|photos?) )?(par|by)(\s|:|$)/i.test(plain(b)) && plain(b).length < 80;
@@ -187,6 +194,9 @@ export function withoutClutter(list: readonly string[], context: { title?: strin
       if (t === title || (byline && t === byline)) return false;
       if (CLUTTER.some((re) => re.test(t))) return false;
       // Étiquettes de rubrique et crédits : seulement en tête, avant le deuxième vrai paragraphe.
+      if (paragraphs < 1 && isLabelHeading(b)) return false;
+      // Crédit photo seul sur sa ligne, en tête : « Evaristo Sa/AFP via Getty Images ».
+      if (paragraphs < 2 && t.split(" ").length <= 8 && !/[.!?] |[.!?]$/.test(t) && /getty|afp|reuters|associated press|\bap\b|\bvia\b/.test(t)) return false;
       return !(paragraphs < 2 && isLabel(t));
     });
 }
@@ -208,7 +218,13 @@ export function splitLeadImage(markdown: string): { image: { src: string; alt: s
   const m = i >= 0 ? list[i]!.match(/^!\[([^\]]*)\]\((https?:\S+)\)$/) : null;
   if (!m) return { image: null, rest: markdown };
   const next = list[i + 1];
-  const caption = next && /^\*[^*].*\*$/.test(next) && next.length < 300 ? next.slice(1, -1) : null;
+  // Légende : en italique, ou qui reprend le début du texte alternatif de l'image (NPR).
+  const altStart = plain(m[1]!).split(" ").slice(0, 3).join(" ");
+  const italic = next && /^\*[^*].*\*$/.test(next);
+  const caption =
+    next && next.length < 400 && (italic || (altStart.split(" ").length === 3 && plain(next).startsWith(altStart)))
+      ? (italic ? next.slice(1, -1) : next).replace(/\*\*/g, "")
+      : null;
   list.splice(i, caption ? 2 : 1);
   return { image: { src: m[2]!, alt: m[1]!, caption }, rest: list.join("\n\n") };
 }

@@ -53,6 +53,7 @@ describe("Lignes parasites", () => {
       [
         "![Photo du chef Raoni](https://img.exemple.fr/a.jpg)",
         "Inside Story",
+        "Evaristo Sa/AFP via Getty Images",
         "20 Minutes avec AFP",
         "Par Le Figaro avec AFP",
         lede,
@@ -95,6 +96,17 @@ describe("Lignes parasites", () => {
     expect(withoutClutter(["Pour afficher ce contenu YouTube, il est nécessaire d'autoriser les cookies de mesure d'audience.", "Questions directes", body], {})).toEqual([body]);
   });
 
+  it("retire un intertitre de rubrique avant le texte, pas après", async () => {
+    const { withoutClutter } = await import("@/lib/presse/lecture");
+    const body = "Runners from around the world travel to Antarctica to take part in the extreme-endurance ice marathon.";
+    expect(withoutClutter(["## [NewsFeed](https://aj.com/n)", body, "## Results"], {})).toEqual([body, "## Results"]);
+  });
+
+  it("retire le bouton « hide caption » de NPR", async () => {
+    const { withoutClutter } = await import("@/lib/presse/lecture");
+    expect(withoutClutter(["Rescuers in Gansu. **Xinhua via AP** **hide caption**"], {})).toEqual(["Rescuers in Gansu. **Xinhua via AP**"]);
+  });
+
   it("ne touche jamais à un long paragraphe, même s'il commence par « Par »", async () => {
     const { withoutClutter } = await import("@/lib/presse/lecture");
     const long = `Par ailleurs, ${"le gouvernement a présenté un plan détaillé. ".repeat(5)}`;
@@ -112,6 +124,9 @@ describe("Image d'ouverture", () => {
     });
     // Juste après le chapô, elle devient aussi l'image d'ouverture.
     expect(splitLeadImage(`${body}\n\n![x](https://img.fr/b.jpg)`)).toEqual({ image: { src: "https://img.fr/b.jpg", alt: "x", caption: null }, rest: body });
+    // Légende sans italique qui reprend le texte alternatif (NPR).
+    const npr = "In this photo provided by Xinhua, rescuers prepare to depart. **Xinhua via AP**";
+    expect(splitLeadImage(`![In this photo released by Xinhua](https://img.fr/n.jpg)\n\n${npr}\n\n${body}`).image?.caption).toBe(npr.replace(/\*\*/g, ""));
     // Adresse avec parenthèses (franceinfo : filters:format(jpg)).
     const src = "https://www.franceinfo.fr/pictures/a/filters:format(jpg)/b.jpg";
     expect(splitLeadImage(`![x](${src})\n\n${body}`).image?.src).toBe(src);
@@ -127,5 +142,14 @@ describe("Même image en deux tailles", () => {
     expect(sameImage("https://f.fr/p/432x243/filters:format(jpg)/2026/6b200ca813aef.jpg", "https://f.fr/p/1500x843/2026/6b200ca813aef.jpg")).toBe(true);
     expect(sameImage("https://f.fr/a/photo1.jpg?w=400", "https://f.fr/b/photo2.jpg")).toBe(false);
     expect(sameImage("https://f.fr/image.jpg", null)).toBe(false);
+  });
+});
+
+describe("Images des sites", () => {
+  it("ignore une adresse modèle ${formatId} et prend la vraie (DW)", async () => {
+    const { htmlToMarkdown } = await import("@/lib/presse/lecture");
+    const md = htmlToMarkdown('<img src="https://static.dw.com/image/1_${formatId}.jpg" srcset="https://static.dw.com/image/1_6.jpg 940w" alt="ECB"><figcaption>Bills by the 2030sImage: Michael Probst/AP</figcaption>', "https://dw.com/a");
+    expect(md).toBe("![ECB](https://static.dw.com/image/1_6.jpg)\n\n*Bills by the 2030s · Image: Michael Probst/AP*");
+    expect(htmlToMarkdown('<img src="https://x.fr/a_${formatId}.jpg" alt="x"><p>Texte</p>', "https://x.fr")).toBe("Texte");
   });
 });
