@@ -55,7 +55,7 @@ bash scripts/install-service.sh
 
 ```bash
 git pull
-npm install
+npm ci
 npm run build
 ```
 

@@ -52,10 +52,10 @@ else
 fi
 
 say "4/4 Dépendances et build"
-npm install --no-fund --no-audit
+npm ci --no-fund --no-audit
 npm run build
 
 say "Fenêtre de bureau (facultatif)"
-if (cd desktop && npm install --no-fund --no-audit); then echo "OK : lance Newsa avec scripts/lancer.sh"; else echo "Échec : Newsa s'ouvrira dans le navigateur."; fi
+if (cd desktop && npm ci --no-fund --no-audit); then echo "OK : lance Newsa avec scripts/lancer.sh"; else echo "Échec : Newsa s'ouvrira dans le navigateur."; fi
 
 say "Terminé. Lance Newsa avec : npm start  →  http://localhost:3030, puis ouvre la page Installation."
