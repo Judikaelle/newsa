@@ -166,8 +166,8 @@ export async function summarizeDashboard(form: FormData): Promise<void> {
 export async function startMorningPoint(): Promise<void> {
   const { startMorning } = await import("@/lib/dashboard/morning");
   startMorning();
+  // Pas de redirection vers #point-du-matin : le bouton est déjà dans la section, l'ancre faisait défiler la page.
   revalidatePath("/");
-  redirect("/#point-du-matin");
 }
 
 export async function writeTopicSheet(form: FormData): Promise<void> {
