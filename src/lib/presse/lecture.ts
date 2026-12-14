@@ -33,6 +33,8 @@ export function readableUrl(url: string): boolean {
   try {
     const u = new URL(url);
     if (!/^https?:$/.test(u.protocol)) return false;
+    // Pages vidéo (France 24, BBC, Al Jazeera…) : pas de texte à lire, elles s'ouvrent sur le site.
+    if (/\/(videos?|vid%C3%A9os?|vidéos?)\//i.test(u.pathname)) return false;
     return !/(^|\.)(news\.google\.com|youtube\.com|youtu\.be|dailymotion\.com|vimeo\.com)$/i.test(u.hostname);
   } catch {
     return false;
@@ -150,7 +152,10 @@ export function htmlToMarkdown(html: string, base: string, context?: { title?: s
 }
 
 /** Messages du site sur les cookies, JavaScript ou les bloqueurs de publicité : retirés même s'ils sont longs. */
-const NOTICE = /autoriser les cookies|cookies de mesure|bloquer le chargement|désactiver (votre|le) bloqueur|enable javascript|activez javascript|disable (your )?ad ?blocker/i;
+const NOTICE =
+  /autoriser les cookies|cookies de mesure|bloquer le chargement|désactiver (votre|le) bloqueur|enable javascript|activez javascript|disable (your )?ad ?blocker|a required part of this site|refusé les cookies|ces cookies contribuent|cookies publicitaires|soutenez notre journal|sign up\b.*newsletter|newsletter\b.*sign up|inscrivez-vous à (notre|la) newsletter|abonnez-vous à (notre|la) newsletter/i;
+/** Abonnement : phrases que les sites affichent à la place du texte. */
+const PAYWALL = /réservé aux abonnés|article premium|abonnez-vous pour lire|pour lire gratuitement cet article|subscribe to (continue|read)|subscribers only/i;
 
 // Lignes que les sites glissent dans le texte : date, signature, durée de lecture, encarts.
 // La date et l'auteur sont déjà dans l'en-tête de la page de lecture.
@@ -190,6 +195,13 @@ export function withoutClutter(list: readonly string[], context: { title?: strin
       const t = plain(b);
       if (NOTICE.test(t) && t.length < 400) return false;
       if (t.split(" ").length >= 12) paragraphs++;
+      // Liste dont chaque élément n'est qu'un lien (« à lire aussi », menus) ; intertitre qui n'est qu'un lien (article voisin).
+      if (/^(-|\d+\.) /.test(b) && b.split("\n").every((l) => /^(-|\d+\.)\s*\[[^\]]*\]\([^)]*\)\s*$/.test(l))) return false;
+      if (/^#{1,6} \[[^\]]*\]\([^)]*\)\s*$/.test(b)) return false;
+      // Fil d'Ariane qui commence par l'accueil du site.
+      if (/^(-|1\.) \[(accueil|home)\]/i.test(b)) return false;
+      // Initiales seules (« J.D. »).
+      if (/^([a-z]\.\s?){1,4}$/.test(t)) return false;
       // Fil d'Ariane en tête : une liste dont chaque élément est un mot ou deux (« À la une », « Émissions »).
       if (paragraphs < 1 && /^(-|1\.) /.test(b) && b.split("\n").every((l) => plain(l.replace(/^(-|\d+\.)\s*/, "")).split(" ").length <= 3)) return false;
       if (!t || t.length > 160) return Boolean(t);
@@ -245,7 +257,9 @@ export function extractReading(html: string, url: string): Reading {
   const full = article?.content ? htmlToMarkdown(article.content, url, { title: article.title, byline: article.byline }) : "";
   const { image, rest: markdown } = splitLeadImage(full);
   const text = article?.textContent?.replace(/\s+/g, " ").trim() ?? "";
-  if (!article || text.length < 200) {
+  // Après nettoyage, il doit rester un vrai texte (sinon la page n'était qu'une liste de liens).
+  if (!article || text.length < 200 || markdown.replace(/!\[[^\]]*\]\([^)]*\)/g, "").length < 200) {
+    if (PAYWALL.test(html)) return { ok: false, url, reason: "Article réservé aux abonnés : il se lit sur le site." };
     return { ok: false, url, reason: "Newsa n'a pas trouvé le texte de l'article sur cette page." };
   }
   return {
@@ -257,7 +271,8 @@ export function extractReading(html: string, url: string): Reading {
     published: article.publishedTime ?? null,
     markdown,
     image: image ? { ...image, src: sameImage(image.src, ogImage) ? ogImage! : image.src } : ogImage ? { src: ogImage, alt: "", caption: null } : null,
-    partial: text.length < 1500 || /réservé aux abonnés|article premium|abonnez-vous pour lire|subscribe to (continue|read)/i.test(text.slice(0, 600)),
+    // Un article court mais complet n'est pas « partiel » : seulement une mention d'abonnement, ou presque rien.
+    partial: text.length < 700 || PAYWALL.test(text.slice(0, 600)),
   };
 }
 
@@ -268,7 +283,7 @@ async function fetchPage(url: string): Promise<{ status: number; html: string; f
     if (!publicUrl(current)) throw new Error("adresse refusée");
     const res = await fetch(current, {
       redirect: "manual",
-      headers: { "user-agent": UA, "accept-language": "fr-FR,fr;q=0.9,en;q=0.6", accept: "text/html,application/xhtml+xml" },
+      headers: { "user-agent": UA, "accept-language": "fr-FR,fr;q=0.9,en;q=0.6", accept: "text/html,application/xhtml+xml,*/*;q=0.8" },
       signal: AbortSignal.timeout(15_000),
     });
     const next = res.headers.get("location");

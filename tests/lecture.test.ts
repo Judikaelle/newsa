@@ -174,3 +174,45 @@ describe("Nettoyage par l'IA", () => {
     expect(applyAiClean(md, '{"retirer":[2,3]}')).toBeNull();
   });
 });
+
+describe("Toutes les sources (relevé du 14/12)", () => {
+  it("retire listes de liens, intertitres-liens, initiales et promos de newsletter", async () => {
+    const { withoutClutter } = await import("@/lib/presse/lecture");
+    const body = "Un premier vrai paragraphe de l'article, avec assez de mots pour compter comme du texte.";
+    expect(
+      withoutClutter(
+        [
+          "- [\"C'est un métier très stressant\" : le syndicat surveille](https://f.fr/a)\n- [Autre article](https://f.fr/b)",
+          "## [Lagarde's Davos job face ECB staff scrutiny](https://politico.eu/x)",
+          "J.D.",
+          "- [Accueil](https://www.telerama.fr/)\n- [Cinéma](https://www.telerama.fr/cinema/)\n- Le vieil homme et l'enfant",
+          "Vous avez refusé les cookies publicitaires. Soutenez notre journal autrement ❤",
+          "*Want to stay on top of biotech? [Sign up](https://statnews.com/signup) to get our newsletter.*",
+          body,
+          "- Un point de l'article avec [un lien](https://x.fr) au milieu",
+        ],
+        {},
+      ),
+    ).toEqual([body, "- Un point de l'article avec [un lien](https://x.fr) au milieu"]);
+  });
+
+  it("les pages vidéo s'ouvrent sur le site", async () => {
+    const { readableUrl } = await import("@/lib/presse/lecture");
+    expect(readableUrl("https://www.france24.com/fr/vid%C3%A9o/20261214-royaume-uni")).toBe(false);
+    expect(readableUrl("https://www.bbc.co.uk/news/videos/cq4gn7yvndzzo")).toBe(false);
+    expect(readableUrl("https://www.aljazeera.com/video/inside-story/2026/12/14/x")).toBe(false);
+    expect(readableUrl("https://www.bbc.co.uk/news/articles/cwe9kepe14mdo")).toBe(true);
+  });
+
+  it("un article court mais complet n'est pas « partiel » ; une page d'abonné l'est", async () => {
+    const { extractReading } = await import("@/lib/presse/lecture");
+    const p = "Le conseil municipal a voté lundi soir le nouveau plan de circulation du centre-ville, après trois heures de débat animé. ";
+    const page = (body: string) => `<html><head><title>Vote</title></head><body><article><h1>Vote</h1>${body}</article></body></html>`;
+    const short = extractReading(page(`<p>${p.repeat(4)}</p><p>${p.repeat(4)}</p>`), "https://x.fr/a");
+    expect(short.ok && short.partial).toBe(false);
+    const paid = extractReading(page(`<p>Article réservé aux abonnés.</p><p>${p.repeat(4)}</p><p>${p.repeat(4)}</p>`), "https://x.fr/b");
+    expect(paid.ok && paid.partial).toBe(true);
+    const none = extractReading("<html><body><p>Cet article est réservé aux abonnés. Connectez-vous.</p></body></html>", "https://x.fr/c");
+    expect(none.ok ? "" : none.reason).toMatch(/abonnés/);
+  });
+});
